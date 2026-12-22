@@ -56,7 +56,18 @@ const { title, description, noindex = false } = Astro.props;
     top: 12px;
   }
 
+  /* The skip link moves focus here, so show where it landed (Codex CX-17), and keep the top of
+     main clear of the sticky header. */
+  main {
+    scroll-margin-top: 96px;
+  }
+
   main:focus {
     outline: none;
+  }
+
+  main:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
   }
 </style>

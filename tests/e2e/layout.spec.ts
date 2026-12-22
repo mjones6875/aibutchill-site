@@ -28,10 +28,24 @@ async function headerTopAfterScroll(page: Page) {
   await makeScrollable(page);
   await page.mouse.wheel(0, 1500);
   await page.waitForFunction(() => window.scrollY > 1000);
+  // Really sticky, not a fixed overlay that also reads 0 (Codex CX-17).
+  expect(await page.locator('.topbar').evaluate((el) => getComputedStyle(el).position)).toBe(
+    'sticky',
+  );
   return page.locator('.topbar').evaluate((el) => el.getBoundingClientRect().top);
 }
 
 async function sidewaysOverflow(page: Page) {
+  // The page itself, plus the key shell parts: a clipping wrapper could hide overflow from the
+  // page width alone (Codex CX-17).
+  const outside = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    return ['.topbar', '.site-header', 'main', '.site-footer', '.footer-links']
+      .map((sel) => [sel, document.querySelector(sel)?.getBoundingClientRect()] as const)
+      .filter(([, r]) => r && r.width > 0 && (r.left < -0.5 || r.right > width + 0.5))
+      .map(([sel]) => sel);
+  });
+  expect(outside, 'shell parts outside the screen').toEqual([]);
   return page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
@@ -102,6 +116,17 @@ test.describe('desktop, 1280px', () => {
     expect((await page.content()).toLowerCase()).not.toContain('instagram');
   });
 
+  test('the footer contact link leads to a real target, and is a 44px tap target', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const talk = page.getByRole('contentinfo').getByRole('link', { name: "Let's talk." });
+    expect((await talk.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await talk.click();
+    await expect(page).toHaveURL(/\/about#contact$/);
+    await expect(page.locator('#contact')).toHaveCount(1);
+  });
+
   test('the signup band collects nothing yet', async ({ page }) => {
     await page.goto('/');
     const band = page.locator('#signup');
@@ -117,7 +142,15 @@ test.describe('desktop, 1280px', () => {
     await expect(skip).toBeFocused();
     await expect(skip).toBeVisible();
     await page.keyboard.press('Enter');
-    await expect(page.locator('main')).toBeFocused();
+    const main = page.locator('main');
+    await expect(main).toBeFocused();
+    // Where focus landed is visible, and not hidden under the sticky header (Codex CX-17).
+    expect(await main.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    const headerBottom = await page
+      .locator('.topbar')
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    const mainTop = await main.evaluate((el) => el.getBoundingClientRect().top);
+    expect(mainTop).toBeGreaterThanOrEqual(headerBottom - 1);
   });
 });
 
@@ -125,7 +158,7 @@ test.describe('phone, 390px', () => {
   test.beforeEach(() => test.skip(test.info().project.name !== 'phone', 'phone-only checks'));
 
   for (const [route] of ROUTES) {
-    test(`${route}: no sideways scroll`, async ({ page }) => {
+    test(`${route}: no sideways scroll, shell parts inside the screen`, async ({ page }) => {
       await page.goto(route);
       expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
     });

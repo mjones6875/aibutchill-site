@@ -45,7 +45,11 @@ const links = [
     flex: 1 1 520px;
   }
 
+  /* A 44px tap target even though it sits in a sentence (AGENTS.md accessibility, Codex PR7-10). */
   .footer-line a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
     font-weight: 700;
     color: var(--accent);
   }
