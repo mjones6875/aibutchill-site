@@ -282,6 +282,30 @@ test.describe('phone, 390px', () => {
     await expect(page).toHaveURL(/\/prompts$/);
   });
 
+  // Codex CX-13 verification: both at once, the menu script blocked on a short landscape screen.
+  test('with the menu script blocked at 667x300, every link is still reachable', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 667, height: 300 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    await page.route('**/js/menu.js', (route) => route.abort());
+    await page.goto('http://localhost:4321/');
+    await expect(menuButton(page)).toBeHidden();
+    for (const name of NAV_ORDER) {
+      const link = mainNav(page).getByRole('link', { name, exact: true });
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport();
+      expect((await link.boundingBox())?.height ?? 0, name).toBeGreaterThanOrEqual(44);
+    }
+    await mainNav(page).getByRole('link', { name: 'Browse prompts', exact: true }).click();
+    await expect(page).toHaveURL(/\/prompts$/);
+    await context.close();
+  });
+
   // Codex CX-13: on short screens the open menu has its own scroll area, so the last link can
   // always be reached. 844x390 is a landscape phone; at 667x300 the menu must scroll.
   for (const [width, height, mustScroll] of [

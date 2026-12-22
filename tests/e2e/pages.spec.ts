@@ -38,27 +38,29 @@ for (const route of routes) {
         const okUrl = (u: URL) =>
           u.origin === origin || u.protocol === 'https:' || u.protocol === 'mailto:';
 
-        for (const el of Array.from(
+        // Messages name the problem and the link number, never the URL: CI logs are public (CX-15).
+        for (const [i, el] of Array.from(
           document.querySelectorAll<HTMLAnchorElement | HTMLAreaElement>('a[href], area[href]'),
-        )) {
+        ).entries()) {
           let url: URL;
           try {
             url = new URL(el.href);
           } catch {
-            found.push(`unparseable link: ${el.getAttribute('href')}`);
+            found.push(`link ${i + 1}: unparseable href`);
             continue;
           }
-          if (!okUrl(url)) found.push(`blocked scheme or insecure link: ${url.href}`);
+          if (!okUrl(url))
+            found.push(`link ${i + 1}: blocked scheme or insecure link (${url.protocol})`);
           if (el.target.toLowerCase() === '_blank') {
             const rel = el.relList;
             if (!rel.contains('noopener') || !rel.contains('noreferrer')) {
-              found.push(`new-tab link without noopener noreferrer: ${url.href}`);
+              found.push(`link ${i + 1}: new-tab link without noopener noreferrer`);
             }
           }
         }
-        for (const form of Array.from(document.forms)) {
+        for (const [f, form] of Array.from(document.forms).entries()) {
           const action = new URL(form.action || location.href);
-          if (action.origin !== origin) found.push(`form posts off-site: ${action.href}`);
+          if (action.origin !== origin) found.push(`form ${f + 1}: posts off-site`);
         }
         for (const el of Array.from(
           document.querySelectorAll<HTMLElement>('[srcdoc], iframe, object, embed'),

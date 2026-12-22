@@ -224,6 +224,13 @@ const isActive = (href: string) =>
       margin-left: 0;
     }
 
+    /* While the links are stacked (the menu script hasn't run), the header can be taller than a
+       short screen. A sticky element taller than the screen never scrolls, so its last links
+       would be out of reach. Let it scroll with the page instead (Codex CX-13 verification). */
+    :global(html:not(.js-menu)) .topbar {
+      position: static;
+    }
+
     /* Only once the menu script has run: collapse behind the Menu button. */
     :global(html.js-menu) .menubtn {
       display: inline-flex;

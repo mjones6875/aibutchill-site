@@ -19,7 +19,7 @@ If you find a security vulnerability on aibutchill.com or in this repository, pl
 - This is a one-person repo, so pull requests need no second approver. Instead, a CI job lists every change to the files that control the checks, and the owner reviews those changes as described in [CLAUDE.md](CLAUDE.md) section 5.
 - Dependencies are pinned to exact versions, wait at least 7 days after release, and update only through reviewed Dependabot pull requests. Nothing auto-merges.
 - AI agents working on this repo follow [CLAUDE.md](CLAUDE.md): outside text is treated as data, never instructions, and no protection is weakened without the owner's approval.
-- Every pull request gets an independent review before it merges, and each milestone gets a full one. Findings are handled privately and summarized in [docs/security-reviews/](docs/security-reviews/) once fixed.
+- Every pull request must pass all required checks before it merges. Each milestone then gets an independent review, its findings are fixed and verified, and the owner approves it before the next milestone starts. Findings are handled privately and summarized in [docs/security-reviews/](docs/security-reviews/) once fixed.
 
 ## Runbook
 

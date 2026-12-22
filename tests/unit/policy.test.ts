@@ -144,7 +144,16 @@ describe('GitHub Actions workflows (parsed)', () => {
 
   // CI logs and artifacts are public on a public repo, so workflows never touch secrets.
   it.each(workflows)('$name references no secrets in any form', ({ doc }) => {
-    for (const text of allStrings(doc)) expect(text).not.toMatch(/\bsecrets\s*(\.|\[)/);
+    for (const text of allStrings(doc)) {
+      expect(text).not.toMatch(/\bsecrets\s*(\.|\[)/i);
+      // Any use of the secrets context inside an expression, including the whole context
+      // (for example toJSON(secrets)), and the automatic token (Codex PR7-2 verification).
+      for (const expr of text.match(/\$\{\{[\s\S]*?\}\}/g) ?? []) {
+        expect(expr).not.toMatch(/\bsecrets\b/i);
+        expect(expr).not.toMatch(/\bgithub\s*\.\s*token\b/i);
+      }
+      expect(text).not.toMatch(/\bGITHUB_TOKEN\b/i);
+    }
     // secrets: on a job (for example secrets: inherit), or declared for a reusable workflow.
     for (const [id, j] of jobsOf(doc)) expect(j.secrets, `${id} secrets:`).toBeUndefined();
     const on = doc.on as Record<string, unknown> | undefined;
@@ -194,9 +203,19 @@ describe('GitHub Actions workflows (parsed)', () => {
       ['npm ci', 'npm run check:code', 'npm audit --audit-level=high', 'npm audit signatures'],
     ],
     ['secrets', ['bash scripts/install-gitleaks.sh', 'bash scripts/gitleaks-scan.sh git .']],
-  ])('CI job %s runs its required commands in real run steps', (id, commands) => {
-    const lines = runLines(ciJob(id));
-    for (const c of commands) expect(lines, c).toContain(c);
+  ])('CI job %s runs each required command as a whole step of its own', (id, commands) => {
+    // A command that is the entire run of its own step, under the default shell (bash -e), is
+    // reached and its exit code fails the job. A command inside a longer script might not be
+    // (Codex CX-10 verification).
+    const runs = (ciJob(id).steps ?? []).map((s) =>
+      typeof s.run === 'string' ? s.run.trim() : '',
+    );
+    for (const c of commands) expect(runs, c).toContain(c);
+  });
+
+  it.each(workflows)('$name never overrides the default shell', ({ doc }) => {
+    expect(hasKey(doc, 'shell'), 'a shell: setting').toBe(false);
+    expect(hasKey(doc, 'defaults'), 'a defaults: block').toBe(false);
   });
 
   it('every CI step and job runs unconditionally, except the failure-only upload and the PR-only summary', () => {
