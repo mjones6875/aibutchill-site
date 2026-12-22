@@ -210,6 +210,15 @@ describe('GitHub Actions workflows (parsed)', () => {
     }
   });
 
+  it('the built-site secret scan runs before the content check (CX-15)', () => {
+    const runs = (ciJob('test').steps ?? []).map((s) => s.run ?? '');
+    const scan = runs.indexOf('bash scripts/gitleaks-scan.sh dir dist');
+    const content = runs.indexOf('npm run check:content');
+    expect(scan).toBeGreaterThan(-1);
+    expect(content).toBeGreaterThan(scan);
+    expect(runs.indexOf('npm run build')).toBeLessThan(scan);
+  });
+
   it('the secret scan job is independent of npm and other jobs, with full history (CX-01)', () => {
     const j = ciJob('secrets');
     expect(j.needs).toBeUndefined();
@@ -349,6 +358,18 @@ describe('lint rules (effective ESLint config)', () => {
   });
 });
 
+describe('public docs keep private details private (CX-15)', () => {
+  it.each(['SECURITY.md', 'docs/security-reviews/2026-12-22-steps-1-2.md'])(
+    '%s describes the signing key only generically',
+    (file) => {
+      const text = read(file);
+      expect(text).not.toMatch(/passphrase/i);
+      expect(text).not.toMatch(/\.ssh[\\/]/);
+      expect(text).not.toMatch(/aibutchill_signing|allowed_signers/);
+    },
+  );
+});
+
 describe('ignore rules (real git check-ignore behavior)', () => {
   const ignored = (path: string) => {
     const r = spawnSync('git', ['check-ignore', '-q', '--no-index', path], { cwd: ROOT });
@@ -376,6 +397,13 @@ describe('ignore rules (real git check-ignore behavior)', () => {
     'review-checkout/M2/package.json',
     'docs/findings-ledger.md',
     'docs/milestone-handoff.md',
+    'docs/security-reviews/2026-12-22-codex-review-steps-3-4.md',
+    'docs/security-reviews/CODEX-REVIEW-BRIEF-steps-5-8.md',
+    'SESSION-HANDOFF.md',
+    'docs/GIT-SAFETY-GUIDE.md',
+    'security-addendum.md',
+    'privacy-and-disclaimers.md',
+    'AI-but-chill-BUILD.md',
   ])('ignores %s', (path) => {
     expect(ignored(path)).toBe(true);
   });
@@ -384,6 +412,7 @@ describe('ignore rules (real git check-ignore behavior)', () => {
     'src/pages/index.astro',
     'docs/TRACKER.md',
     'docs/security-reviews/2026-12-22-steps-1-2.md',
+    'docs/security-reviews/2027-01-10-steps-5-8.md',
   ])('does not ignore %s', (path) => {
     expect(ignored(path)).toBe(false);
   });

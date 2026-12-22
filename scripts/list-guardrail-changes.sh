@@ -5,6 +5,8 @@
 # names can't slip past (Codex PR7-5).
 # Usage: bash scripts/list-guardrail-changes.sh <base-commit-sha>
 set -euo pipefail
+# Byte-for-byte matching and the same escaped output on every machine (Linux CI and Windows).
+export LC_ALL=C
 
 base="${1:?base commit SHA required}"
 if ! [[ "$base" =~ ^[0-9a-f]{40}$ ]]; then

@@ -30,9 +30,9 @@ The full runbook (rolling back a deploy, rotating an API key, pausing a feature,
 Do this if the signing key file may have been copied, or once a year.
 
 1. On GitHub, open Settings, then SSH and GPG keys, and delete the signing key named `aibutchill-site commit signing`.
-2. In PowerShell, create a new key: `ssh-keygen -t ed25519 -N '""' -C "aibutchill-site commit signing" -f $HOME\.ssh\aibutchill_signing_ed25519` (delete the old two files first).
-3. Add the new `.pub` file on GitHub as a **Signing Key** (not Authentication).
-4. Update `~/.ssh/aibutchill_allowed_signers` with the new public key.
+2. Create a new ed25519 key with `ssh-keygen`, stored where only the owner's account can read it, and delete the old key files.
+3. Add the new public key on GitHub as a **Signing Key** (not Authentication).
+4. Point the repo's local git signing settings and allowed-signers file at the new key.
 
 Old commits stay verified, because GitHub checked them when they were pushed.
 

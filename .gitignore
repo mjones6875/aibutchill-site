@@ -44,7 +44,7 @@ Thumbs.db
 # Private security review material stays outside the repo (CLAUDE.md section 7).
 # Only sanitized summaries in docs/security-reviews/ are committed.
 *codex-review*.md
-!docs/security-reviews/*.md
+!docs/security-reviews/????-??-??-steps-*.md
 CODEX-REVIEW-BRIEF*
 *settings-snapshot*.json
 *.private.md
@@ -53,3 +53,9 @@ milestone-reviews/
 review-checkout/
 findings-ledger*
 milestone-handoff*
+# The private handoff documents, in case one is ever copied in (Codex CX-15).
+SESSION-HANDOFF*
+GIT-SAFETY-GUIDE*
+security-addendum*
+privacy-and-disclaimers*
+AI-but-chill-*.md
