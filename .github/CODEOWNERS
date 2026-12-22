@@ -1,0 +1,8 @@
+# Marlon owns the sensitive paths (BUILD.md 8.2).
+# Code-owner approval turns on in Phase 3, when the pipeline bot starts opening PRs
+# (security addendum E: a solo owner can't approve their own PRs).
+/.github/          @mjones6875
+/functions/        @mjones6875
+/pipeline/         @mjones6875
+/public/_headers   @mjones6875
+/SECURITY.md       @mjones6875

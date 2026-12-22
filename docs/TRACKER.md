@@ -1,0 +1,70 @@
+# Build tracker
+
+21 steps in 4 phases (BUILD.md Section 10). Each step ends with tests that must pass, then a pull request.
+
+**Status key:** ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on Marlon
+
+Milestone target dates are proposals for Marlon to adjust. Phase targets come from BUILD.md.
+
+## Phase 1: Static site (target: January 2027)
+
+### Milestone 1: Foundation (target: December 31, 2026)
+
+| Step | What                                                                      | Status | Done       | PR             |
+| ---- | ------------------------------------------------------------------------- | ------ | ---------- | -------------- |
+| 1    | Scaffold, repo, protections                                               | ✅     | 2026-12-22 | initial commit |
+| 2    | CI: lint, types, tests, content checks, secret scan, audit, CodeQL        | 🔄     |            |                |
+| 3    | Design tokens, self-hosted fonts, focus styles                            | ⬜     |            |                |
+| 4    | Layout shell: header, mobile menu, footer, security headers (report-only) | ⬜     |            |                |
+
+### Milestone 2: Homepage (target: January 10, 2027)
+
+| Step | What                                           | Status | Done | PR  |
+| ---- | ---------------------------------------------- | ------ | ---- | --- |
+| 5    | Hero and ticker, pause button, reduced motion  | ⬜     |      |     |
+| 6    | 4 steps and Step 1 (fridge prompt, copy, demo) | ⬜     |      |     |
+| 7    | Step 2 (prompt examples, dashboard)            | ⬜     |      |     |
+| 8    | Pick your path and featured prompts            | ⬜     |      |     |
+
+### Milestone 3: The other pages (target: January 20, 2027)
+
+| Step | What                                     | Status | Done | PR  |
+| ---- | ---------------------------------------- | ------ | ---- | --- |
+| 9    | Prompts page                             | ⬜     |      |     |
+| 10   | News page (coming soon state)            | ⬜     |      |     |
+| 11   | My work and About                        | ⬜     |      |     |
+| 12   | Privacy and fine print, 404, SEO, images | ⬜     |      |     |
+
+### Milestone 4: Launch (target: January 31, 2027)
+
+| Step | What                                                                | Status | Done | PR  |
+| ---- | ------------------------------------------------------------------- | ------ | ---- | --- |
+| 13   | Cloudflare preview, CSP enforced, ZAP scan, Phase 1 security review | ⬜     |      |     |
+| 14   | Go live on aibutchill.com (asks Marlon first: DNS)                  | ⬜     |      |     |
+
+## Phase 2: Email (target: February 2027)
+
+| Step | What                                            | Status | Done | PR  |
+| ---- | ----------------------------------------------- | ------ | ---- | --- |
+| 15   | Signup API with every protection                | ⬜     |      |     |
+| 16   | Email routing, sending domain, SPF, DKIM, DMARC | ⬜     |      |     |
+
+## Phase 3: Weekly pipeline (target: February to March 2027)
+
+| Step | What                                                   | Status | Done | PR  |
+| ---- | ------------------------------------------------------ | ------ | ---- | --- |
+| 17   | Sources allowlist, style guide, validator, path limits | ⬜     |      |     |
+| 18   | Draft-and-PR job                                       | ⬜     |      |     |
+| 19   | Merge, deploy, Monday email                            | ⬜     |      |     |
+| 20   | Monthly link checker                                   | ⬜     |      |     |
+
+## Phase 4: Chat agent (target: spring 2027)
+
+| Step | What                                                       | Status | Done | PR  |
+| ---- | ---------------------------------------------------------- | ------ | ---- | --- |
+| 21   | Ask Marlon's AI, with every protection and the kill switch | ⬜     |      |     |
+
+## Open items
+
+- Phase 1 ends with the Section 8.12 security review (Step 13).
+- Phases 2 to 4 don't start until Marlon says so.
