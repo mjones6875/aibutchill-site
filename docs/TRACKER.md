@@ -66,9 +66,9 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 
 ## Security reviews
 
-| Date | Scope | Reviewer | Result |
-| ---- | ----- | -------- | ------ |
-| 2026-12-22 | Steps 1 and 2 | Codex | 9 findings, all resolved ([summary](security-reviews/2026-12-22-steps-1-2.md)) |
+| Date       | Scope         | Reviewer | Result                                                                         |
+| ---------- | ------------- | -------- | ------------------------------------------------------------------------------ |
+| 2026-12-22 | Steps 1 and 2 | Codex    | 9 findings, all resolved ([summary](security-reviews/2026-12-22-steps-1-2.md)) |
 
 ## Open items
 
