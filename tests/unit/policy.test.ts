@@ -1,123 +1,227 @@
 // Guardrail integrity tests (Codex CX-02, security addendum H).
 // These fail if a change quietly removes a protection. Weakening one now needs a visible
 // edit to this file too, which the "Guardrail changes" CI job lists on every PR.
-import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { ESLint } from 'eslint';
+import { afterAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 const workflowDir = join(ROOT, '.github/workflows');
-const workflows = readdirSync(workflowDir).map((name) => ({
-  name,
-  text: readFileSync(join(workflowDir, name), 'utf8'),
-}));
-const ci = read('.github/workflows/ci.yml');
 
-/** Returns the lines of one job in ci.yml, from its key to the next job key. */
-function job(name: string): string {
-  const lines = ci.split('\n');
-  const start = lines.findIndex((l) => l === `  ${name}:`);
-  expect(start, `job ${name} exists`).toBeGreaterThan(-1);
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex((l) => /^ {2}[a-z][\w-]*:\s*$/.test(l));
-  return rest.slice(0, end === -1 ? undefined : end).join('\n');
+// Workflows are parsed as YAML, so the tests check real steps, not text (Codex CX-10).
+type Step = {
+  name?: string;
+  uses?: string;
+  run?: string;
+  if?: string;
+  with?: Record<string, unknown>;
+  'continue-on-error'?: unknown;
+};
+type Job = {
+  needs?: unknown;
+  if?: unknown;
+  uses?: string;
+  secrets?: unknown;
+  permissions?: unknown;
+  steps?: Step[];
+  'continue-on-error'?: unknown;
+  'timeout-minutes'?: unknown;
+};
+type Workflow = { on?: unknown; permissions?: unknown; jobs?: Record<string, Job> };
+
+const workflows = readdirSync(workflowDir)
+  .filter((name) => /\.ya?ml$/.test(name))
+  .map((name) => {
+    const text = readFileSync(join(workflowDir, name), 'utf8');
+    return { name, text, doc: parse(text) as Workflow };
+  });
+const ciDoc = workflows.find((w) => w.name === 'ci.yml')?.doc as Workflow;
+const jobsOf = (doc: Workflow) => Object.entries(doc.jobs ?? {});
+const stepsOf = (doc: Workflow) => jobsOf(doc).flatMap(([, j]) => j.steps ?? []);
+const ciJob = (id: string): Job => {
+  const j = ciDoc.jobs?.[id];
+  expect(j, `job ${id} exists`).toBeDefined();
+  return j as Job;
+};
+/** The lines of every `run` body in a job, trimmed, without comments. */
+const runLines = (j: Job) =>
+  (j.steps ?? [])
+    .filter((s) => typeof s.run === 'string')
+    .flatMap((s) => (s.run as string).split('\n'))
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'));
+/** Every key and string value anywhere in a parsed YAML value. */
+function allStrings(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(allStrings);
+  if (value && typeof value === 'object')
+    return Object.entries(value).flatMap(([k, v]) => [k, ...allStrings(v)]);
+  return [];
 }
+function hasKey(value: unknown, key: string): boolean {
+  if (Array.isArray(value)) return value.some((v) => hasKey(v, key));
+  if (value && typeof value === 'object')
+    return Object.entries(value).some(([k, v]) => k === key || hasKey(v, key));
+  return false;
+}
+// The only write permission any job may have: Scorecard uploads its results to code scanning.
+const allowedWrites: Record<string, Record<string, string[]>> = {
+  'scorecard.yml': { analysis: ['security-events'] },
+};
 
-describe('GitHub Actions workflows', () => {
-  it.each(workflows)('$name never uses pull_request_target', ({ text }) => {
-    const code = text
-      .split('\n')
-      .filter((l) => !l.trim().startsWith('#'))
-      .join('\n');
-    expect(code).not.toMatch(/pull_request_target/);
+describe('GitHub Actions workflows (parsed)', () => {
+  it('found and parsed every workflow', () => {
+    expect(workflows.map((w) => w.name).sort()).toEqual(['ci.yml', 'scorecard.yml']);
+    for (const w of workflows) expect(jobsOf(w.doc).length, w.name).toBeGreaterThan(0);
   });
 
-  it.each(workflows)('$name pins every action to a full commit SHA', ({ text }) => {
-    const uses = text.match(/^\s*-?\s*uses:\s*\S+/gm) ?? [];
-    expect(uses.length).toBeGreaterThan(0);
-    for (const line of uses) expect(line).toMatch(/@[0-9a-f]{40}$/);
+  it.each(workflows)('$name never uses pull_request_target', ({ doc }) => {
+    const on = doc.on;
+    const triggers =
+      typeof on === 'string' ? [on] : Array.isArray(on) ? on : Object.keys((on as object) ?? {});
+    expect(triggers).not.toContain('pull_request_target');
   });
 
-  it.each(workflows)('$name never keeps checkout credentials', ({ text }) => {
-    const checkouts = (text.match(/uses:\s*actions\/checkout@/g) ?? []).length;
-    const disabled = (text.match(/persist-credentials:\s*false/g) ?? []).length;
-    expect(disabled).toBe(checkouts);
+  it.each(workflows)(
+    '$name pins every action and reusable workflow to a full commit SHA',
+    ({ doc }) => {
+      const uses = [
+        ...stepsOf(doc).flatMap((s) => (s.uses ? [s.uses] : [])),
+        ...jobsOf(doc).flatMap(([, j]) => (j.uses ? [j.uses] : [])),
+      ];
+      expect(uses.length).toBeGreaterThan(0);
+      for (const u of uses) expect(u).toMatch(/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/);
+    },
+  );
+
+  it.each(workflows)('$name disables persisted credentials on every checkout step', ({ doc }) => {
+    const checkouts = stepsOf(doc).filter((s) => s.uses?.startsWith('actions/checkout@'));
+    expect(checkouts.length).toBeGreaterThan(0);
+    for (const s of checkouts)
+      expect(s.with?.['persist-credentials'], JSON.stringify(s)).toBe(false);
   });
 
-  it.each(workflows)('$name defaults the token to read-only', ({ text }) => {
-    expect(text).toMatch(/^permissions:\n {2}contents: read\s*$/m);
+  it.each(workflows)(
+    '$name defaults the token to read-only and grants writes only where allowed',
+    ({ name, doc }) => {
+      expect(doc.permissions).toEqual({ contents: 'read' });
+      for (const [id, j] of jobsOf(doc)) {
+        if (j.permissions === undefined) continue;
+        expect(typeof j.permissions, `${id} permissions`).toBe('object');
+        for (const [scope, level] of Object.entries(j.permissions as Record<string, string>)) {
+          if (level === 'write')
+            expect(allowedWrites[name]?.[id] ?? [], `${id}: ${scope}`).toContain(scope);
+          else expect(['read', 'none'], `${id}: ${scope}`).toContain(level);
+        }
+      }
+    },
+  );
+
+  it.each(workflows)('$name puts no ${{ }} expressions inside any shell command', ({ doc }) => {
+    for (const s of stepsOf(doc)) {
+      if (typeof s.run === 'string') expect(s.run, s.name ?? s.run).not.toContain('${{');
+    }
   });
 
-  it.each(workflows)('$name puts no ${{ }} expressions inside shell commands', ({ text }) => {
-    const runLines = text.split('\n').filter((l) => /^\s*(-\s*)?run:/.test(l));
-    for (const line of runLines) expect(line).not.toContain('${{');
+  it.each(workflows)('$name never auto-merges', ({ doc }) => {
+    for (const text of allStrings(doc)) {
+      expect(text).not.toMatch(/gh pr merge|--auto\b|auto-merge|automerge/i);
+    }
   });
 
-  it.each(workflows)('$name never auto-merges', ({ text }) => {
-    expect(text).not.toMatch(/gh pr merge|--auto|auto-merge|enable-pull-request-automerge/);
+  // CI logs and artifacts are public on a public repo, so workflows never touch secrets.
+  it.each(workflows)('$name references no secrets in any form', ({ doc }) => {
+    for (const text of allStrings(doc)) expect(text).not.toMatch(/\bsecrets\s*(\.|\[)/);
+    // secrets: on a job (for example secrets: inherit), or declared for a reusable workflow.
+    for (const [id, j] of jobsOf(doc)) expect(j.secrets, `${id} secrets:`).toBeUndefined();
+    const on = doc.on as Record<string, unknown> | undefined;
+    expect(hasKey(on && typeof on === 'object' ? on : {}, 'secrets'), 'on: ... secrets:').toBe(
+      false,
+    );
   });
 
-  // CI logs and artifacts are public on a public repo, so they must never hold anything real.
-  it.each(workflows)('$name uses no repository secrets', ({ text }) => {
-    const code = text
-      .split('\n')
-      .filter((l) => !l.trim().startsWith('#'))
-      .join('\n');
-    expect(code).not.toMatch(/secrets\./);
-  });
+  it.each(workflows)(
+    '$name lets no step or job fail quietly, and every job has a time limit',
+    ({ doc }) => {
+      for (const [id, j] of jobsOf(doc)) {
+        expect(j['continue-on-error'], id).toBeUndefined();
+        expect(typeof j['timeout-minutes'], `${id} timeout`).toBe('number');
+        for (const s of j.steps ?? []) expect(s['continue-on-error'], s.name).toBeUndefined();
+      }
+    },
+  );
 
-  it('test reports upload only on failure and expire within 7 days', () => {
-    const uploads = ci.split(/\n(?=\s+- )/).filter((s) => s.includes('actions/upload-artifact@'));
+  it('test reports upload only on failure and expire within 1 to 7 days', () => {
+    const uploads = stepsOf(ciDoc).filter((s) => s.uses?.startsWith('actions/upload-artifact@'));
     expect(uploads.length).toBeGreaterThan(0);
-    for (const step of uploads) {
-      expect(step).toMatch(/if:\s*failure\(\)/);
-      const days = Number(/retention-days:\s*(\d+)/.exec(step)?.[1] ?? 'NaN');
-      expect(days).toBeLessThanOrEqual(7);
+    for (const s of uploads) {
+      expect(s.if?.trim()).toBe('failure()');
+      const days = s.with?.['retention-days'];
+      expect(Number.isInteger(days), 'retention-days is an integer').toBe(true);
+      expect(days as number).toBeGreaterThanOrEqual(1);
+      expect(days as number).toBeLessThanOrEqual(7);
     }
   });
 
-  it('CI grants no write permission anywhere', () => {
-    expect(ci).not.toMatch(/:\s*write\b/);
+  it.each([
+    ['quality', ['npm ci', 'npm run format:check', 'npm run lint', 'npm run check']],
+    [
+      'test',
+      [
+        'npm ci',
+        'npm test',
+        'npm run build',
+        'npm run check:content',
+        'bash scripts/gitleaks-scan.sh dir dist',
+        'npm run test:e2e',
+      ],
+    ],
+    [
+      'security',
+      ['npm ci', 'npm run check:code', 'npm audit --audit-level=high', 'npm audit signatures'],
+    ],
+    ['secrets', ['bash scripts/install-gitleaks.sh', 'bash scripts/gitleaks-scan.sh git .']],
+  ])('CI job %s runs its required commands in real run steps', (id, commands) => {
+    const lines = runLines(ciJob(id));
+    for (const c of commands) expect(lines, c).toContain(c);
   });
 
-  it('CI still runs every required check', () => {
-    for (const step of [
-      'npm run format:check',
-      'npm run lint',
-      'npm run check',
-      'npm test',
-      'npm run build',
-      'npm run check:content',
-      'npm run test:e2e',
-      'npm run check:code',
-      'npm audit --audit-level=high',
-      'bash scripts/gitleaks-scan.sh git .',
-      'bash scripts/gitleaks-scan.sh dir dist',
-    ]) {
-      expect(ci, step).toContain(step);
+  it('every CI step and job runs unconditionally, except the failure-only upload and the PR-only summary', () => {
+    for (const [id, j] of jobsOf(ciDoc)) {
+      if (id === 'guardrails') expect(j.if).toBe("github.event_name == 'pull_request'");
+      else expect(j.if, id).toBeUndefined();
+      for (const s of j.steps ?? []) {
+        if (s.uses?.startsWith('actions/upload-artifact@')) continue;
+        expect(s.if, `${id}: ${s.name ?? s.uses ?? s.run}`).toBeUndefined();
+      }
     }
   });
 
-  it('the secret scan job is independent of npm and other jobs (CX-01)', () => {
-    const secrets = job('secrets')
-      .split('\n')
-      .filter((l) => !l.trim().startsWith('#'))
-      .join('\n');
-    expect(secrets).not.toMatch(/\bneeds:/);
-    expect(secrets).not.toMatch(/\bnpm\b/);
-    expect(secrets).not.toMatch(/continue-on-error|if:/);
-    expect(secrets).toContain('fetch-depth: 0');
-    expect(secrets).toContain('bash scripts/gitleaks-scan.sh git .');
-  });
-
-  it('no required job is allowed to fail quietly', () => {
-    expect(ci).not.toMatch(/continue-on-error:\s*true/);
+  it('the secret scan job is independent of npm and other jobs, with full history (CX-01)', () => {
+    const j = ciJob('secrets');
+    expect(j.needs).toBeUndefined();
+    for (const line of runLines(j)) expect(line).not.toMatch(/\bnpm\b|\bnpx\b/);
+    const checkout = (j.steps ?? []).find((s) => s.uses?.startsWith('actions/checkout@'));
+    expect(checkout?.with?.['fetch-depth']).toBe(0);
   });
 
   it('the Scorecard workflow publishes nothing', () => {
-    expect(read('.github/workflows/scorecard.yml')).toMatch(/publish_results:\s*false/);
+    const doc = workflows.find((w) => w.name === 'scorecard.yml')?.doc as Workflow;
+    const step = stepsOf(doc).find((s) => s.uses?.startsWith('ossf/scorecard-action@'));
+    expect(step?.with?.publish_results).toBe(false);
   });
 });
 
@@ -201,59 +305,226 @@ describe('Dependabot', () => {
   });
 });
 
-describe('lint rules', () => {
-  const config = read('eslint.config.js');
+describe('lint rules (effective ESLint config)', () => {
+  const eslint = new ESLint({ cwd: ROOT });
+  const level = (entry: unknown) => {
+    const raw = Array.isArray(entry) ? entry[0] : entry;
+    return raw === 2 || raw === 'error' ? 'error' : raw === 1 || raw === 'warn' ? 'warn' : 'off';
+  };
 
   it.each([
-    'no-restricted-syntax',
-    'astro/no-set-html-directive',
-    'astro/no-unsafe-inline-scripts',
-    "'no-eval'",
-    "'no-new-func'",
-    "'no-implied-eval'",
-    "'no-script-url'",
-    'innerHTML|outerHTML|srcdoc',
-    'DOMParser',
-    'insertAdjacentHTML',
-  ])('still enforces %s', (rule) => {
-    expect(config).toContain(rule);
+    [
+      'src/scripts/menu.ts',
+      ['no-eval', 'no-new-func', 'no-implied-eval', 'no-script-url', 'no-restricted-syntax'],
+    ],
+    [
+      'src/layouts/Base.astro',
+      [
+        'no-eval',
+        'no-new-func',
+        'no-implied-eval',
+        'no-script-url',
+        'no-restricted-syntax',
+        'astro/no-set-html-directive',
+        'astro/no-unsafe-inline-scripts',
+      ],
+    ],
+  ])('%s has the safety rules on at error level', async (file, rules) => {
+    const config = (await eslint.calculateConfigForFile(join(ROOT, file))) as {
+      rules: Record<string, unknown>;
+    };
+    for (const rule of rules) expect(level(config.rules[rule]), rule).toBe('error');
+    const banned = JSON.stringify(config.rules['no-restricted-syntax']);
+    for (const api of [
+      'innerHTML',
+      'outerHTML',
+      'srcdoc',
+      'insertAdjacentHTML',
+      'DOMParser',
+      'document',
+      'write',
+    ]) {
+      expect(banned, api).toContain(api);
+    }
   });
 });
 
-describe('secrets stay out of the repo', () => {
-  const ignore = read('.gitignore')
-    .split('\n')
-    .map((l) => l.trim());
+describe('ignore rules (real git check-ignore behavior)', () => {
+  const ignored = (path: string) => {
+    const r = spawnSync('git', ['check-ignore', '-q', '--no-index', path], { cwd: ROOT });
+    if (r.status !== 0 && r.status !== 1) throw new Error(`git check-ignore failed for ${path}`);
+    return r.status === 0;
+  };
 
   it.each([
     '.dev.vars',
-    '.dev.vars.*',
+    '.dev.vars.production',
     '.env',
-    '.env.*',
-    '*.pem',
-    '*.key',
-    '*.p12',
-    '*.pfx',
-    '.wrangler/',
-  ])('.gitignore covers %s', (entry) => {
-    expect(ignore).toContain(entry);
+    '.env.local',
+    'src/.env',
+    'key.pem',
+    'deploy.key',
+    'cert.p12',
+    'cert.pfx',
+    '.wrangler/state/x',
+    'src/.vscode/settings.json',
+    'notes-codex-review-1.md',
+    'CODEX-REVIEW-BRIEF-steps-5-8.md',
+    'github-settings-snapshot.json',
+    'anything.private.md',
+    'milestone-reviews/M2/findings-ledger.md',
+    'review-checkout/M2/package.json',
+    'docs/findings-ledger.md',
+    'docs/milestone-handoff.md',
+  ])('ignores %s', (path) => {
+    expect(ignored(path)).toBe(true);
   });
 
   it.each([
-    '*codex-review*.md',
-    'CODEX-REVIEW-BRIEF*',
-    '*settings-snapshot*.json',
-    '*.private.md',
-    'milestone-reviews/',
-    'review-checkout/',
-    'findings-ledger*',
-    'milestone-handoff*',
-  ])('.gitignore keeps private review material out: %s', (entry) => {
-    expect(ignore).toContain(entry);
+    'src/pages/index.astro',
+    'docs/TRACKER.md',
+    'docs/security-reviews/2026-12-22-steps-1-2.md',
+  ])('does not ignore %s', (path) => {
+    expect(ignored(path)).toBe(false);
   });
 
   it('no tracked file looks like a secret store', () => {
     expect(existsSync(join(ROOT, '.dev.vars'))).toBe(false);
+  });
+});
+
+// Behavior tests of the shell scripts that guard CI (Codex CX-25), run against throwaway repos.
+// They need no gitleaks binary: every case here stops before gitleaks would run.
+describe('guard scripts (behavior)', () => {
+  const bash =
+    process.platform === 'win32'
+      ? join(
+          dirname(
+            dirname(dirname(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim())),
+          ),
+          'bin',
+          'bash.exe',
+        )
+      : 'bash';
+  const temps: string[] = [];
+  afterAll(() => {
+    for (const d of temps) rmSync(d, { recursive: true, force: true });
+  });
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=t',
+        '-c',
+        'user.email=t@example.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      {
+        cwd,
+        encoding: 'utf8',
+      },
+    ).trim();
+  const repo = (files: Record<string, string>) => {
+    const dir = mkdtempSync(join(tmpdir(), 'aibc-guard-'));
+    temps.push(dir);
+    git(dir, 'init', '-q');
+    for (const [p, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), body);
+    }
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'base', '--allow-empty');
+    return dir;
+  };
+  const run = (cwd: string, script: string, ...args: string[]) =>
+    spawnSync(bash, [join(ROOT, 'scripts', script).replace(/\\/g, '/'), ...args], {
+      cwd,
+      encoding: 'utf8',
+    });
+
+  it('bash is available for these tests', () => {
+    expect(spawnSync(bash, ['-c', 'echo ok'], { encoding: 'utf8' }).stdout.trim()).toBe('ok');
+  });
+
+  it('gitleaks-scan.sh refuses an unknown mode', () => {
+    const r = run(repo({ 'a.txt': 'x' }), 'gitleaks-scan.sh', 'foo', '.');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('mode must be git or dir');
+  });
+
+  it('gitleaks-scan.sh refuses a tracked .gitleaksignore in any folder', () => {
+    const r = run(repo({ 'sub/.gitleaksignore': 'x' }), 'gitleaks-scan.sh', 'git', '.');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('Refusing to scan');
+  });
+
+  it('gitleaks-scan.sh refuses a .gitleaks.toml inside the scanned folder', () => {
+    const dir = repo({ 'a.txt': 'x' });
+    mkdirSync(join(dir, 'dist'));
+    writeFileSync(join(dir, 'dist', '.gitleaks.toml'), 'x');
+    const r = run(dir, 'gitleaks-scan.sh', 'dir', 'dist');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('dist/.gitleaks.toml');
+  });
+
+  it('gitleaks-scan.sh stops when git cannot list tracked files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'aibc-guard-'));
+    temps.push(dir);
+    mkdirSync(join(dir, 'dist'));
+    const r = run(dir, 'gitleaks-scan.sh', 'dir', 'dist');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('could not list tracked files');
+  });
+
+  it('gitleaks-scan.sh fails, rather than passing, when the gitleaks binary is missing', () => {
+    const r = run(repo({ 'a.txt': 'x' }), 'gitleaks-scan.sh', 'git', '.');
+    expect(r.status).not.toBe(0);
+  });
+
+  it('list-guardrail-changes.sh lists exactly the guardrail paths, including unusual names', () => {
+    const dir = repo({ LICENSE: 'x', 'keep.txt': 'x' });
+    const base = git(dir, 'rev-parse', 'HEAD');
+    const files: Record<string, string> = {
+      '.github/workflows/ci.yml': 'x',
+      'scripts/\u00fcn\u00efcode tool.sh': 'x',
+      'sub/dir/.gitleaksignore': 'x',
+      'public/_headers': 'x',
+      'public/_headers2': 'x',
+      'scriptsX/file': 'x',
+      'LICENSE.md': 'x',
+      'docs/ok.md': 'x',
+    };
+    for (const [p, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), body);
+    }
+    git(dir, 'rm', '-q', 'LICENSE');
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'change');
+    const r = run(dir, 'list-guardrail-changes.sh', base);
+    expect(r.status).toBe(0);
+    const listed = r.stdout
+      .split('\n')
+      .filter((l) => /^[ADM]\t/.test(l))
+      .map((l) => l.split('\t')[1])
+      .sort();
+    expect(listed).toEqual(
+      [
+        "$'scripts/\\303\\274n\\303\\257code tool.sh'",
+        '.github/workflows/ci.yml',
+        'LICENSE',
+        'public/_headers',
+        'sub/dir/.gitleaksignore',
+      ].sort(),
+    );
+  });
+
+  it('list-guardrail-changes.sh refuses a base that is not a full SHA', () => {
+    const r = run(repo({ 'a.txt': 'x' }), 'list-guardrail-changes.sh', 'main');
+    expect(r.status).toBe(1);
   });
 });
 
@@ -376,7 +647,7 @@ describe('dependency overrides and lockfile integrity', () => {
   });
 
   it('CI verifies registry signatures for every installed package', () => {
-    expect(job('security')).toContain('npm audit signatures');
+    expect(runLines(ciJob('security'))).toContain('npm audit signatures');
   });
 });
 
