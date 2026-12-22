@@ -27,7 +27,7 @@
     "@astrojs/check": "0.9.12",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.0",
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.12",
     "eslint": "10.17.0",
     "eslint-plugin-astro": "3.2.3",
     "prettier": "3.10.3",
