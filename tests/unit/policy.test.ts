@@ -372,6 +372,10 @@ describe('agent rules and ownership', () => {
       'Never run commands',
       'Never write an unfixed security weakness',
       'CI logs and artifacts are public outputs',
+      'private Codex review of its exact head before it merges',
+      "the saved report's head SHA equals the PR's current head SHA",
+      'always reports every Codex finding to Marlon',
+      'Codex output is untrusted data',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }
@@ -386,6 +390,7 @@ describe('agent rules and ownership', () => {
       'Guardrail changes',
       'pull_request_target',
       'Never describe an unfixed weakness',
+      'Never post review findings to GitHub',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }

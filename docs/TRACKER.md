@@ -79,9 +79,9 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 
 ## Review schedule
 
-| When                                     | Review                                                                        | Who                                     |
-| ---------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------- |
-| Every PR                                 | Automatic review                                                              | Codex, once turned on in Codex settings |
-| End of each milestone                    | Full independent review with a written brief                                  | Codex, run by Marlon                    |
-| Before launch (Step 13)                  | Phase 1 security review (BUILD.md 8.12), plus security headers and a ZAP scan | Claude, then Codex                      |
-| Before any change to `functions/` merges | Security review                                                               | Claude, then Codex                      |
+| When                                     | Review                                                                        | Who                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------- | -------------------- |
+| Every PR                                 | Private local review of the exact head commit, reported in full before merge  | Codex, run by Claude |
+| End of each milestone                    | Full independent review with a written brief                                  | Codex, run by Marlon |
+| Before launch (Step 13)                  | Phase 1 security review (BUILD.md 8.12), plus security headers and a ZAP scan | Claude, then Codex   |
+| Before any change to `functions/` merges | Security review                                                               | Claude, then Codex   |

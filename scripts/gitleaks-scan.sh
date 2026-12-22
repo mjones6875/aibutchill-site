@@ -17,15 +17,25 @@ if [ "$mode" != git ] && [ "$mode" != dir ]; then
   exit 1
 fi
 
-forbidden=$( {
-  git ls-files -- ':(glob)**/.gitleaks.toml' ':(glob)**/.gitleaksignore'
-  for d in . "$target"; do
-    for n in .gitleaks.toml .gitleaksignore; do
-      if [ -e "$d/$n" ]; then echo "$d/$n"; fi
-    done
+# Each listing runs on its own, so a failure stops the scan instead of being hidden.
+tracked=$(git ls-files -- ':(glob)**/.gitleaks.toml' ':(glob)**/.gitleaksignore') || {
+  echo "Refusing to scan: could not list tracked files." >&2
+  exit 1
+}
+found=""
+if [ "$mode" = dir ]; then
+  found=$(find "$target" \( -name .gitleaks.toml -o -name .gitleaksignore \) -print) || {
+    echo "Refusing to scan: could not search $target." >&2
+    exit 1
+  }
+fi
+roots=""
+for d in . "$target"; do
+  for n in .gitleaks.toml .gitleaksignore; do
+    if [ -e "$d/$n" ]; then roots="$roots$d/$n"$'\n'; fi
   done
-  if [ "$mode" = dir ]; then find "$target" \( -name .gitleaks.toml -o -name .gitleaksignore \) -print; fi
-} | sort -u)
+done
+forbidden=$(printf '%s\n%s\n%s\n' "$tracked" "$found" "$roots" | sed '/^$/d' | sort -u)
 if [ -n "$forbidden" ]; then
   echo "Refusing to scan: gitleaks config or ignore files are not allowed in this repo:" >&2
   echo "$forbidden" >&2
