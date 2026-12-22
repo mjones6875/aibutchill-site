@@ -116,6 +116,27 @@ export function findInjectionPhrases(text) {
   );
 }
 
+/**
+ * Built pages must work under the strict CSP in BUILD.md 8.3: no inline styles, inline scripts
+ * or inline event handlers. JSON-LD data blocks are allowed because browsers never run them.
+ */
+export function findInlineCode(html) {
+  const findings = [];
+  if (/<style\b/i.test(html)) findings.push({ line: 0, message: 'inline <style> block' });
+  for (const tag of html.match(/<[a-z][^>]*>/gi) ?? []) {
+    if (/\sstyle\s*=/i.test(tag))
+      findings.push({ line: 0, message: `inline style attribute: ${tag.slice(0, 80)}` });
+    if (/\son[a-z]+\s*=/i.test(tag))
+      findings.push({ line: 0, message: `inline event handler: ${tag.slice(0, 80)}` });
+  }
+  for (const tag of html.match(/<script\b[^>]*>/gi) ?? []) {
+    const external = /\ssrc\s*=/i.test(tag);
+    const dataBlock = /\stype\s*=\s*["']application\/ld\+json["']/i.test(tag);
+    if (!external && !dataBlock) findings.push({ line: 0, message: `inline <script>: ${tag}` });
+  }
+  return findings;
+}
+
 /** Link rules for built HTML (8.4, 8.10 #4). */
 export function findUnsafeLinks(html) {
   const findings = [];
