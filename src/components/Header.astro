@@ -1,6 +1,9 @@
 ---
 // Site header (BUILD.md 3): sticky on every screen, active tab from the route,
-// mobile menu at 860px and narrower. Works without JavaScript (links show stacked).
+// mobile menu at 860px and narrower. The menu script (public/js/menu.js, loaded in <head> by
+// Base.astro) adds html.js-menu before the body renders; only then is the phone nav collapsed
+// behind the Menu button. Without that class (no JavaScript, or the script failed), the links
+// show stacked (Codex CX-13).
 const links = [
   { href: '/', label: 'Learn' },
   { href: '/prompts', label: 'Prompts' },
@@ -74,8 +77,6 @@ const isActive = (href: string) =>
     </nav>
   </header>
 </div>
-
-<script src="../scripts/menu.ts"></script>
 
 <style>
   .topbar {
@@ -202,44 +203,11 @@ const isActive = (href: string) =>
   }
 
   @media (max-width: 860px) {
-    .menubtn {
-      display: inline-flex;
-    }
-
+    /* Default on phones: the links stacked in one column, always reachable. No wrapping, so a
+       height-capped open menu scrolls instead of splitting into columns. */
     .mainnav {
-      display: none;
-    }
-
-    [data-menu='open'] .mainnav {
-      display: flex;
       flex-direction: column;
-      align-items: stretch;
-      width: 100%;
-      gap: 6px;
-      padding: 8px 0 4px;
-    }
-
-    [data-menu='open'] .navlink {
-      min-height: var(--tap);
-      display: flex;
-      align-items: center;
-      font-size: 17px;
-    }
-
-    [data-menu='open'] .nav-cta {
-      margin-left: 0;
-    }
-  }
-
-  /* Without JavaScript the menu button can't work, so show the links stacked instead (BUILD.md 3). */
-  @media (max-width: 860px) and (scripting: none) {
-    .menubtn {
-      display: none;
-    }
-
-    .mainnav {
-      display: flex;
-      flex-direction: column;
+      flex-wrap: nowrap;
       align-items: stretch;
       width: 100%;
       gap: 6px;
@@ -254,6 +222,25 @@ const isActive = (href: string) =>
 
     .nav-cta {
       margin-left: 0;
+    }
+
+    /* Only once the menu script has run: collapse behind the Menu button. */
+    :global(html.js-menu) .menubtn {
+      display: inline-flex;
+    }
+
+    :global(html.js-menu) .mainnav {
+      display: none;
+    }
+
+    /* The open menu scrolls on short screens, so the last link can always be reached. */
+    :global(html.js-menu) [data-menu='open'] .mainnav {
+      display: flex;
+      padding: 8px 0 4px;
+      max-height: calc(100vh - 80px);
+      max-height: calc(100dvh - 80px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
   }
 

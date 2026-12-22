@@ -20,6 +20,8 @@ const { title, description, noindex = false } = Astro.props;
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {noindex && <meta name="robots" content="noindex" />}
+    {/* Classic, same-origin and blocking, so it runs before the body renders (Codex CX-13). */}
+    <script is:inline src="/js/menu.js"></script>
   </head>
   <body>
     <div class="page">

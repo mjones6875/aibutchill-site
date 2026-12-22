@@ -314,7 +314,7 @@ describe('lint rules (effective ESLint config)', () => {
 
   it.each([
     [
-      'src/scripts/menu.ts',
+      'public/js/menu.js',
       ['no-eval', 'no-new-func', 'no-implied-eval', 'no-script-url', 'no-restricted-syntax'],
     ],
     [

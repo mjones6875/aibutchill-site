@@ -220,4 +220,72 @@ test.describe('phone, 390px', () => {
       await expect(mainNav(page).getByRole('link', { name, exact: true })).toBeVisible();
     await context.close();
   });
+
+  // Codex CX-13: JavaScript is on, but only the menu script fails to load.
+  test('if only the menu script fails to load, the links still show and work', async ({ page }) => {
+    let blocked = 0;
+    await page.route('**/js/menu.js', (route) => {
+      blocked++;
+      return route.abort();
+    });
+    await page.goto('/');
+    expect(blocked, 'the menu script request was blocked').toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('js-menu'))).toBe(
+      false,
+    );
+    await expect(menuButton(page)).toBeHidden();
+    const viewport = page.viewportSize();
+    for (const name of NAV_ORDER) {
+      const link = mainNav(page).getByRole('link', { name, exact: true });
+      await expect(link).toBeVisible();
+      const box = await link.boundingBox();
+      expect(box?.height ?? 0, `${name} tap height`).toBeGreaterThanOrEqual(44);
+      expect(
+        (box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= (viewport?.width ?? 0),
+        name,
+      ).toBe(true);
+    }
+    await mainNav(page).getByRole('link', { name: 'Prompts', exact: true }).click();
+    await expect(page).toHaveURL(/\/prompts$/);
+  });
+
+  // Codex CX-13: on short screens the open menu has its own scroll area, so the last link can
+  // always be reached. 844x390 is a landscape phone; at 667x300 the menu must scroll.
+  for (const [width, height, mustScroll] of [
+    [844, 390, false],
+    [667, 300, true],
+  ] as const) {
+    test(`at ${width}x${height}, the open menu's last link can be reached`, async ({ browser }) => {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        isMobile: true,
+        hasTouch: true,
+      });
+      const page = await context.newPage();
+      await page.goto('http://localhost:4321/');
+      await menuButton(page).click();
+      await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+      const nav = mainNav(page);
+      const fit = await nav.evaluate((el) => ({
+        bottom: el.getBoundingClientRect().bottom,
+        scrolls: el.scrollHeight > el.clientHeight,
+        overflow: getComputedStyle(el).overflowY,
+      }));
+      expect(fit.bottom, 'the open menu ends inside the screen').toBeLessThanOrEqual(height);
+      expect(fit.overflow).toBe('auto');
+      if (mustScroll) expect(fit.scrolls, 'the menu scrolls at this height').toBe(true);
+      const last = nav.getByRole('link', { name: NAV_ORDER[NAV_ORDER.length - 1], exact: true });
+      await last.scrollIntoViewIfNeeded();
+      const box = await last.boundingBox();
+      expect(box, 'last link has a box').not.toBeNull();
+      expect(
+        (box?.y ?? -1) >= 0 && (box?.y ?? 0) + (box?.height ?? 0) <= height,
+        'last link on screen',
+      ).toBe(true);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      await last.click();
+      await expect(page).toHaveURL(/\/prompts$/);
+      await context.close();
+    });
+  }
 });
