@@ -45,7 +45,8 @@ Weakening includes deleting, skipping, loosening, adding exceptions or bypasses,
 ## 5. Merge policy
 
 - **Steps 3 to 12:** the agent may merge a step PR once every required check passes. Each PR lists its guardrail changes at the top, and the CI "Guardrail changes" summary shows them too. Codex then reviews each milestone as a whole (section 7). The next milestone doesn't start until Marlon approves the previous one, and a PR that carries a milestone's fixes merges only after Codex has verified them and Marlon has approved.
-- **Step 13 onward, and all of Phases 2 to 4:** any PR that changes guardrail files (`.github/`, `scripts/`, `tests/unit/policy.test.ts`, `eslint.config.js`, package files, `CLAUDE.md`, `AGENTS.md`, `.claude/`, `public/_headers`, `functions/`, `pipeline/`, `.gitleaks.toml`, `.gitleaksignore`) is merged by Marlon himself, after reading the diff.
+- **Step 13 onward, and all of Phases 2 to 4:** any PR that changes guardrail files is merged by Marlon himself, after reading the diff.
+- **Guardrail files** (the one list is `scripts/guardrail-paths.txt`; a policy test keeps this line, CODEOWNERS and AGENTS.md in step with it): `.github/`, `scripts/`, `tests/unit/policy.test.ts`, `eslint.config.js`, `package.json`, `package-lock.json`, `.npmrc`, `.gitignore`, `tsconfig.json`, `astro.config.mjs`, `playwright.config.ts`, `vitest.config.ts`, `CLAUDE.md`, `AGENTS.md`, `LICENSE`, `.claude/`, `SECURITY.md`, `public/_headers`, `functions/`, `pipeline/`, and any `.gitleaks.toml` or `.gitleaksignore`.
 - Nothing auto-merges.
 
 ## 6. Copy and truth rules
