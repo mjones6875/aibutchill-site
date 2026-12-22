@@ -1,16 +1,37 @@
-import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, lstatSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 
-/** Recursively list files under dir whose extension is in exts. */
-export function listFiles(dir, exts) {
-  if (!existsSync(dir)) return [];
-  const out = [];
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) out.push(...listFiles(full, exts));
-    else if (exts.includes(extname(name).toLowerCase())) out.push(full);
-  }
-  return out;
+const SKIP_DIRS = new Set([
+  'node_modules',
+  'dist',
+  '.astro',
+  '.git',
+  'coverage',
+  'test-results',
+  'playwright-report',
+  '.wrangler',
+]);
+
+/**
+ * Recursively list files under dir whose extension is in exts.
+ * Symlinks are never followed: they are returned in `skipped` so the caller can fail on them.
+ */
+export function listFiles(dir, exts, { skipDirs = SKIP_DIRS } = {}) {
+  const files = [];
+  const skipped = [];
+  if (!existsSync(dir)) return { files, skipped, missing: true };
+  const walk = (current) => {
+    for (const name of readdirSync(current)) {
+      const full = join(current, name);
+      const stat = lstatSync(full);
+      if (stat.isSymbolicLink()) skipped.push(full);
+      else if (stat.isDirectory()) {
+        if (!skipDirs.has(name)) walk(full);
+      } else if (exts.includes(extname(name).toLowerCase())) files.push(full);
+    }
+  };
+  walk(dir);
+  return { files, skipped, missing: false };
 }
 
 /** Run a rule over files and print findings. Returns the number of findings. */
@@ -23,4 +44,10 @@ export function report(files, rule, label) {
     }
   }
   return count;
+}
+
+/** Print symlink findings. Returns the number of symlinks. */
+export function reportSkipped(skipped, label) {
+  for (const path of skipped) console.error(`${label}: ${path}  symlinks are not allowed here`);
+  return skipped.length;
 }

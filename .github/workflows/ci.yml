@@ -1,6 +1,7 @@
 # CI for aibutchill.com (BUILD.md Step 2 and 8.2).
 # Every action is pinned to a full commit SHA. The token is read-only.
 # This workflow never uses pull_request_target and never receives secrets.
+# tests/unit/policy.test.ts fails if any of these guarantees is removed.
 name: CI
 
 on:
@@ -49,12 +50,16 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - name: Unit tests
+      - name: Unit and policy tests
         run: npm test
       - name: Build
         run: npm run build
       - name: Content checks (dashes, placeholders, links)
         run: npm run check:content
+      - name: Install gitleaks (checksum verified)
+        run: bash scripts/install-gitleaks.sh
+      - name: Secret scan of the built site (BUILD.md 8.10 #6)
+        run: ./gitleaks dir dist --redact --no-banner --verbose
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Browser tests (desktop 1280px and phone 390px)
@@ -74,25 +79,45 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - name: Code grep (no innerHTML, set:html, eval, new Function)
+      - name: Code check (unsafe HTML and code patterns, hidden characters)
         run: npm run check:code
       - name: Dependency audit (fails on high or critical)
         run: npm audit --audit-level=high
+
+  secrets:
+    # Independent of npm and every other check, so nothing can skip it (Codex CX-01).
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Install gitleaks (checksum verified)
-        env:
-          GITLEAKS_VERSION: '8.30.1'
-          GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
-        run: |
-          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
-          tar -xzf gitleaks.tar.gz gitleaks
-          rm gitleaks.tar.gz
+        run: bash scripts/install-gitleaks.sh
       - name: Secret scan (full git history)
         run: ./gitleaks git . --redact --no-banner --verbose
+
+  guardrails:
+    # Lists every change to files that control the checks, so the owner and the
+    # end-of-phase review can see them (security addendum G). Informational only.
+    name: Guardrail changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: List changes to guardrail files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/list-guardrail-changes.sh "$BASE_SHA" >> "$GITHUB_STEP_SUMMARY"

@@ -64,7 +64,14 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 | ---- | ---------------------------------------------------------- | ------ | ---- | --- |
 | 21   | Ask Marlon's AI, with every protection and the kill switch | ⬜     |      |     |
 
+## Security reviews
+
+| Date | Scope | Reviewer | Result |
+| ---- | ----- | -------- | ------ |
+| 2026-12-22 | Steps 1 and 2 | Codex | 9 findings, all resolved ([summary](security-reviews/2026-12-22-steps-1-2.md)) |
+
 ## Open items
 
 - Phase 1 ends with the Section 8.12 security review (Step 13).
 - Phases 2 to 4 don't start until Marlon says so.
+- Merge policy (CLAUDE.md section 5): the agent merges Steps 3 to 12 after checks pass. From Step 13, Marlon merges any PR that changes guardrail files.

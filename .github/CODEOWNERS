@@ -1,8 +1,22 @@
-# Marlon owns the sensitive paths (BUILD.md 8.2).
-# Code-owner approval turns on in Phase 3, when the pipeline bot starts opening PRs
-# (security addendum E: a solo owner can't approve their own PRs).
-/.github/          @mjones6875
-/functions/        @mjones6875
-/pipeline/         @mjones6875
-/public/_headers   @mjones6875
-/SECURITY.md       @mjones6875
+# Guardrail files: anything that controls the checks, protections or agent rules
+# (BUILD.md 8.2, Codex CX-02, security addendum G).
+# Code-owner approval turns on in Phase 3, when the pipeline bot starts opening PRs.
+# Until then, CLAUDE.md section 5 sets who merges changes to these paths.
+/.github/                    @mjones6875
+/scripts/                    @mjones6875
+/tests/unit/policy.test.ts   @mjones6875
+/eslint.config.js            @mjones6875
+/package.json                @mjones6875
+/package-lock.json           @mjones6875
+/.npmrc                      @mjones6875
+/.gitignore                  @mjones6875
+/tsconfig.json               @mjones6875
+/astro.config.mjs            @mjones6875
+/playwright.config.ts        @mjones6875
+/vitest.config.ts            @mjones6875
+/CLAUDE.md                   @mjones6875
+/.claude/                    @mjones6875
+/SECURITY.md                 @mjones6875
+/public/_headers             @mjones6875
+/functions/                  @mjones6875
+/pipeline/                   @mjones6875

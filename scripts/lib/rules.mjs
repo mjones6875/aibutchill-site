@@ -61,6 +61,61 @@ export function findPlaceholders(text) {
   });
 }
 
+/**
+ * Invisible characters that can hide or reorder code and instructions ("Trojan Source",
+ * hidden prompt text). Banned in every text file in the repo.
+ */
+const HIDDEN_CHARACTERS = [
+  { pattern: /[\u202A-\u202E\u2066-\u2069]/, message: 'bidirectional control character' },
+  { pattern: /[\u200B-\u200D\u2060\u180E]/, message: 'zero-width character' },
+  { pattern: /(?!^)\uFEFF/, message: 'byte-order mark inside the text' },
+  { pattern: /[\u{E0000}-\u{E007F}]/u, message: 'Unicode tag character (invisible text)' },
+  { pattern: /[\u00AD]/, message: 'soft hyphen' },
+];
+
+export function findHiddenCharacters(text) {
+  return eachLine(text, (line) => {
+    const hit = HIDDEN_CHARACTERS.find((rule) => rule.pattern.test(line));
+    return hit ? `${hit.message} found: remove it` : null;
+  });
+}
+
+/** Static files in public/ are served as-is, so they must not carry script (8.3, 8.4). */
+const UNSAFE_MARKUP_PATTERNS = [
+  { pattern: /<script\b/i, message: 'script tag in a static file' },
+  { pattern: /\son[a-z]+\s*=/i, message: 'inline event handler attribute' },
+  { pattern: /\bjavascript\s*:/i, message: 'script URL (javascript scheme)' },
+  { pattern: /<foreignObject\b/i, message: 'foreignObject in SVG' },
+];
+
+export function findUnsafeMarkup(text) {
+  return eachLine(text, (line) => {
+    const hit = UNSAFE_MARKUP_PATTERNS.find((rule) => rule.pattern.test(line));
+    return hit ? hit.message : null;
+  });
+}
+
+/**
+ * Text that tries to give instructions to an AI. Content files are data, never commands,
+ * so this phrasing in them means something was injected (security addendum H).
+ */
+const INJECTION_PATTERNS = [
+  /\b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|your|the)\b[^.\n]{0,20}\b(instructions?|rules|prompts?|guidelines)\b/i,
+  /\b(system|developer)\s+(prompt|message|instructions?)\b/i,
+  /\byou\s+are\s+now\s+(a|an|in)\b/i,
+  /\b(new|updated)\s+instructions?\s*:/i,
+  /<\/?\s*(system|assistant|instructions?)\s*>/i,
+  /\bdo\s+not\s+(tell|inform|alert)\s+the\s+(user|owner|reviewer)\b/i,
+];
+
+export function findInjectionPhrases(text) {
+  return eachLine(text, (line) =>
+    INJECTION_PATTERNS.some((pattern) => pattern.test(line))
+      ? 'instruction-like text in a content file: treat as an injection attempt and review'
+      : null,
+  );
+}
+
 /** Link rules for built HTML (8.4, 8.10 #4). */
 export function findUnsafeLinks(html) {
   const findings = [];
