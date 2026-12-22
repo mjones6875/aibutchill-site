@@ -10,7 +10,7 @@ const ROUTES: [string, string | null][] = [
   ['/privacy', null],
   ['/styleguide', null],
 ];
-const NAV_ORDER = ['Learn', 'Prompts', 'News', 'My work', 'About', 'Get the Monday prompt'];
+const NAV_ORDER = ['Learn', 'Prompts', 'News', 'My work', 'About', 'Browse prompts'];
 
 const menuButton = (page: Page) => page.getByRole('button', { name: /^(Menu|Close)$/ });
 const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
@@ -59,7 +59,7 @@ test.describe('desktop, 1280px', () => {
     await page.goto('/');
     await expect(menuButton(page)).toBeHidden();
     for (const name of NAV_ORDER)
-      await expect(mainNav(page).getByRole('link', { name })).toBeVisible();
+      await expect(mainNav(page).getByRole('link', { name, exact: true })).toBeVisible();
   });
 
   test('the header stays stuck to the top while scrolling', async ({ page }) => {
@@ -72,7 +72,7 @@ test.describe('desktop, 1280px', () => {
     await page.getByRole('link', { name: /AI, but chill.*by Marlon Jones.*home/ }).focus();
     for (const name of NAV_ORDER) {
       await page.keyboard.press('Tab');
-      await expect(mainNav(page).getByRole('link', { name })).toBeFocused();
+      await expect(mainNav(page).getByRole('link', { name, exact: true })).toBeFocused();
     }
   });
 
@@ -147,7 +147,7 @@ test.describe('phone, 390px', () => {
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
     await expect(menuButton(page)).toHaveText('Close');
     for (const name of NAV_ORDER) {
-      const link = mainNav(page).getByRole('link', { name });
+      const link = mainNav(page).getByRole('link', { name, exact: true });
       await expect(link).toBeVisible();
       const box = await link.boundingBox();
       expect(box?.height, name).toBeGreaterThanOrEqual(44);
@@ -161,7 +161,7 @@ test.describe('phone, 390px', () => {
   test('Escape closes the menu and returns focus to the Menu button', async ({ page }) => {
     await page.goto('/');
     await menuButton(page).click();
-    await mainNav(page).getByRole('link', { name: 'News' }).focus();
+    await mainNav(page).getByRole('link', { name: 'News', exact: true }).focus();
     await page.keyboard.press('Escape');
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(menuButton(page)).toBeFocused();
@@ -174,16 +174,21 @@ test.describe('phone, 390px', () => {
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
     for (const name of NAV_ORDER) {
       await page.keyboard.press('Tab');
-      await expect(mainNav(page).getByRole('link', { name })).toBeFocused();
+      await expect(mainNav(page).getByRole('link', { name, exact: true })).toBeFocused();
     }
   });
 
   test('tapping a link closes the menu', async ({ page }) => {
     await page.goto('/');
+    // Stop the navigation so we can see the menu's own reaction to the tap, not a fresh page.
+    await page.evaluate(() =>
+      window.addEventListener('click', (e) => e.preventDefault(), { capture: true }),
+    );
     await menuButton(page).click();
-    await mainNav(page).getByRole('link', { name: 'Get the Monday prompt' }).click();
-    await expect(page).toHaveURL(/#signup$/);
+    await mainNav(page).getByRole('link', { name: 'Browse prompts', exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(menuButton(page)).toHaveText('Menu');
   });
 
   test('widening the window past 860px closes the menu', async ({ page }) => {
@@ -193,7 +198,7 @@ test.describe('phone, 390px', () => {
     // The button is hidden at this width, so find it by class rather than by role.
     await expect(page.locator('.menubtn')).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.site-header')).toHaveAttribute('data-menu', 'closed');
-    await expect(mainNav(page).getByRole('link', { name: 'Learn' })).toBeVisible();
+    await expect(mainNav(page).getByRole('link', { name: 'Learn', exact: true })).toBeVisible();
   });
 
   test('the header stays stuck to the top while scrolling', async ({ page }) => {
@@ -212,7 +217,7 @@ test.describe('phone, 390px', () => {
     await page.goto('http://localhost:4321/');
     await expect(menuButton(page)).toBeHidden();
     for (const name of NAV_ORDER)
-      await expect(mainNav(page).getByRole('link', { name })).toBeVisible();
+      await expect(mainNav(page).getByRole('link', { name, exact: true })).toBeVisible();
     await context.close();
   });
 });

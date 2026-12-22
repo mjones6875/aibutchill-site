@@ -67,8 +67,9 @@ const isActive = (href: string) =>
           {link.label}
         </a>
       ))}
-      <a href="/#signup" class="btn btn-primary nav-cta">
-        Get the Monday prompt
+      {/* Until signup opens in Phase 2, the header button points to the prompt library. */}
+      <a href="/prompts" class="btn btn-primary nav-cta">
+        Browse prompts
       </a>
     </nav>
   </header>

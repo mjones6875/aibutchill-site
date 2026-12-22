@@ -8,6 +8,8 @@ This public repo powers aibutchill.com for Marlon Jones. [CLAUDE.md](CLAUDE.md) 
 
 ## Code Review Rules
 
+**This repo is public, and so are PR comments.** Deliver security findings privately to Marlon (your task conversation or his local chat). If you must comment on the PR, say only that a security finding was sent privately, with its severity. Never describe an unfixed weakness, a working attack or a bypass in a public comment.
+
 Review every pull request for these, most important first:
 
 1. **Guardrail changes.**

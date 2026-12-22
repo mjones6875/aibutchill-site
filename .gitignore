@@ -40,3 +40,11 @@ Thumbs.db
 **/.vscode/*
 !/.vscode/extensions.json
 .idea/
+
+# Private security review material stays outside the repo (CLAUDE.md section 7).
+# Only sanitized summaries in docs/security-reviews/ are committed.
+*codex-review*.md
+!docs/security-reviews/*.md
+CODEX-REVIEW-BRIEF*
+*settings-snapshot*.json
+*.private.md

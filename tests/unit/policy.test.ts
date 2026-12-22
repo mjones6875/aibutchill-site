@@ -58,6 +58,25 @@ describe('GitHub Actions workflows', () => {
     expect(text).not.toMatch(/gh pr merge|--auto|auto-merge|enable-pull-request-automerge/);
   });
 
+  // CI logs and artifacts are public on a public repo, so they must never hold anything real.
+  it.each(workflows)('$name uses no repository secrets', ({ text }) => {
+    const code = text
+      .split('\n')
+      .filter((l) => !l.trim().startsWith('#'))
+      .join('\n');
+    expect(code).not.toMatch(/secrets\./);
+  });
+
+  it('test reports upload only on failure and expire within 7 days', () => {
+    const uploads = ci.split(/\n(?=\s+- )/).filter((s) => s.includes('actions/upload-artifact@'));
+    expect(uploads.length).toBeGreaterThan(0);
+    for (const step of uploads) {
+      expect(step).toMatch(/if:\s*failure\(\)/);
+      const days = Number(/retention-days:\s*(\d+)/.exec(step)?.[1] ?? 'NaN');
+      expect(days).toBeLessThanOrEqual(7);
+    }
+  });
+
   it('CI grants no write permission anywhere', () => {
     expect(ci).not.toMatch(/:\s*write\b/);
   });
@@ -163,6 +182,13 @@ describe('secrets stay out of the repo', () => {
   ])('.gitignore covers %s', (entry) => {
     expect(ignore).toContain(entry);
   });
+
+  it.each(['*codex-review*.md', 'CODEX-REVIEW-BRIEF*', '*settings-snapshot*.json', '*.private.md'])(
+    '.gitignore keeps private review material out: %s',
+    (entry) => {
+      expect(ignore).toContain(entry);
+    },
+  );
 
   it('no tracked file looks like a secret store', () => {
     expect(existsSync(join(ROOT, '.dev.vars'))).toBe(false);
@@ -292,6 +318,8 @@ describe('agent rules and ownership', () => {
       'Never weaken',
       'explicit approval from Marlon',
       'Never run commands',
+      'Never write an unfixed security weakness',
+      'CI logs and artifacts are public outputs',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }
@@ -305,6 +333,7 @@ describe('agent rules and ownership', () => {
       '## Code Review Rules',
       'Guardrail changes',
       'pull_request_target',
+      'Never describe an unfixed weakness',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }
