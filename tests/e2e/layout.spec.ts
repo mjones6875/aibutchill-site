@@ -1,0 +1,218 @@
+// Step 4 tests: header, mobile menu, footer (BUILD.md 3 and Section 10, Step 4).
+import { expect, test, type Page } from '@playwright/test';
+
+const ROUTES: [string, string | null][] = [
+  ['/', 'Learn'],
+  ['/prompts', 'Prompts'],
+  ['/news', 'News'],
+  ['/work', 'My work'],
+  ['/about', 'About'],
+  ['/privacy', null],
+  ['/styleguide', null],
+];
+const NAV_ORDER = ['Learn', 'Prompts', 'News', 'My work', 'About', 'Get the Monday prompt'];
+
+const menuButton = (page: Page) => page.getByRole('button', { name: /^(Menu|Close)$/ });
+const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+
+/** Makes the page tall enough to scroll, without touching markup the site ships. */
+async function makeScrollable(page: Page) {
+  await page.evaluate(() => {
+    const spacer = document.createElement('div');
+    spacer.style.height = '3000px';
+    document.querySelector('main')?.append(spacer);
+  });
+}
+
+async function headerTopAfterScroll(page: Page) {
+  await makeScrollable(page);
+  await page.mouse.wheel(0, 1500);
+  await page.waitForFunction(() => window.scrollY > 1000);
+  return page.locator('.topbar').evaluate((el) => el.getBoundingClientRect().top);
+}
+
+async function sidewaysOverflow(page: Page) {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+}
+
+test.describe('desktop, 1280px', () => {
+  test.beforeEach(() => test.skip(test.info().project.name !== 'desktop', 'desktop-only checks'));
+
+  for (const [route, tab] of ROUTES) {
+    test(`${route}: the right tab is marked current`, async ({ page }) => {
+      await page.goto(route);
+      const current = mainNav(page).locator('[aria-current="page"]');
+      if (tab) {
+        await expect(current).toHaveCount(1);
+        await expect(current).toHaveText(tab);
+        await expect(current).toHaveClass(/active/);
+      } else {
+        await expect(current).toHaveCount(0);
+      }
+      expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('all links show and the Menu button is hidden', async ({ page }) => {
+    await page.goto('/');
+    await expect(menuButton(page)).toBeHidden();
+    for (const name of NAV_ORDER)
+      await expect(mainNav(page).getByRole('link', { name })).toBeVisible();
+  });
+
+  test('the header stays stuck to the top while scrolling', async ({ page }) => {
+    await page.goto('/');
+    expect(await headerTopAfterScroll(page)).toBe(0);
+  });
+
+  test('every nav link is reachable by keyboard, in order', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: /AI, but chill.*by Marlon Jones.*home/ }).focus();
+    for (const name of NAV_ORDER) {
+      await page.keyboard.press('Tab');
+      await expect(mainNav(page).getByRole('link', { name })).toBeFocused();
+    }
+  });
+
+  test('footer: dynamic year, approved links, privacy link, no Instagram', async ({ page }) => {
+    await page.goto('/');
+    const footer = page.getByRole('contentinfo');
+    await expect(footer).toContainText(
+      `© ${new Date().getFullYear()} AI, but chill · by Marlon Jones.`,
+    );
+    await expect(footer.getByRole('link', { name: "Let's talk." })).toHaveAttribute(
+      'href',
+      '/about#contact',
+    );
+    const links = page.getByRole('navigation', { name: 'Footer' });
+    await expect(links.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+      'href',
+      'https://www.linkedin.com/in/marlon-jones-67763088',
+    );
+    await expect(links.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/mjones6875',
+    );
+    await expect(links.getByRole('link', { name: 'Privacy and fine print' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    );
+    expect((await page.content()).toLowerCase()).not.toContain('instagram');
+  });
+
+  test('the signup band collects nothing yet', async ({ page }) => {
+    await page.goto('/');
+    const band = page.locator('#signup');
+    await expect(band).toContainText('Coming soon');
+    await expect(band.locator('input, form, textarea')).toHaveCount(0);
+    expect(await page.locator('input[type="email"], form').count()).toBe(0);
+  });
+
+  test('the skip link jumps to the main content', async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main')).toBeFocused();
+  });
+});
+
+test.describe('phone, 390px', () => {
+  test.beforeEach(() => test.skip(test.info().project.name !== 'phone', 'phone-only checks'));
+
+  for (const [route] of ROUTES) {
+    test(`${route}: no sideways scroll`, async ({ page }) => {
+      await page.goto(route);
+      expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('the links hide behind a Menu button', async ({ page }) => {
+    await page.goto('/');
+    await expect(menuButton(page)).toBeVisible();
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(menuButton(page)).toHaveAttribute('aria-controls', 'mainnav');
+    await expect(mainNav(page)).toBeHidden();
+  });
+
+  test('Menu opens to full-width links of at least 44px, then Close closes it', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(menuButton(page)).toHaveText('Close');
+    for (const name of NAV_ORDER) {
+      const link = mainNav(page).getByRole('link', { name });
+      await expect(link).toBeVisible();
+      const box = await link.boundingBox();
+      expect(box?.height, name).toBeGreaterThanOrEqual(44);
+    }
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(menuButton(page)).toHaveText('Menu');
+    await expect(mainNav(page)).toBeHidden();
+  });
+
+  test('Escape closes the menu and returns focus to the Menu button', async ({ page }) => {
+    await page.goto('/');
+    await menuButton(page).click();
+    await mainNav(page).getByRole('link', { name: 'News' }).focus();
+    await page.keyboard.press('Escape');
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(menuButton(page)).toBeFocused();
+  });
+
+  test('keyboard: Enter opens the menu and Tab walks the links in order', async ({ page }) => {
+    await page.goto('/');
+    await menuButton(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+    for (const name of NAV_ORDER) {
+      await page.keyboard.press('Tab');
+      await expect(mainNav(page).getByRole('link', { name })).toBeFocused();
+    }
+  });
+
+  test('tapping a link closes the menu', async ({ page }) => {
+    await page.goto('/');
+    await menuButton(page).click();
+    await mainNav(page).getByRole('link', { name: 'Get the Monday prompt' }).click();
+    await expect(page).toHaveURL(/#signup$/);
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('widening the window past 860px closes the menu', async ({ page }) => {
+    await page.goto('/');
+    await menuButton(page).click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // The button is hidden at this width, so find it by class rather than by role.
+    await expect(page.locator('.menubtn')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.site-header')).toHaveAttribute('data-menu', 'closed');
+    await expect(mainNav(page).getByRole('link', { name: 'Learn' })).toBeVisible();
+  });
+
+  test('the header stays stuck to the top while scrolling', async ({ page }) => {
+    await page.goto('/');
+    expect(await headerTopAfterScroll(page)).toBe(0);
+  });
+
+  test('without JavaScript, the links show stacked and the Menu button hides', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await context.newPage();
+    await page.goto('http://localhost:4321/');
+    await expect(menuButton(page)).toBeHidden();
+    for (const name of NAV_ORDER)
+      await expect(mainNav(page).getByRole('link', { name })).toBeVisible();
+    await context.close();
+  });
+});

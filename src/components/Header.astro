@@ -1,0 +1,264 @@
+---
+// Site header (BUILD.md 3): sticky on every screen, active tab from the route,
+// mobile menu at 860px and narrower. Works without JavaScript (links show stacked).
+const links = [
+  { href: '/', label: 'Learn' },
+  { href: '/prompts', label: 'Prompts' },
+  { href: '/news', label: 'News' },
+  { href: '/work', label: 'My work' },
+  { href: '/about', label: 'About' },
+];
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isActive = (href: string) =>
+  href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
+---
+
+<div class="topbar">
+  <header class="wrap site-header" data-menu="closed">
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        MJ
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">AI, but chill</span>
+        <span class="brand-by">by Marlon Jones</span>
+        <span class="visually-hidden">, home</span>
+      </span>
+    </a>
+
+    <button type="button" class="menubtn" aria-expanded="false" aria-controls="mainnav">
+      <svg
+        class="icon-open"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 7h16M4 12h16M4 17h16"></path>
+      </svg>
+      <svg
+        class="icon-close"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+      <span class="menubtn-label">Menu</span>
+    </button>
+
+    <nav id="mainnav" class="mainnav" aria-label="Main">
+      {links.map((link) => (
+        <a
+          href={link.href}
+          class:list={['navlink', { active: isActive(link.href) }]}
+          aria-current={isActive(link.href) ? 'page' : undefined}
+        >
+          {link.label}
+        </a>
+      ))}
+      <a href="/#signup" class="btn btn-primary nav-cta">
+        Get the Monday prompt
+      </a>
+    </nav>
+  </header>
+</div>
+
+<script src="../scripts/menu.ts"></script>
+
+<style>
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 10px 24px -20px rgba(31, 29, 26, 0.45);
+  }
+
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--text);
+    min-height: var(--tap);
+  }
+
+  .brand-mark {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--amber);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 800 18px/1 var(--font-heading);
+    color: var(--text);
+    flex: none;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .brand-name {
+    font: 800 22px/1.1 var(--font-heading);
+  }
+
+  /* The amber period is part of the logo. It's drawn as decoration because amber on white is
+     too light to count as readable text, and the name reads fine without it. */
+  .brand-name::after {
+    content: '.';
+    color: var(--amber);
+  }
+
+  .brand-by {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .mainnav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .navlink {
+    padding: 10px 14px;
+    border-radius: var(--radius-pill);
+    text-decoration: none;
+    color: var(--text);
+    transition: background 0.2s ease;
+  }
+
+  .navlink:hover {
+    background: var(--accent-hover);
+  }
+
+  /* Active page: soft navy pill (BUILD.md 3). */
+  .navlink.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .nav-cta {
+    margin-left: 8px;
+    min-height: 46px;
+    font-size: 15px;
+  }
+
+  .menubtn {
+    display: none;
+    min-height: var(--tap);
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+    font: 600 15px var(--font-body);
+    cursor: pointer;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .icon-close {
+    display: none;
+  }
+
+  [data-menu='open'] .icon-close {
+    display: block;
+  }
+
+  [data-menu='open'] .icon-open {
+    display: none;
+  }
+
+  @media (max-width: 860px) {
+    .menubtn {
+      display: inline-flex;
+    }
+
+    .mainnav {
+      display: none;
+    }
+
+    [data-menu='open'] .mainnav {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+      gap: 6px;
+      padding: 8px 0 4px;
+    }
+
+    [data-menu='open'] .navlink {
+      min-height: var(--tap);
+      display: flex;
+      align-items: center;
+      font-size: 17px;
+    }
+
+    [data-menu='open'] .nav-cta {
+      margin-left: 0;
+    }
+  }
+
+  /* Without JavaScript the menu button can't work, so show the links stacked instead (BUILD.md 3). */
+  @media (max-width: 860px) and (scripting: none) {
+    .menubtn {
+      display: none;
+    }
+
+    .mainnav {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+      gap: 6px;
+    }
+
+    .navlink {
+      min-height: var(--tap);
+      display: flex;
+      align-items: center;
+      font-size: 17px;
+    }
+
+    .nav-cta {
+      margin-left: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .navlink {
+      transition: none;
+    }
+  }
+</style>

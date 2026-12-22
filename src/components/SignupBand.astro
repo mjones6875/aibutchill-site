@@ -1,0 +1,83 @@
+---
+// Signup band (BUILD.md 6.1). Phase 1: a "Coming soon" note only. Nothing here collects
+// an email until Phase 2 ships the protected /api/subscribe endpoint.
+// COPY PENDING MARLON'S APPROVAL: the body line and button below replace the mockup's
+// "Join the early list" form, because nothing may look like it collects emails yet.
+---
+
+<section id="signup" class="wrap signup-wrap" aria-labelledby="signup-title">
+  <div class="signup">
+    <div class="signup-circle" aria-hidden="true"></div>
+    <div class="signup-copy">
+      <h2 id="signup-title">One copy-and-paste prompt every Monday. Coming soon.</h2>
+      <p>Signup opens soon. Until then, grab a prompt from the library.</p>
+    </div>
+    <a href="/prompts" class="btn btn-dark signup-btn">
+      Browse prompts
+    </a>
+  </div>
+</section>
+
+<style>
+  .signup-wrap {
+    padding-top: 20px;
+    padding-bottom: 64px;
+  }
+
+  .signup {
+    position: relative;
+    overflow: hidden;
+    background: var(--amber);
+    color: var(--text);
+    border-radius: 40px;
+    padding: clamp(28px, 5vw, 56px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px 32px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .signup-circle {
+    position: absolute;
+    right: -80px;
+    top: -80px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: var(--amber-light);
+    pointer-events: none;
+  }
+
+  .signup-copy {
+    position: relative;
+    flex: 1 1 380px;
+    min-width: 0;
+  }
+
+  h2 {
+    font-size: clamp(28px, 4vw, 46px);
+    line-height: 1.05;
+    margin: 0 0 10px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 17px;
+  }
+
+  .signup-btn {
+    position: relative;
+  }
+
+  @media (max-width: 640px) {
+    .signup {
+      border-radius: 28px;
+      padding: 24px;
+    }
+
+    h2 {
+      font-size: 26px;
+    }
+  }
+</style>

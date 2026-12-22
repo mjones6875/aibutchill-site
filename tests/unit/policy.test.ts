@@ -193,7 +193,92 @@ describe('dependencies', () => {
   });
 });
 
+describe('security headers (BUILD.md 8.3)', () => {
+  const file = read('public/_headers');
+  const lines = file.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
+  const routeIndex = lines.findIndex((l) => l.trim() === '/*');
+  const headers = new Map<string, string>();
+  for (const line of lines.slice(routeIndex + 1)) {
+    if (!/^\s/.test(line)) break;
+    const at = line.indexOf(':');
+    headers.set(line.slice(0, at).trim().toLowerCase(), line.slice(at + 1).trim());
+  }
+  const csp =
+    headers.get('content-security-policy') ??
+    headers.get('content-security-policy-report-only') ??
+    '';
+  const directives = new Map(
+    csp
+      .split(';')
+      .map((d) => d.trim().split(/\s+/))
+      .filter((d) => d[0])
+      .map(([name, ...values]) => [name as string, values]),
+  );
+
+  it('applies to every route', () => {
+    expect(routeIndex).toBeGreaterThan(-1);
+  });
+
+  it.each([
+    ['x-content-type-options', 'nosniff'],
+    ['referrer-policy', 'strict-origin-when-cross-origin'],
+    ['cross-origin-opener-policy', 'same-origin'],
+    ['x-frame-options', 'DENY'],
+  ])('sends %s: %s', (name, value) => {
+    expect(headers.get(name)).toBe(value);
+  });
+
+  it('turns off camera, microphone, location, payment, USB and ad topics', () => {
+    const policy = headers.get('permissions-policy') ?? '';
+    for (const feature of [
+      'camera',
+      'microphone',
+      'geolocation',
+      'payment',
+      'usb',
+      'browsing-topics',
+    ]) {
+      expect(policy, feature).toContain(`${feature}=()`);
+    }
+  });
+
+  it.each([
+    ['default-src', ["'self'"]],
+    [
+      'script-src',
+      ["'self'", 'https://challenges.cloudflare.com', 'https://static.cloudflareinsights.com'],
+    ],
+    ['style-src', ["'self'"]],
+    ['img-src', ["'self'", 'data:']],
+    ['font-src', ["'self'"]],
+    ['connect-src', ["'self'", 'https://cloudflareinsights.com']],
+    ['frame-src', ['https://challenges.cloudflare.com']],
+    ['frame-ancestors', ["'none'"]],
+    ['base-uri', ["'self'"]],
+    ['form-action', ["'self'"]],
+    ['object-src', ["'none'"]],
+  ])('CSP %s is exactly %j', (name, values) => {
+    expect(directives.get(name)).toEqual(values);
+  });
+
+  it('CSP never allows inline code, eval or wildcards', () => {
+    expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|unsafe-hashes|wasm-unsafe-eval/);
+    for (const [name, values] of directives) {
+      if (name !== 'img-src') expect(values, name).not.toContain('data:');
+      for (const broad of ['*', 'http:', 'https:', 'blob:']) {
+        expect(values, `${name} allows ${broad}`).not.toContain(broad);
+      }
+    }
+  });
+});
+
 describe('accepted exceptions stay safe', () => {
+  it('Astro never inlines scripts, styles or assets into pages (strict CSP)', () => {
+    const config = read('astro.config.mjs');
+    expect(config).toMatch(/inlineStylesheets:\s*'never'/);
+    expect(config).toMatch(/assetsInlineLimit:\s*0\b/);
+  });
+
   it('SVG optimization stays off, so the svgo exception holds (docs/security-exceptions.md 1)', () => {
     expect(read('astro.config.mjs')).not.toMatch(/svgOptimizer|svgo/i);
   });
