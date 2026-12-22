@@ -25,6 +25,7 @@ Review every pull request for these, most important first:
 4. **Secrets and supply chain.**
    - No keys or tokens.
    - New dependencies must be pinned to an exact version, widely used, and justified.
+   - Any change to `overrides` in `package.json` is a guardrail change. An override that isn't the approved one listed in `docs/security-exceptions.md`, or any widening of it, is at least a High finding.
    - GitHub Actions must be pinned to a full commit SHA, with a read-only token and never `pull_request_target`.
 5. **Server code (Phase 2 onward).**
    - Every endpoint parses its body with a strict schema and rejects unknown fields (BUILD.md 8.11).

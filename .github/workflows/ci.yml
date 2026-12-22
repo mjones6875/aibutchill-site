@@ -89,6 +89,8 @@ jobs:
         run: npm run check:code
       - name: Dependency audit (fails on high or critical)
         run: npm audit --audit-level=high
+      - name: Registry signatures of every installed package
+        run: npm audit signatures
 
   secrets:
     # Independent of npm and every other check, so nothing can skip it (Codex CX-01).

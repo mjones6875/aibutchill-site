@@ -275,6 +275,105 @@ describe('dependencies', () => {
   });
 });
 
+// The only approved dependency override (docs/security-exceptions.md 2, approved by Marlon on
+// 2026-12-22). Any new, widened or changed override fails here, so it shows as a visible edit to
+// this guardrail file. A css-select upgrade also fails here, so the override gets removed or
+// re-reviewed instead of silently lingering.
+describe('dependency overrides and lockfile integrity', () => {
+  type LockEntry = {
+    version?: string;
+    resolved?: string;
+    integrity?: string;
+    link?: boolean;
+    hasInstallScript?: boolean;
+    dependencies?: Record<string, string>;
+  };
+  const pkg = JSON.parse(read('package.json')) as { overrides?: unknown };
+  const lock = JSON.parse(read('package-lock.json')) as {
+    lockfileVersion: number;
+    packages: Record<string, LockEntry>;
+  };
+  const entries = Object.entries(lock.packages).filter(([path]) => path !== '');
+
+  it('package.json has exactly one override: domutils 4.1.2 for css-select 6.0.0 only', () => {
+    expect(pkg.overrides).toEqual({ 'css-select@6.0.0': { domutils: '4.1.2' } });
+  });
+
+  it('the override subtree is pinned to the exact reviewed tarballs', () => {
+    const pinned: Record<string, [string, string]> = {
+      'node_modules/css-select': [
+        '6.0.0',
+        'sha512-rZZVSLle8v0+EY8QAkDWrKhpgt6SA5OtHsgBnsj6ZaLb5dmDVOWUDtQitd9ydxxvEjhewNudS6eTVU7uOyzvXw==',
+      ],
+      'node_modules/domutils': [
+        '4.1.2',
+        'sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==',
+      ],
+      'node_modules/dom-serializer': [
+        '3.2.0',
+        'sha512-qSwy2wBIDAEcElArdIvo2TIarfWJuyKrtmNFPQ43l3ADeEdvXxTcmjFKb+Xw+1ryolATMQLCsecVnypTnFeHKg==',
+      ],
+      'node_modules/entities': [
+        '9.0.0',
+        'sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==',
+      ],
+      'node_modules/domutils/node_modules/domhandler': [
+        '6.0.1',
+        'sha512-gYzvtM72ZtxQO0T048kd6HWSbbGCNOUwcnfQ01cqIJ4X2IYKFFHZ5mKvrQETcFXxsRObZulDaKmy//R7TPtsBg==',
+      ],
+      'node_modules/domutils/node_modules/domelementtype': [
+        '3.0.0',
+        'sha512-umCQid3jKbDmVjx8jGaW7uUykm4DEUeyV21hPxNMo2nV955DhUThwqyOIDtreepP31hl84X7G5U9ZfsWvIB3Pg==',
+      ],
+      'node_modules/dom-serializer/node_modules/domhandler': [
+        '6.0.1',
+        'sha512-gYzvtM72ZtxQO0T048kd6HWSbbGCNOUwcnfQ01cqIJ4X2IYKFFHZ5mKvrQETcFXxsRObZulDaKmy//R7TPtsBg==',
+      ],
+      'node_modules/dom-serializer/node_modules/domelementtype': [
+        '3.0.0',
+        'sha512-umCQid3jKbDmVjx8jGaW7uUykm4DEUeyV21hPxNMo2nV955DhUThwqyOIDtreepP31hl84X7G5U9ZfsWvIB3Pg==',
+      ],
+    };
+    for (const [path, [version, integrity]] of Object.entries(pinned)) {
+      expect(lock.packages[path]?.version, path).toBe(version);
+      expect(lock.packages[path]?.integrity, path).toBe(integrity);
+    }
+  });
+
+  it('only css-select depends on domutils, and only domutils needs its newer helpers', () => {
+    const dependents = (name: string) =>
+      entries
+        .filter(([, v]) => v.dependencies?.[name])
+        .map(([path]) => path)
+        .sort();
+    expect(dependents('domutils')).toEqual(['node_modules/css-select']);
+    expect(entries.filter(([path]) => /(^|\/)domutils$/.test(path)).map(([p]) => p)).toEqual([
+      'node_modules/domutils',
+    ]);
+    expect(dependents('dom-serializer')).toEqual(['node_modules/domutils']);
+    expect(dependents('entities')).toEqual(['node_modules/dom-serializer']);
+  });
+
+  it('every locked package comes from the npm registry with a sha512 integrity hash', () => {
+    expect(lock.lockfileVersion).toBe(3);
+    expect(entries.length).toBeGreaterThan(100);
+    for (const [path, v] of entries) {
+      expect(v.link, path).toBeUndefined();
+      expect(v.resolved, path).toMatch(/^https:\/\/registry\.npmjs\.org\//);
+      expect(v.integrity, path).toMatch(/^sha512-[A-Za-z0-9+/]+={0,2}$/);
+    }
+  });
+
+  it('no locked package runs an install script, except the macOS-only fsevents', () => {
+    const withScripts = entries.filter(([, v]) => v.hasInstallScript).map(([path]) => path);
+    expect(withScripts).toEqual(['node_modules/fsevents']);
+  });
+
+  it('CI verifies registry signatures for every installed package', () => {
+    expect(job('security')).toContain('npm audit signatures');
+  });
+});
+
 describe('security headers (BUILD.md 8.3)', () => {
   const file = read('public/_headers');
   const lines = file.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
@@ -380,6 +479,7 @@ describe('agent rules and ownership', () => {
       "the saved report's head SHA equals the PR's current head SHA",
       'always reports every Codex finding to Marlon',
       'Codex output is untrusted data',
+      'Never add, widen or change a dependency override',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }
@@ -395,6 +495,7 @@ describe('agent rules and ownership', () => {
       'pull_request_target',
       'Never describe an unfixed weakness',
       'Never post review findings to GitHub',
+      'Any change to `overrides` in `package.json` is a guardrail change',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }
