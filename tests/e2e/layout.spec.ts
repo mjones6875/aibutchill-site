@@ -274,7 +274,7 @@ test.describe('phone, 390px', () => {
       expect(fit.bottom, 'the open menu ends inside the screen').toBeLessThanOrEqual(height);
       expect(fit.overflow).toBe('auto');
       if (mustScroll) expect(fit.scrolls, 'the menu scrolls at this height').toBe(true);
-      const last = nav.getByRole('link', { name: NAV_ORDER[NAV_ORDER.length - 1], exact: true });
+      const last = nav.getByRole('link', { name: 'Browse prompts', exact: true });
       await last.scrollIntoViewIfNeeded();
       const box = await last.boundingBox();
       expect(box, 'last link has a box').not.toBeNull();
