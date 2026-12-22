@@ -13,7 +13,7 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 | Step | What                                                                      | Status | Done       | PR             |
 | ---- | ------------------------------------------------------------------------- | ------ | ---------- | -------------- |
 | 1    | Scaffold, repo, protections                                               | ✅     | 2026-12-22 | initial commit |
-| 2    | CI: lint, types, tests, content checks, secret scan, audit, CodeQL        | 🔄     |            |                |
+| 2    | CI: lint, types, tests, content checks, secret scan, audit, CodeQL        | ✅     | 2026-12-22 | #1             |
 | 3    | Design tokens, self-hosted fonts, focus styles                            | ⬜     |            |                |
 | 4    | Layout shell: header, mobile menu, footer, security headers (report-only) | ⬜     |            |                |
 
