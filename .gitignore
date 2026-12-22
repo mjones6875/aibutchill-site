@@ -1,0 +1,32 @@
+# Build output
+dist/
+.astro/
+
+# Dependencies
+node_modules/
+
+# Secrets: never commit these (Section 0 rule 4)
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Cloudflare local state
+.wrangler/
+
+# Test and tool output
+coverage/
+playwright-report/
+test-results/
+.lighthouseci/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
