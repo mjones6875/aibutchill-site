@@ -778,6 +778,48 @@ describe('agent rules and ownership', () => {
     }
   });
 
+  // Codex CX-12: the same command families are covered for Bash and PowerShell, including the
+  // .exe spellings Windows accepts. These rules are a backstop; GitHub's rulesets are the guarantee.
+  it('Claude Code permission rules cover Bash and PowerShell identically, with .exe spellings', () => {
+    const settings = JSON.parse(read('.claude/settings.json')) as {
+      permissions: { deny: string[]; ask: string[] };
+    };
+    for (const kind of ['deny', 'ask'] as const) {
+      const rules = settings.permissions[kind];
+      const of = (tool: string) =>
+        rules
+          .filter((r) => r.startsWith(tool + '('))
+          .map((r) => r.slice(tool.length + 1, -1))
+          .sort();
+      const bash = of('Bash');
+      expect(bash.length, kind).toBeGreaterThan(10);
+      expect(of('PowerShell'), kind).toEqual(bash);
+      for (const c of bash) {
+        if (c.startsWith('git ')) expect(bash, c).toContain('git.exe ' + c.slice(4));
+        if (c.startsWith('gh ')) expect(bash, c).toContain('gh.exe ' + c.slice(3));
+      }
+    }
+    for (const c of [
+      'git push * +*',
+      'git commit -n *',
+      'git push * --no-verify*',
+      'git config --system*',
+    ]) {
+      expect(settings.permissions.deny, c).toContain('PowerShell(' + c + ')');
+    }
+    for (const c of ['gh variable *', 'gh workflow disable*', 'gh api -X *']) {
+      expect(settings.permissions.ask, c).toContain('PowerShell(' + c + ')');
+    }
+  });
+
+  it('the workspace-root copy of the Claude Code rules matches the repo copy (local only)', () => {
+    const rootCopy = join(ROOT, '..', '.claude', 'settings.json');
+    if (!existsSync(rootCopy)) return; // CI has no workspace root
+    expect(JSON.parse(readFileSync(rootCopy, 'utf8'))).toEqual(
+      JSON.parse(read('.claude/settings.json')),
+    );
+  });
+
   it('Claude Code permission rules still block the dangerous commands', () => {
     const settings = JSON.parse(read('.claude/settings.json')) as {
       permissions: { deny: string[]; ask: string[] };
