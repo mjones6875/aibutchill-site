@@ -48,3 +48,8 @@ Thumbs.db
 CODEX-REVIEW-BRIEF*
 *settings-snapshot*.json
 *.private.md
+# Milestone review files are private (see the milestone-reviews README in the handoff folder).
+milestone-reviews/
+review-checkout/
+findings-ledger*
+milestone-handoff*

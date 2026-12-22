@@ -74,14 +74,14 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 
 - Phase 1 ends with the Section 8.12 security review (Step 13).
 - Phases 2 to 4 don't start until Marlon says so.
-- Merge policy (CLAUDE.md section 5): the agent merges Steps 3 to 12 after every required check passes and a private Codex review of the PR's exact head has come back, with every finding reported to Marlon. From Step 13, Marlon merges any PR that changes guardrail files.
+- Merge policy (CLAUDE.md section 5): the agent merges step PRs for Steps 3 to 12 after every required check passes. Codex reviews each milestone as a whole, and the next milestone starts only after Marlon approves the previous one. From Step 13, Marlon merges any PR that changes guardrail files.
 - Decide at Step 12 whether the `/styleguide` token page ships (it's noindex and not linked).
 
 ## Review schedule
 
-| When                                     | Review                                                                        | Who                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------- | -------------------- |
-| Every PR                                 | Private local review of the exact head commit, reported in full before merge  | Codex, run by Claude |
-| End of each milestone                    | Full independent review with a written brief                                  | Codex, run by Marlon |
-| Before launch (Step 13)                  | Phase 1 security review (BUILD.md 8.12), plus security headers and a ZAP scan | Claude, then Codex   |
-| Before any change to `functions/` merges | Security review                                                               | Claude, then Codex   |
+| When                                     | Review                                                                         | Who                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------ | ------------------------ |
+| Every PR                                 | All required CI checks, plus an optional private local review when Marlon asks | CI; Codex if asked       |
+| End of each milestone                    | Independent audit, fixes, Codex verification, then Marlon's approval           | Codex, started by Marlon |
+| Before launch (Step 13)                  | Phase 1 security review (BUILD.md 8.12), plus security headers and a ZAP scan  | Claude, then Codex       |
+| Before any change to `functions/` merges | Security review                                                                | Claude, then Codex       |
