@@ -1,0 +1,23 @@
+# Weekly dependency updates. Nothing auto-merges (BUILD.md 8.2).
+# The 7-day cooldown skips brand-new releases, which are the ones most likely to be hijacked.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels: [dependencies]
