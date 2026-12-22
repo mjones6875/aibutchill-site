@@ -2,7 +2,15 @@
 
 ## Reporting a problem
 
-If you find a security issue on aibutchill.com or in this repository, please report it privately through GitHub's **Report a vulnerability** button on the Security tab of this repository. Please don't open a public issue or pull request about it.
+If you find a security vulnerability on aibutchill.com or in this repository, please report it privately at https://github.com/mjones6875/aibutchill-site/security/advisories/new (the **Report a vulnerability** button on the Security tab). Please don't open a public issue or pull request about it.
+
+**Please include:** what you found, the page or file it affects, steps to reproduce it, and what an attacker could do with it.
+
+**In scope:** aibutchill.com and its pages, this repository's code and CI workflows, and (once they exist) the site's `/api/` endpoints.
+
+**Out of scope:** third-party sites the site links to (ChatGPT, Gemini, LinkedIn, GitHub, CMgetFit), denial-of-service testing, and social engineering.
+
+**Disclosure:** please give me a reasonable chance to fix the problem before you share details publicly. I'll confirm when it's fixed and credit you if you'd like.
 
 ## How this site is protected
 

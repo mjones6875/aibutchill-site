@@ -3,6 +3,7 @@ import {
   findDashes,
   findHiddenCharacters,
   findInjectionPhrases,
+  findInlineCode,
   findPlaceholders,
   findUnsafeCode,
   findUnsafeLinks,
@@ -25,6 +26,27 @@ describe('findHiddenCharacters', () => {
 
   it('allows normal text, emoji and accents', () => {
     expect(findHiddenCharacters('Résumé ✅ café, done.')).toEqual([]);
+  });
+});
+
+describe('findInlineCode (strict CSP readiness)', () => {
+  it.each([
+    ['<style>body{color:red}</style>'],
+    ['<p style="color:red">x</p>'],
+    ['<button onclick="go()">x</button>'],
+    ['<script>alert(1)</script>'],
+    ['<script type="module">import x from "y";</script>'],
+  ])('flags %s', (html) => {
+    expect(findInlineCode(html)).toHaveLength(1);
+  });
+
+  it('allows external scripts, stylesheets and JSON-LD', () => {
+    expect(
+      findInlineCode(
+        '<link rel="stylesheet" href="/_astro/a.css"><script type="module" src="/_astro/b.js"></script>' +
+          '<script type="application/ld+json">{"@type":"Person"}</script>',
+      ),
+    ).toEqual([]);
   });
 });
 

@@ -1,0 +1,93 @@
+/*
+ * Design tokens: "Warm Paper" with navy buttons (BUILD.md section 4).
+ * Navy = "you can tap this". Amber = "look here". Don't swap them.
+ * tests/unit/contrast.test.ts checks every text pairing here against WCAG AA.
+ */
+:root {
+  /* Core palette (BUILD.md 4) */
+  --paper: #f6f1e7; /* page background */
+  --paper-alt: #efe7d8; /* alternate bands, wave dividers */
+  --surface: #ffffff; /* cards */
+  --inset: #f3eee4; /* inset boxes inside cards */
+  --line: #e6ddcb; /* card borders */
+  --line-strong: #d6ccb8; /* button outlines, inactive pills */
+  --text: #1f1d1a; /* body text, never pure black */
+  --muted: #5c564c; /* secondary text */
+  --accent: #1e3a5f; /* navy: every button, link, active state, focus ring */
+  --accent-soft: #e0e3e9; /* callout tint, active nav pill, status chips */
+  --accent-hover: #eef1f6; /* nav link hover */
+  --amber: #f5b83d; /* highlights, badges, step numbers, signup band */
+  --amber-soft: #fbe7b8; /* chips, proof chips, decorative circles */
+  --amber-light: #f9cd6e; /* decorative circle on the signup band */
+  --amber-text: #6b4600; /* text on amber-soft chips */
+  --amber-ink: #7a4f00; /* small amber-brown labels on white or accent-soft */
+  --dark-island: #1f1d1a; /* prompt code boxes, ticker band */
+  --dark-deep: #17150f; /* darker pills and phone frame */
+  --dark-chip: #3a3631; /* chips on dark cards */
+  --island-muted: #cfc8ba; /* secondary text on dark cards */
+  --success: #1f7a44; /* success graphics, large numbers */
+  --success-text: #1f5e37; /* success text on success-soft (AA: #1f7a44 fails there) */
+  --success-soft: #cdefd9;
+  --success-icon: #2e7d4f; /* check icons and small green labels on white */
+  --warn-text: #9a3412;
+  --warn-soft: #fad9d2;
+  --danger-text: #b4442e; /* "Why it misses", slowest month */
+  --coral: #e2725b; /* chart bar for the low month */
+  --legend-blue: #2563c9;
+  --text-2: #3d382e; /* prompt text on white cards */
+  --text-3: #4a4438; /* secondary text on accent-soft */
+  --highlight-bg: #3a2f12; /* typed text inside the live prompt */
+  --highlight-text: #fdd27a;
+  --deco-dot: #c9bba0; /* dot grid decoration */
+  --kente-green: #2e9e5b;
+  --kente-red: #c8372d;
+
+  /* Prompt segment colors, on dark boxes only (BUILD.md 4) */
+  --seg-situation: #7bd49b;
+  --seg-want: #fdbb30;
+  --seg-rules: #f4a79f;
+  --seg-format: #8ec5ff;
+
+  /* Phone demo */
+  --phone-screen: #0e0e0c;
+  --phone-surface: #24221c;
+  --phone-placeholder: #a39a86;
+  --phone-hint: #b5ad9a;
+
+  /* Type (BUILD.md 4: self-hosted, font-display swap) */
+  --font-heading: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+  --size-body: 17px;
+  --size-h1: clamp(40px, 5.4vw, 72px);
+  --size-h1-hero: clamp(48px, 6.6vw, 92px);
+  --size-h2: clamp(32px, 4vw, 50px);
+  --size-h2-page: clamp(28px, 3.4vw, 42px);
+  --size-sub: clamp(20px, 2.2vw, 26px);
+  --size-lead: clamp(18px, 2vw, 21px);
+  --size-prompt: 15px;
+
+  /* Shape */
+  --radius-card: 26px;
+  --radius-card-lg: 28px;
+  --radius-panel: 36px;
+  --radius-pill: 999px;
+  --shadow-panel: 0 30px 60px -44px rgba(31, 29, 26, 0.35);
+  --shadow-lift: 0 24px 48px -26px rgba(31, 29, 26, 0.35);
+  --shadow-button: 0 10px 24px -10px rgba(31, 29, 26, 0.35);
+
+  /* Layout */
+  --wrap: 1200px;
+  --gutter: 24px;
+  --tap: 44px; /* minimum tap target */
+
+  /* Focus ring (BUILD.md 4: visible focus everywhere) */
+  --focus-color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --gutter: 20px;
+    --radius-panel: 28px;
+  }
+}

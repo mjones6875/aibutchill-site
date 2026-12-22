@@ -9,7 +9,7 @@ if ! [[ "$base" =~ ^[0-9a-f]{40}$ ]]; then
   exit 1
 fi
 
-pattern='^(\.github/|scripts/|tests/unit/policy|eslint\.config\.js$|package\.json$|package-lock\.json$|\.npmrc$|\.gitignore$|tsconfig\.json$|astro\.config\.mjs$|playwright\.config\.ts$|vitest\.config\.ts$|CLAUDE\.md$|\.claude/|public/_headers$|SECURITY\.md$)'
+pattern='^(\.github/|scripts/|tests/unit/policy|eslint\.config\.js$|package\.json$|package-lock\.json$|\.npmrc$|\.gitignore$|tsconfig\.json$|astro\.config\.mjs$|playwright\.config\.ts$|vitest\.config\.ts$|CLAUDE\.md$|AGENTS\.md$|\.claude/|public/_headers$|SECURITY\.md$)'
 
 changes=$(git diff --name-status "$base" HEAD | GUARDRAIL_PATTERN="$pattern" awk -F'\t' '{ for (i = 2; i <= NF; i++) if ($i ~ ENVIRON["GUARDRAIL_PATTERN"]) { print; next } }')
 

@@ -1,0 +1,22 @@
+Copyright (c) 2026 Marlon Jones. All rights reserved.
+
+This repository holds the source of aibutchill.com ("AI, but chill." by Marlon Jones).
+
+1. The prompts
+
+   The copy-and-paste prompts published on aibutchill.com, and the prompt text in this
+   repository's content files, are free to copy, change and use however you like, for any
+   purpose, with no permission or credit needed.
+
+2. Everything else
+
+   All other material in this repository and on aibutchill.com, including the code, writing,
+   photos, design and branding, belongs to Marlon Jones. You may view it here and fork it on
+   GitHub as GitHub's Terms of Service allow, but no other right to copy, modify, publish or
+   reuse it is granted.
+
+3. Third-party parts
+
+   Fonts and software packages that this project uses keep their own licenses:
+   - Inter and Bricolage Grotesque: SIL Open Font License 1.1
+   - npm packages: the license in each package

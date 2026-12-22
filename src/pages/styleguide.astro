@@ -1,0 +1,326 @@
+---
+// Design token reference (BUILD.md Step 3). Not linked from the site and marked noindex.
+// Decide at Step 12 whether it ships. No inline styles, so it works under the strict CSP.
+import Base from '../layouts/Base.astro';
+
+const colors = [
+  'paper',
+  'paper-alt',
+  'surface',
+  'inset',
+  'line',
+  'line-strong',
+  'text',
+  'muted',
+  'accent',
+  'accent-soft',
+  'amber',
+  'amber-soft',
+  'amber-text',
+  'dark-island',
+  'success',
+  'success-text',
+  'success-soft',
+  'warn-text',
+  'warn-soft',
+  'danger-text',
+];
+
+// Every text pairing the design uses. tests/unit/contrast.test.ts checks the same list.
+const pairings = [
+  { cls: 'p-text-paper', label: 'Body text on paper' },
+  { cls: 'p-muted-paper', label: 'Muted text on paper' },
+  { cls: 'p-muted-alt', label: 'Muted text on the alternate band' },
+  { cls: 'p-accent-paper', label: 'Link on paper' },
+  { cls: 'p-white-accent', label: 'Button text on navy' },
+  { cls: 'p-accent-soft', label: 'Active nav pill' },
+  { cls: 'p-amber-chip', label: 'Amber chip' },
+  { cls: 'p-amber-band', label: 'Text on the amber signup band' },
+  { cls: 'p-island on-dark', label: 'Text on a dark prompt box' },
+  { cls: 'p-success-chip', label: 'Success chip' },
+  { cls: 'p-warn-chip', label: 'Warning chip' },
+  { cls: 'p-warn-white', label: 'Warning text on a white card' },
+  { cls: 'p-danger-white', label: 'Why it misses' },
+];
+---
+
+<Base title="Styleguide · AI, but chill" noindex>
+  <main class="sg">
+    <h1>Design tokens</h1>
+    <p class="lead">The Warm Paper palette, type and focus styles every page uses.</p>
+
+    <section aria-labelledby="sg-colors">
+      <h2 id="sg-colors">Colors</h2>
+      <ul class="swatches">
+        {colors.map((name) => (
+          <li class="swatch">
+            <span class:list={['chip', `c-${name}`]} aria-hidden="true" />
+            <code>--{name}</code>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="sg-pairs">
+      <h2 id="sg-pairs">Text pairings</h2>
+      <ul class="pairs">
+        {pairings.map((p) => (
+          <li class:list={['pair', p.cls]}>{p.label}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="sg-type">
+      <h2 id="sg-type">Type</h2>
+      <p class="t-h1">Heading one</p>
+      <p class="t-h2">Heading two</p>
+      <p class="t-sub">Subheading</p>
+      <p>Body text in Inter, 17px with a 1.6 line height. Plain English, warm and simple.</p>
+      <p class="t-prompt on-dark">
+        Help me build a simple monthly budget. My take-home pay is [AMOUNT].
+      </p>
+    </section>
+
+    <section aria-labelledby="sg-focus">
+      <h2 id="sg-focus">Focus</h2>
+      <p>Press Tab to see the focus ring on each control.</p>
+      <div class="controls">
+        <a href="#sg-focus" id="sg-link">
+          A text link
+        </a>
+        <button type="button" class="btn">
+          A navy button
+        </button>
+        <span class="dark-box on-dark">
+          <button type="button" class="btn-dark">
+            A button on a dark box
+          </button>
+        </span>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .sg {
+    max-width: var(--wrap);
+    margin: 0 auto;
+    padding: 48px var(--gutter) 96px;
+  }
+  .lead {
+    font-size: var(--size-lead);
+    color: var(--muted);
+  }
+  section {
+    margin-top: 48px;
+  }
+  h2 {
+    font-size: var(--size-h2-page);
+    margin-bottom: 20px;
+  }
+  .swatches,
+  .pairs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+  }
+  .swatch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px;
+  }
+  .chip {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    flex: none;
+  }
+  .swatch code {
+    font-size: 14px;
+  }
+  .c-paper {
+    background: var(--paper);
+  }
+  .c-paper-alt {
+    background: var(--paper-alt);
+  }
+  .c-surface {
+    background: var(--surface);
+  }
+  .c-inset {
+    background: var(--inset);
+  }
+  .c-line {
+    background: var(--line);
+  }
+  .c-line-strong {
+    background: var(--line-strong);
+  }
+  .c-text {
+    background: var(--text);
+  }
+  .c-muted {
+    background: var(--muted);
+  }
+  .c-accent {
+    background: var(--accent);
+  }
+  .c-accent-soft {
+    background: var(--accent-soft);
+  }
+  .c-amber {
+    background: var(--amber);
+  }
+  .c-amber-soft {
+    background: var(--amber-soft);
+  }
+  .c-amber-text {
+    background: var(--amber-text);
+  }
+  .c-dark-island {
+    background: var(--dark-island);
+  }
+  .c-success {
+    background: var(--success);
+  }
+  .c-success-text {
+    background: var(--success-text);
+  }
+  .c-success-soft {
+    background: var(--success-soft);
+  }
+  .c-warn-text {
+    background: var(--warn-text);
+  }
+  .c-warn-soft {
+    background: var(--warn-soft);
+  }
+  .c-danger-text {
+    background: var(--danger-text);
+  }
+
+  .pairs {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+  .pair {
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+  }
+  .p-text-paper {
+    background: var(--paper);
+    color: var(--text);
+  }
+  .p-muted-paper {
+    background: var(--paper);
+    color: var(--muted);
+  }
+  .p-muted-alt {
+    background: var(--paper-alt);
+    color: var(--muted);
+  }
+  .p-accent-paper {
+    background: var(--paper);
+    color: var(--accent);
+  }
+  .p-white-accent {
+    background: var(--accent);
+    color: #fff;
+  }
+  .p-accent-soft {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .p-amber-chip {
+    background: var(--amber-soft);
+    color: var(--amber-text);
+  }
+  .p-amber-band {
+    background: var(--amber);
+    color: var(--text);
+  }
+  .p-island {
+    background: var(--dark-island);
+    color: var(--paper);
+  }
+  .p-success-chip {
+    background: var(--success-soft);
+    color: var(--success-text);
+  }
+  .p-warn-chip {
+    background: var(--warn-soft);
+    color: var(--warn-text);
+  }
+  .p-warn-white {
+    background: var(--surface);
+    color: var(--warn-text);
+  }
+  .p-danger-white {
+    background: var(--surface);
+    color: var(--danger-text);
+  }
+
+  .t-h1 {
+    font: 800 var(--size-h1) / 1 var(--font-heading);
+    letter-spacing: -0.03em;
+    margin: 0 0 12px;
+  }
+  .t-h2 {
+    font: 800 var(--size-h2) / 1.05 var(--font-heading);
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+  }
+  .t-sub {
+    font: 700 var(--size-sub) / 1.25 var(--font-heading);
+    color: var(--muted);
+  }
+  .t-prompt {
+    background: var(--dark-island);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: var(--size-prompt);
+    line-height: 1.7;
+    border-radius: 18px;
+    padding: 18px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+  .btn,
+  .btn-dark {
+    min-height: 50px;
+    padding: 0 24px;
+    border-radius: var(--radius-pill);
+    border: 0;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn {
+    background: var(--accent);
+    color: #fff;
+  }
+  .dark-box {
+    display: inline-flex;
+    background: var(--dark-island);
+    border-radius: 20px;
+    padding: 16px;
+  }
+  .btn-dark {
+    background: var(--amber);
+    color: var(--text);
+  }
+</style>

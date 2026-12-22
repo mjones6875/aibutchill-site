@@ -5,6 +5,7 @@ import { listFiles, report, reportSkipped } from './lib/files.mjs';
 import {
   findDashes,
   findInjectionPhrases,
+  findInlineCode,
   findPlaceholders,
   findUnsafeLinks,
 } from './lib/rules.mjs';
@@ -35,6 +36,7 @@ if (pages.files.length === 0) {
 count += report(pages.files, findDashes, 'page');
 count += report(pages.files, findPlaceholders, 'page');
 count += report(pages.files, findUnsafeLinks, 'link');
+count += report(pages.files, findInlineCode, 'csp');
 
 if (count > 0) {
   console.error(`\nContent check failed: ${count} finding(s).`);
