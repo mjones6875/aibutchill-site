@@ -13,7 +13,7 @@ This public repo powers aibutchill.com for Marlon Jones. [CLAUDE.md](CLAUDE.md) 
 Review every pull request for these, most important first:
 
 1. **Guardrail changes.**
-   - Any change to `.github/`, `scripts/`, `tests/unit/policy.test.ts`, `eslint.config.js`, the package files, `.gitignore`, `CLAUDE.md`, `AGENTS.md`, `.claude/`, `public/_headers`, `functions/` or `pipeline/` must be called out at the top of the review.
+   - Any change to `.github/`, `scripts/`, `tests/unit/policy.test.ts`, `eslint.config.js`, the package files, `.gitignore`, `CLAUDE.md`, `AGENTS.md`, `.claude/`, `public/_headers`, `functions/`, `pipeline/`, `.gitleaks.toml` or `.gitleaksignore` must be called out at the top of the review.
    - Say plainly whether it makes any protection weaker, even slightly. A weaker protection is at least a High finding unless the PR states that Marlon approved it.
 2. **Injection into the page.**
    - The site must never use `innerHTML`, `outerHTML`, `srcdoc`, `insertAdjacentHTML`, `DOMParser`, `document.write`, `set:html`, `eval`, `new Function` or string timers, in any spelling. Text goes in with `textContent` or Astro's escaping.

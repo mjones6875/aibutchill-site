@@ -59,7 +59,7 @@ jobs:
       - name: Install gitleaks (checksum verified)
         run: bash scripts/install-gitleaks.sh
       - name: Secret scan of the built site (BUILD.md 8.10 #6)
-        run: ./gitleaks dir dist --redact --no-banner --verbose
+        run: bash scripts/gitleaks-scan.sh dir dist
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Browser tests (desktop 1280px and phone 390px)
@@ -103,7 +103,7 @@ jobs:
       - name: Install gitleaks (checksum verified)
         run: bash scripts/install-gitleaks.sh
       - name: Secret scan (full git history)
-        run: ./gitleaks git . --redact --no-banner --verbose
+        run: bash scripts/gitleaks-scan.sh git .
 
   guardrails:
     # Lists every change to files that control the checks, so the owner and the

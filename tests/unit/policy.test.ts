@@ -1,6 +1,7 @@
 // Guardrail integrity tests (Codex CX-02, security addendum H).
 // These fail if a change quietly removes a protection. Weakening one now needs a visible
 // edit to this file too, which the "Guardrail changes" CI job lists on every PR.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -92,8 +93,8 @@ describe('GitHub Actions workflows', () => {
       'npm run test:e2e',
       'npm run check:code',
       'npm audit --audit-level=high',
-      './gitleaks git .',
-      './gitleaks dir dist',
+      'bash scripts/gitleaks-scan.sh git .',
+      'bash scripts/gitleaks-scan.sh dir dist',
     ]) {
       expect(ci, step).toContain(step);
     }
@@ -108,7 +109,7 @@ describe('GitHub Actions workflows', () => {
     expect(secrets).not.toMatch(/\bnpm\b/);
     expect(secrets).not.toMatch(/continue-on-error|if:/);
     expect(secrets).toContain('fetch-depth: 0');
-    expect(secrets).toContain('./gitleaks git .');
+    expect(secrets).toContain('bash scripts/gitleaks-scan.sh git .');
   });
 
   it('no required job is allowed to fail quietly', () => {
@@ -130,6 +131,57 @@ describe('gitleaks download', () => {
     expect(check).toBeGreaterThan(-1);
     expect(extract).toBeGreaterThan(check);
     expect(script).toContain('set -euo pipefail');
+  });
+});
+
+describe('gitleaks ignores any repo config', () => {
+  const scan = read('scripts/gitleaks-scan.sh');
+
+  it.each(workflows)('$name runs gitleaks only through scripts/gitleaks-scan.sh', ({ text }) => {
+    expect(text).not.toMatch(/\.\/gitleaks\s+(git|dir|detect|protect|stdin)\b/);
+  });
+
+  it('the scan wrapper passes its own config, an empty ignore path and ignores gitleaks:allow', () => {
+    expect(scan).toContain('set -euo pipefail');
+    expect(scan).toContain('useDefault = true');
+    expect(scan).toMatch(/work=\$\(mktemp -d\)/);
+    const run = scan.indexOf('./gitleaks "$mode" "$target"');
+    expect(run).toBeGreaterThan(-1);
+    const call = scan.slice(run);
+    expect(call).toContain('--config "$work/config.toml"');
+    expect(call).toContain('--gitleaks-ignore-path "$work/no-ignore"');
+    expect(call).toContain('--ignore-gitleaks-allow');
+    expect(call).toContain('--redact');
+  });
+
+  it('the scan wrapper refuses to run if a gitleaks config or ignore file exists', () => {
+    const check = scan.indexOf('Refusing to scan');
+    expect(check).toBeGreaterThan(-1);
+    expect(scan.indexOf('./gitleaks "$mode"')).toBeGreaterThan(check);
+  });
+
+  it('no .gitleaks.toml or .gitleaksignore exists in the repo', () => {
+    const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' })
+      .split('\0')
+      .filter((p) => /(^|\/)\.gitleaks(\.toml|ignore)$/.test(p));
+    expect(tracked).toEqual([]);
+    expect(existsSync(join(ROOT, '.gitleaks.toml'))).toBe(false);
+    expect(existsSync(join(ROOT, '.gitleaksignore'))).toBe(false);
+  });
+
+  it.each(['.github/CODEOWNERS', 'CLAUDE.md', 'AGENTS.md'])(
+    '%s lists the gitleaks config files as guardrails',
+    (path) => {
+      const text = read(path);
+      expect(text).toContain('.gitleaks.toml');
+      expect(text).toContain('.gitleaksignore');
+    },
+  );
+
+  it('the guardrail summary flags the gitleaks config files', () => {
+    const script = read('scripts/list-guardrail-changes.sh');
+    expect(script).toContain(String.raw`\.gitleaks\.toml$`);
+    expect(script).toContain(String.raw`\.gitleaksignore$`);
   });
 });
 

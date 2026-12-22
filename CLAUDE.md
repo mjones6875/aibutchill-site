@@ -44,7 +44,7 @@ Weakening includes deleting, skipping, loosening, adding exceptions or bypasses,
 ## 5. Merge policy
 
 - **Steps 3 to 12:** the agent may merge a PR once every required check passes **and** the PR's Codex review result has come back (section 7). Each PR lists its guardrail changes at the top, and the CI "Guardrail changes" summary shows them too.
-- **Step 13 onward, and all of Phases 2 to 4:** any PR that changes guardrail files (`.github/`, `scripts/`, `tests/unit/policy.test.ts`, `eslint.config.js`, package files, `CLAUDE.md`, `AGENTS.md`, `.claude/`, `public/_headers`, `functions/`, `pipeline/`) is merged by Marlon himself, after reading the diff.
+- **Step 13 onward, and all of Phases 2 to 4:** any PR that changes guardrail files (`.github/`, `scripts/`, `tests/unit/policy.test.ts`, `eslint.config.js`, package files, `CLAUDE.md`, `AGENTS.md`, `.claude/`, `public/_headers`, `functions/`, `pipeline/`, `.gitleaks.toml`, `.gitleaksignore`) is merged by Marlon himself, after reading the diff.
 - Nothing auto-merges.
 
 ## 6. Copy and truth rules

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Runs the checksum-verified ./gitleaks (scripts/install-gitleaks.sh) so that nothing
+# in the repo can switch detection off:
+# - the config is written here, outside the checkout, and passed with --config,
+#   so a repo .gitleaks.toml is never read
+# - the ignore path points at an empty folder, and the run refuses to start if a
+#   .gitleaks.toml or .gitleaksignore exists, because gitleaks always reads a
+#   .gitleaksignore at the root of what it scans
+# - inline gitleaks:allow comments are not honored
+# Usage: bash scripts/gitleaks-scan.sh git .   |   bash scripts/gitleaks-scan.sh dir dist
+set -euo pipefail
+
+mode="${1:?mode required: git or dir}"
+target="${2:?target required}"
+if [ "$mode" != git ] && [ "$mode" != dir ]; then
+  echo "Refusing: mode must be git or dir." >&2
+  exit 1
+fi
+
+forbidden=$( {
+  git ls-files -- ':(glob)**/.gitleaks.toml' ':(glob)**/.gitleaksignore'
+  for d in . "$target"; do
+    for n in .gitleaks.toml .gitleaksignore; do
+      if [ -e "$d/$n" ]; then echo "$d/$n"; fi
+    done
+  done
+  if [ "$mode" = dir ]; then find "$target" \( -name .gitleaks.toml -o -name .gitleaksignore \) -print; fi
+} | sort -u)
+if [ -n "$forbidden" ]; then
+  echo "Refusing to scan: gitleaks config or ignore files are not allowed in this repo:" >&2
+  echo "$forbidden" >&2
+  exit 1
+fi
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/no-ignore"
+printf '%s\n' 'title = "aibutchill CI (gitleaks defaults only)"' '[extend]' 'useDefault = true' > "$work/config.toml"
+
+./gitleaks "$mode" "$target" --redact --no-banner --verbose \
+  --config "$work/config.toml" --gitleaks-ignore-path "$work/no-ignore" --ignore-gitleaks-allow

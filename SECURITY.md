@@ -43,3 +43,12 @@ The repo only allows GitHub's own actions plus an exact allowlist (currently the
 1. Check the release on the action's GitHub page and confirm the SHA matches the tag.
 2. Add the new SHA to the allowlist (Settings, Actions, General, Allow specified actions), then merge the Dependabot PR.
 3. After the next successful run, remove the old SHA from the allowlist.
+
+### Update gitleaks
+
+CI and the owner's local pre-commit check use the same gitleaks version. Update both together, in one pull request:
+
+1. Pick the new release on github.com/gitleaks/gitleaks and download its `checksums.txt`.
+2. CI: in `scripts/install-gitleaks.sh`, set `GITLEAKS_VERSION` and set `GITLEAKS_SHA256` to the `linux_x64.tar.gz` line from `checksums.txt`.
+3. Local: download the `windows_x64.zip`, check its SHA-256 (`Get-FileHash`) against `checksums.txt`, and only then replace the local `gitleaks.exe`. Run `gitleaks version` to confirm.
+4. Read the release notes for changes to flags or config loading. Both scans pass their own config and ignore any `.gitleaks.toml`, `.gitleaksignore` or `gitleaks:allow` comment in the repo (`scripts/gitleaks-scan.sh`). Keep it that way.
