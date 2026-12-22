@@ -152,6 +152,10 @@ describe('gitleaks ignores any repo config', () => {
     expect(call).toContain('--gitleaks-ignore-path "$work/no-ignore"');
     expect(call).toContain('--ignore-gitleaks-allow');
     expect(call).toContain('--redact');
+    // CI logs are public: findings print as rule ID and location only (Codex CX-26).
+    expect(call).toContain('--report-format template');
+    expect(scan).not.toContain('--verbose');
+    expect(scan).toContain('{{ .RuleID }}  {{ .File }}:{{ .StartLine }}');
   });
 
   it('the scan wrapper refuses to run if a gitleaks config or ignore file exists', () => {

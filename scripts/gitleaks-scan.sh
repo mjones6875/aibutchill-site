@@ -46,6 +46,16 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/no-ignore"
 printf '%s\n' 'title = "aibutchill CI (gitleaks defaults only)"' '[extend]' 'useDefault = true' > "$work/config.toml"
+# CI logs are public: report each finding as its rule ID and location only, never the matched line.
+printf '%s\n' '{{- range . }}  {{ .RuleID }}  {{ .File }}:{{ .StartLine }}' '{{ end -}}' > "$work/findings.tmpl"
 
-./gitleaks "$mode" "$target" --redact --no-banner --verbose \
-  --config "$work/config.toml" --gitleaks-ignore-path "$work/no-ignore" --ignore-gitleaks-allow
+status=0
+./gitleaks "$mode" "$target" --redact --no-banner \
+  --config "$work/config.toml" --gitleaks-ignore-path "$work/no-ignore" --ignore-gitleaks-allow \
+  --report-format template --report-template "$work/findings.tmpl" --report-path "$work/findings.txt" ||
+  status=$?
+if [ "$status" -ne 0 ]; then
+  echo "gitleaks found possible secrets, or failed (exit $status). Findings (rule ID and location only):" >&2
+  if [ -s "$work/findings.txt" ]; then cat "$work/findings.txt" >&2; else echo "  (none reported: gitleaks itself failed)" >&2; fi
+  exit "$status"
+fi

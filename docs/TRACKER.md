@@ -74,7 +74,7 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 
 - Phase 1 ends with the Section 8.12 security review (Step 13).
 - Phases 2 to 4 don't start until Marlon says so.
-- Merge policy (CLAUDE.md section 5): the agent merges Steps 3 to 12 after checks pass. From Step 13, Marlon merges any PR that changes guardrail files.
+- Merge policy (CLAUDE.md section 5): the agent merges Steps 3 to 12 after every required check passes and a private Codex review of the PR's exact head has come back, with every finding reported to Marlon. From Step 13, Marlon merges any PR that changes guardrail files.
 - Decide at Step 12 whether the `/styleguide` token page ships (it's noindex and not linked).
 
 ## Review schedule
