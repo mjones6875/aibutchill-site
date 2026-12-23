@@ -47,7 +47,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/no-ignore"
 printf '%s\n' 'title = "aibutchill CI (gitleaks defaults only)"' '[extend]' 'useDefault = true' > "$work/config.toml"
 # CI logs are public: report each finding as its rule ID and location only, never the matched line.
-printf '%s\n' '{{- range . }}  {{ .RuleID }}  {{ .File }}:{{ .StartLine }}' '{{ end -}}' > "$work/findings.tmpl"
+printf '%s\n' '{{- range . }}  {{ .RuleID }}  {{ .File }}:{{ .StartLine }}{{ if .Commit }}  commit {{ .Commit }}{{ end }}' '{{ end -}}' > "$work/findings.tmpl"
 
 status=0
 ./gitleaks "$mode" "$target" --redact --no-banner \

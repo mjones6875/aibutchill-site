@@ -306,6 +306,43 @@ test.describe('phone, 390px', () => {
     await context.close();
   });
 
+  // Codex R7-5: at 667x300 the open menu fills the screen. When keyboard focus leaves the header
+  // (Shift+Tab back to the skip link), the menu closes, so the skip link and its target stay visible.
+  test('at 667x300, focus leaving the header closes the menu and the skip target stays visible', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 667, height: 300 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    await page.goto('http://localhost:4321/');
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+    const inHeader = () =>
+      page.evaluate(() => Boolean(document.activeElement?.closest('.site-header')));
+    for (let i = 0; i < 10 && (await inHeader()); i++) await page.keyboard.press('Shift+Tab');
+    expect(await inHeader(), 'focus left the header').toBe(false);
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    const skip = page.locator(':focus');
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    const main = page.locator('main');
+    await expect(main).toBeFocused();
+    await expect(main).toBeInViewport();
+    const headerBox = await page.locator('.site-header').boundingBox();
+    const mainBox = await main.boundingBox();
+    expect(headerBox, 'header box').not.toBeNull();
+    expect(mainBox, 'main box').not.toBeNull();
+    if (headerBox && mainBox) {
+      expect(mainBox.y, 'main starts below the header').toBeGreaterThanOrEqual(
+        headerBox.y + headerBox.height - 1,
+      );
+    }
+    await context.close();
+  });
+
   // Codex CX-13: on short screens the open menu has its own scroll area, so the last link can
   // always be reached. 844x390 is a landscape phone; at 667x300 the menu must scroll.
   for (const [width, height, mustScroll] of [

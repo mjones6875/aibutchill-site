@@ -109,14 +109,15 @@ function workflowExpressions(doc: Workflow): string[] {
 function workflowSecretProblems(doc: Workflow): string[] {
   const problems: string[] = [];
   for (const text of allStrings(doc)) {
-    if (/\bsecrets\s*(\.|\[)/i.test(text)) problems.push(`secrets reference: ${text}`);
-    if (/\bGITHUB_TOKEN\b/i.test(text)) problems.push(`GITHUB_TOKEN: ${text}`);
+    // Labels only: a failure must never print workflow text to the public CI log (Codex R7-1).
+    if (/\bsecrets\s*(\.|\[)/i.test(text)) problems.push('secrets reference in a value');
+    if (/\bGITHUB_TOKEN\b/i.test(text)) problems.push('GITHUB_TOKEN named in a value');
   }
   // Any use of the secrets context in an expression, including the whole context (for example
   // toJSON(secrets)), and any route to the automatic token (Codex PR7-2).
   for (const expr of workflowExpressions(doc)) {
-    if (/\bsecrets\b/i.test(expr)) problems.push(`secrets context: ${expr}`);
-    for (const p of githubContextProblems(expr)) problems.push(`${p} in: ${expr}`);
+    if (/\bsecrets\b/i.test(expr)) problems.push('secrets context in an expression');
+    if (githubContextProblems(expr).length) problems.push('github context reaches the token');
   }
   // secrets: on a job (for example secrets: inherit), or declared for a reusable workflow.
   for (const [id, j] of jobsOf(doc)) if (j.secrets !== undefined) problems.push(`${id} secrets:`);
@@ -200,7 +201,7 @@ describe('GitHub Actions workflows (parsed)', () => {
     const on = doc.on;
     const triggers =
       typeof on === 'string' ? [on] : Array.isArray(on) ? on : Object.keys((on as object) ?? {});
-    expect(triggers).not.toContain('pull_request_target');
+    expect(triggers.includes('pull_request_target'), 'a pull_request_target trigger').toBe(false);
   });
 
   it.each(workflows)(
@@ -211,7 +212,11 @@ describe('GitHub Actions workflows (parsed)', () => {
         ...jobsOf(doc).flatMap(([, j]) => (j.uses ? [j.uses] : [])),
       ];
       expect(uses.length).toBeGreaterThan(0);
-      for (const u of uses) expect(u).toMatch(/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/);
+      for (const u of uses)
+        expect(
+          /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(u),
+          'an action not pinned to a full SHA',
+        ).toBe(true);
     },
   );
 
@@ -219,20 +224,26 @@ describe('GitHub Actions workflows (parsed)', () => {
     const checkouts = stepsOf(doc).filter((s) => s.uses?.startsWith('actions/checkout@'));
     expect(checkouts.length).toBeGreaterThan(0);
     for (const s of checkouts)
-      expect(s.with?.['persist-credentials'], JSON.stringify(s)).toBe(false);
+      expect(s.with?.['persist-credentials'] === false, 'a checkout step').toBe(true);
   });
 
   it.each(workflows)(
     '$name defaults the token to read-only and grants writes only where allowed',
     ({ name, doc }) => {
-      expect(doc.permissions).toEqual({ contents: 'read' });
+      expect(
+        JSON.stringify(doc.permissions) === JSON.stringify({ contents: 'read' }),
+        'the workflow default permissions',
+      ).toBe(true);
       for (const [id, j] of jobsOf(doc)) {
         if (j.permissions === undefined) continue;
         expect(typeof j.permissions, `${id} permissions`).toBe('object');
         for (const [scope, level] of Object.entries(j.permissions as Record<string, string>)) {
           if (level === 'write')
-            expect(allowedWrites[name]?.[id] ?? [], `${id}: ${scope}`).toContain(scope);
-          else expect(['read', 'none'], `${id}: ${scope}`).toContain(level);
+            expect(
+              (allowedWrites[name]?.[id] ?? []).includes(scope),
+              `${id}: a write permission`,
+            ).toBe(true);
+          else expect(['read', 'none'].includes(level), `${id}: ${scope}`).toBe(true);
         }
       }
     },
@@ -240,13 +251,15 @@ describe('GitHub Actions workflows (parsed)', () => {
 
   it.each(workflows)('$name puts no ${{ }} expressions inside any shell command', ({ doc }) => {
     for (const s of stepsOf(doc)) {
-      if (typeof s.run === 'string') expect(s.run, s.name ?? s.run).not.toContain('${{');
+      if (typeof s.run === 'string') expect(s.run.includes('${{'), 'a run step').toBe(false);
     }
   });
 
   it.each(workflows)('$name never auto-merges', ({ doc }) => {
     for (const text of allStrings(doc)) {
-      expect(text).not.toMatch(/gh pr merge|--auto\b|auto-merge|automerge/i);
+      expect(/gh pr merge|--auto\b|auto-merge|automerge/i.test(text), 'auto-merge in a value').toBe(
+        false,
+      );
     }
   });
 
@@ -259,9 +272,14 @@ describe('GitHub Actions workflows (parsed)', () => {
     '$name lets no step or job fail quietly, and every job has a time limit',
     ({ doc }) => {
       for (const [id, j] of jobsOf(doc)) {
-        expect(j['continue-on-error'], id).toBeUndefined();
+        expect(j['continue-on-error'] === undefined, `${id}: continue-on-error on a job`).toBe(
+          true,
+        );
         expect(typeof j['timeout-minutes'], `${id} timeout`).toBe('number');
-        for (const s of j.steps ?? []) expect(s['continue-on-error'], s.name).toBeUndefined();
+        for (const s of j.steps ?? [])
+          expect(s['continue-on-error'] === undefined, `${id}: continue-on-error on a step`).toBe(
+            true,
+          );
       }
     },
   );
@@ -270,7 +288,7 @@ describe('GitHub Actions workflows (parsed)', () => {
     const uploads = stepsOf(ciDoc).filter((s) => s.uses?.startsWith('actions/upload-artifact@'));
     expect(uploads.length).toBeGreaterThan(0);
     for (const s of uploads) {
-      expect(s.if?.trim()).toBe('failure()');
+      expect(s.if?.trim() === 'failure()', 'an upload that runs other than on failure').toBe(true);
       const days = s.with?.['retention-days'];
       expect(Number.isInteger(days), 'retention-days is an integer').toBe(true);
       expect(days as number).toBeGreaterThanOrEqual(1);
@@ -303,7 +321,7 @@ describe('GitHub Actions workflows (parsed)', () => {
     const runs = (ciJob(id).steps ?? []).map((s) =>
       typeof s.run === 'string' ? s.run.trim() : '',
     );
-    for (const c of commands) expect(runs, c).toContain(c);
+    for (const c of commands) expect(runs.includes(c), c).toBe(true);
   });
 
   it.each(workflows)('$name never overrides the default shell', ({ doc }) => {
@@ -313,11 +331,14 @@ describe('GitHub Actions workflows (parsed)', () => {
 
   it('every CI step and job runs unconditionally, except the failure-only upload and the PR-only summary', () => {
     for (const [id, j] of jobsOf(ciDoc)) {
-      if (id === 'guardrails') expect(j.if).toBe("github.event_name == 'pull_request'");
-      else expect(j.if, id).toBeUndefined();
+      if (id === 'guardrails')
+        expect(j.if === "github.event_name == 'pull_request'", `${id}: its job condition`).toBe(
+          true,
+        );
+      else expect(j.if === undefined, `${id}: a job condition`).toBe(true);
       for (const s of j.steps ?? []) {
         if (s.uses?.startsWith('actions/upload-artifact@')) continue;
-        expect(s.if, `${id}: ${s.name ?? s.uses ?? s.run}`).toBeUndefined();
+        expect(s.if === undefined, `${id}: a condition on a required step`).toBe(true);
       }
     }
   });
@@ -333,16 +354,19 @@ describe('GitHub Actions workflows (parsed)', () => {
 
   it('the secret scan job is independent of npm and other jobs, with full history (CX-01)', () => {
     const j = ciJob('secrets');
-    expect(j.needs).toBeUndefined();
-    for (const line of runLines(j)) expect(line).not.toMatch(/\bnpm\b|\bnpx\b/);
+    expect(j.needs === undefined, 'the secret-scan job depends on another job').toBe(true);
+    for (const line of runLines(j))
+      expect(/\bnpm\b|\bnpx\b/.test(line), 'npm or npx in the secret-scan job').toBe(false);
     const checkout = (j.steps ?? []).find((s) => s.uses?.startsWith('actions/checkout@'));
-    expect(checkout?.with?.['fetch-depth']).toBe(0);
+    expect(checkout?.with?.['fetch-depth'] === 0, 'full history fetch for the secret scan').toBe(
+      true,
+    );
   });
 
   it('the Scorecard workflow publishes nothing', () => {
     const doc = workflows.find((w) => w.name === 'scorecard.yml')?.doc as Workflow;
     const step = stepsOf(doc).find((s) => s.uses?.startsWith('ossf/scorecard-action@'));
-    expect(step?.with?.publish_results).toBe(false);
+    expect(step?.with?.publish_results === false, 'Scorecard publish_results').toBe(true);
   });
 });
 
@@ -363,7 +387,10 @@ describe('gitleaks ignores any repo config', () => {
   const scan = read('scripts/gitleaks-scan.sh');
 
   it.each(workflows)('$name runs gitleaks only through scripts/gitleaks-scan.sh', ({ text }) => {
-    expect(text).not.toMatch(/\.\/gitleaks\s+(git|dir|detect|protect|stdin)\b/);
+    expect(
+      /\.\/gitleaks\s+(git|dir|detect|protect|stdin)\b/.test(text),
+      'direct gitleaks call',
+    ).toBe(false);
   });
 
   it('the scan wrapper passes its own config, an empty ignore path and ignores gitleaks:allow', () => {
@@ -380,7 +407,12 @@ describe('gitleaks ignores any repo config', () => {
     // CI logs are public: findings print as rule ID and location only (Codex CX-26).
     expect(call).toContain('--report-format template');
     expect(scan).not.toContain('--verbose');
-    expect(scan).toContain('{{ .RuleID }}  {{ .File }}:{{ .StartLine }}');
+    // The whole template line, exactly, so nothing can be added before or after it (Codex R7-3).
+    expect(scan).toContain(
+      "printf '%s\\n' '{{- range . }}  {{ .RuleID }}  {{ .File }}:{{ .StartLine }}{{ if .Commit }}  commit {{ .Commit }}{{ end }}' '{{ end -}}' > \"$work/findings.tmpl\"",
+    );
+    // The template never prints the matched text (Codex R7-3 review).
+    expect(scan).not.toMatch(/\{\{[^}]*\.(Secret|Match|Line)\b/);
   });
 
   it('the scan wrapper refuses to run if a gitleaks config or ignore file exists', () => {
@@ -975,13 +1007,8 @@ describe('agent rules and ownership', () => {
     }
   });
 
-  it('the workspace-root copy of the Claude Code rules matches the repo copy (local only)', () => {
-    const rootCopy = join(ROOT, '..', '.claude', 'settings.json');
-    if (!existsSync(rootCopy)) return; // CI has no workspace root
-    expect(JSON.parse(readFileSync(rootCopy, 'utf8'))).toEqual(
-      JSON.parse(read('.claude/settings.json')),
-    );
-  });
+  // The workspace-root copy of these rules is checked by the owner's local check-guards.ps1,
+  // outside the repo, so this suite never reads files outside the checkout (Codex R7-2).
 
   it('Claude Code permission rules still block the dangerous commands', () => {
     const settings = JSON.parse(read('.claude/settings.json')) as {

@@ -7,7 +7,9 @@
 //    removes the class again, so the links show instead of a dead button.
 //
 // An inline panel, not a modal, so there is no focus trap. It closes on the Close button,
-// Escape (focus returns to the Menu button), tapping a link, or resizing above 860px.
+// Escape (focus returns to the Menu button), tapping a link, resizing above 860px, or keyboard
+// focus moving outside the header (so the tall open menu can never hide a focused element;
+// Codex R7-5). Focus is not moved in that case.
 // Text is only ever set with textContent.
 (function () {
   'use strict';
@@ -40,6 +42,13 @@
         if (event.key === 'Escape' && header.getAttribute('data-menu') === 'open') {
           setOpen(false);
           button.focus();
+        }
+      });
+
+      header.addEventListener('focusout', function (event) {
+        var next = event.relatedTarget;
+        if (header.getAttribute('data-menu') === 'open' && next && !header.contains(next)) {
+          setOpen(false);
         }
       });
 

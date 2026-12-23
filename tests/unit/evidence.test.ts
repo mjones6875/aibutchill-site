@@ -1,9 +1,18 @@
 // The evidence register (BUILD.md section 9): every number on the site needs an approved entry.
 // Step 11 adds the proof-chip check. Until then this keeps the entries well formed and true to
 // the copy they cover (Codex PR7-11).
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -25,9 +34,18 @@ const register = JSON.parse(readFileSync(join(ROOT, 'src/content/evidence.json')
 // never read unless it is listed here exactly, so content can't point the test anywhere else.
 // Adding a page here is a reviewed change to this test.
 const ALLOWED_SOURCES: ReadonlySet<string> = new Set(['src/components/Footer.astro']);
+/** It must also be a regular file (not a link or folder) that resolves inside root (Codex R7-4). */
+const checkRegularInside = (full: string, root: string): void => {
+  if (!lstatSync(full).isFile()) throw new Error('allowlisted source is not a regular file');
+  if (!realpathSync(full).startsWith(realpathSync(root) + sep)) {
+    throw new Error('allowlisted source resolves outside the repo');
+  }
+};
 const readSource = (file: string): string => {
   if (!ALLOWED_SOURCES.has(file)) throw new Error('usedIn path is not on the allowlist');
-  return readFileSync(join(ROOT, file), 'utf8');
+  const full = join(ROOT, file);
+  checkRegularInside(full, ROOT);
+  return readFileSync(full, 'utf8');
 };
 
 /** Source text with tags, Astro expressions and extra whitespace removed, for matching copy. */
@@ -120,6 +138,28 @@ describe('evidence register guard', () => {
     }
     expect(message).toBe('usedIn path is not on the allowlist');
     expect(message).not.toContain(canaryToken);
+  });
+
+  it('the regular-file check refuses a folder, a file outside the root and a symlink', () => {
+    const root = join(tmp, 'root');
+    mkdirSync(join(root, 'a-folder'), { recursive: true });
+    writeFileSync(join(root, 'ok.astro'), 'x');
+    expect(() => checkRegularInside(join(root, 'ok.astro'), root)).not.toThrow();
+    expect(() => checkRegularInside(join(root, 'a-folder'), root)).toThrow(/not a regular file/);
+    expect(() => checkRegularInside(canary, root)).toThrow(/resolves outside/);
+    let linked = false;
+    try {
+      symlinkSync(canary, join(root, 'link.astro'));
+      linked = true;
+    } catch {
+      // Creating a symlink needs extra rights on Windows; CI on Linux runs this case.
+    }
+    if (process.platform !== 'win32') expect(linked, 'symlink created').toBe(true);
+    if (linked) {
+      expect(() => checkRegularInside(join(root, 'link.astro'), root)).toThrow(
+        /not a regular file/,
+      );
+    }
   });
 
   it('a failed claim match never prints the file text', () => {
