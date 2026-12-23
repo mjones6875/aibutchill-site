@@ -10,6 +10,16 @@
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-22",
       "usedIn": ["src/components/Footer.astro"]
+    },
+    {
+      "id": "monday-prompt",
+      "claim": "One copy-and-paste prompt every Monday. Coming soon.",
+      "source": "Approved site copy (the signup band heading, approved by Marlon on 2026-12-22)",
+      "scope": "A stated plan for a weekly cadence once signup opens, marked as coming soon, not a result, metric or status",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-23",
+      "usedIn": ["src/components/SignupBand.astro"]
     }
   ]
 }

@@ -14,8 +14,8 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { ESLint } from 'eslint';
-import { afterAll, describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { parse, parseAllDocuments } from 'yaml';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
@@ -42,12 +42,34 @@ type Job = {
 };
 type Workflow = { on?: unknown; permissions?: unknown; jobs?: Record<string, Job> };
 
+/**
+ * Parses a workflow without ever printing its source: on any error the message names only the
+ * file, parser warnings are silenced, and source excerpts are off (Codex R7-1, round 6). CI logs
+ * are public.
+ */
+function parseWorkflowText(name: string, text: string): Workflow {
+  try {
+    // logLevel silent also silences yaml's "more than one document" error, so all documents are
+    // parsed and the file must be exactly one (a second --- document would otherwise go unchecked).
+    const docs = parseAllDocuments(text, { prettyErrors: false, logLevel: 'silent' });
+    if (!Array.isArray(docs) || docs.length !== 1) throw new Error('not exactly one document');
+    const doc = docs[0];
+    // Warnings carry source text too (yaml keeps them in doc.warnings), so they fail closed as well.
+    if (!doc || doc.errors.length || doc.warnings.length) throw new Error('parse error');
+    return doc.toJS() as Workflow;
+  } catch {
+    throw new Error(`${name}: the workflow YAML failed to parse`);
+  }
+}
 const workflows = readdirSync(workflowDir)
   .filter((name) => /\.ya?ml$/.test(name))
   .map((name) => {
     const text = readFileSync(join(workflowDir, name), 'utf8');
-    return { name, text, doc: parse(text) as Workflow };
+    return { name, text, doc: parseWorkflowText(name, text) };
   });
+/** A neutral label for a job, so messages never print the workflow's own job names. */
+const jobLabel = (doc: Workflow, id: string) =>
+  `job ${Object.keys(doc.jobs ?? {}).indexOf(id) + 1}`;
 const ciDoc = workflows.find((w) => w.name === 'ci.yml')?.doc as Workflow;
 const jobsOf = (doc: Workflow) => Object.entries(doc.jobs ?? {});
 const stepsOf = (doc: Workflow) => jobsOf(doc).flatMap(([, j]) => j.steps ?? []);
@@ -120,11 +142,52 @@ function workflowSecretProblems(doc: Workflow): string[] {
     if (githubContextProblems(expr).length) problems.push('github context reaches the token');
   }
   // secrets: on a job (for example secrets: inherit), or declared for a reusable workflow.
-  for (const [id, j] of jobsOf(doc)) if (j.secrets !== undefined) problems.push(`${id} secrets:`);
+  for (const [, j] of jobsOf(doc))
+    if (j.secrets !== undefined) problems.push('a job declares secrets');
   const on = doc.on;
   if (hasKey(on && typeof on === 'object' ? on : {}, 'secrets')) problems.push('on: secrets:');
   return problems;
 }
+describe('parseWorkflowText never prints workflow source (Codex R7-1)', () => {
+  const canary = 'canary-R7-1-not-for-logs';
+  it.each([
+    ['an unclosed flow sequence (error)', `jobs:\n  a: [\n  ${canary}: {`],
+    ['a duplicate key (error)', `jobs: {}\njobs: ${canary}`],
+    ['a tab used for indentation (error)', `jobs:\n\ta: ${canary}`],
+    ['an unresolved tag (warning only)', `jobs: !${canary} x`],
+    ['a second document', `on: push\n---\njobs: ${canary}`],
+    ['an empty file', ''],
+  ])('%s fails with a fixed message and prints nothing', (_label, text) => {
+    // yaml reports warnings through process.emitWarning (only from parse()), so watch that
+    // channel as well as the console, and always restore them.
+    const seen: string[] = [];
+    const spies = [
+      vi.spyOn(process, 'emitWarning').mockImplementation((w: string | Error) => {
+        seen.push(String(w instanceof Error ? w.message : w));
+      }),
+      vi
+        .spyOn(console, 'warn')
+        .mockImplementation((...a: unknown[]) => void seen.push(a.join(' '))),
+      vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => void seen.push(a.join(' '))),
+      vi
+        .spyOn(console, 'error')
+        .mockImplementation((...a: unknown[]) => void seen.push(a.join(' '))),
+    ];
+    let message = '';
+    try {
+      parseWorkflowText('bad.yml', text);
+    } catch (e) {
+      message = String((e as Error).message);
+    } finally {
+      for (const s of spies) s.mockRestore();
+    }
+    expect(message).toBe('bad.yml: the workflow YAML failed to parse');
+    expect(seen.join(' ').includes(canary)).toBe(false);
+  });
+  it('parses a valid workflow', () => {
+    expect(parseWorkflowText('ok.yml', 'on: push\njobs: {}').jobs).toEqual({});
+  });
+});
 describe('workflowSecretProblems on whole synthetic workflows', () => {
   const workflow = (jobIf: string, stepIf: string) =>
     parse(
@@ -236,14 +299,18 @@ describe('GitHub Actions workflows (parsed)', () => {
       ).toBe(true);
       for (const [id, j] of jobsOf(doc)) {
         if (j.permissions === undefined) continue;
-        expect(typeof j.permissions, `${id} permissions`).toBe('object');
+        expect(typeof j.permissions, `${jobLabel(doc, id)} permissions`).toBe('object');
         for (const [scope, level] of Object.entries(j.permissions as Record<string, string>)) {
           if (level === 'write')
             expect(
               (allowedWrites[name]?.[id] ?? []).includes(scope),
-              `${id}: a write permission`,
+              `${jobLabel(doc, id)}: a write permission`,
             ).toBe(true);
-          else expect(['read', 'none'].includes(level), `${id}: ${scope}`).toBe(true);
+          else
+            expect(
+              ['read', 'none'].includes(level),
+              `${jobLabel(doc, id)}: a permission level`,
+            ).toBe(true);
         }
       }
     },
@@ -272,14 +339,16 @@ describe('GitHub Actions workflows (parsed)', () => {
     '$name lets no step or job fail quietly, and every job has a time limit',
     ({ doc }) => {
       for (const [id, j] of jobsOf(doc)) {
-        expect(j['continue-on-error'] === undefined, `${id}: continue-on-error on a job`).toBe(
-          true,
-        );
-        expect(typeof j['timeout-minutes'], `${id} timeout`).toBe('number');
+        expect(
+          j['continue-on-error'] === undefined,
+          `${jobLabel(doc, id)}: continue-on-error on a job`,
+        ).toBe(true);
+        expect(typeof j['timeout-minutes'], `${jobLabel(doc, id)} timeout`).toBe('number');
         for (const s of j.steps ?? [])
-          expect(s['continue-on-error'] === undefined, `${id}: continue-on-error on a step`).toBe(
-            true,
-          );
+          expect(
+            s['continue-on-error'] === undefined,
+            `${jobLabel(doc, id)}: continue-on-error on a step`,
+          ).toBe(true);
       }
     },
   );
@@ -291,8 +360,10 @@ describe('GitHub Actions workflows (parsed)', () => {
       expect(s.if?.trim() === 'failure()', 'an upload that runs other than on failure').toBe(true);
       const days = s.with?.['retention-days'];
       expect(Number.isInteger(days), 'retention-days is an integer').toBe(true);
-      expect(days as number).toBeGreaterThanOrEqual(1);
-      expect(days as number).toBeLessThanOrEqual(7);
+      expect(
+        typeof days === 'number' && days >= 1 && days <= 7,
+        'upload retention-days between 1 and 7',
+      ).toBe(true);
     }
   });
 
@@ -332,13 +403,16 @@ describe('GitHub Actions workflows (parsed)', () => {
   it('every CI step and job runs unconditionally, except the failure-only upload and the PR-only summary', () => {
     for (const [id, j] of jobsOf(ciDoc)) {
       if (id === 'guardrails')
-        expect(j.if === "github.event_name == 'pull_request'", `${id}: its job condition`).toBe(
-          true,
-        );
-      else expect(j.if === undefined, `${id}: a job condition`).toBe(true);
+        expect(
+          j.if === "github.event_name == 'pull_request'",
+          `${jobLabel(ciDoc, id)}: its job condition`,
+        ).toBe(true);
+      else expect(j.if === undefined, `${jobLabel(ciDoc, id)}: a job condition`).toBe(true);
       for (const s of j.steps ?? []) {
         if (s.uses?.startsWith('actions/upload-artifact@')) continue;
-        expect(s.if === undefined, `${id}: a condition on a required step`).toBe(true);
+        expect(s.if === undefined, `${jobLabel(ciDoc, id)}: a condition on a required step`).toBe(
+          true,
+        );
       }
     }
   });
@@ -820,7 +894,10 @@ describe('dependency overrides and lockfile integrity', () => {
   });
 
   it('CI verifies registry signatures for every installed package', () => {
-    expect(runLines(ciJob('security'))).toContain('npm audit signatures');
+    expect(
+      runLines(ciJob('security')).includes('npm audit signatures'),
+      'npm audit signatures in the security job',
+    ).toBe(true);
   });
 });
 

@@ -26,14 +26,13 @@ type Entry = {
   approvedOn: string;
   usedIn: string[];
 };
-const register = JSON.parse(readFileSync(join(ROOT, 'src/content/evidence.json'), 'utf8')) as {
-  entries: Entry[];
-};
-
 // The only files this test may read for usedIn (Codex CX-30). A path in the content file is
 // never read unless it is listed here exactly, so content can't point the test anywhere else.
 // Adding a page here is a reviewed change to this test.
-const ALLOWED_SOURCES: ReadonlySet<string> = new Set(['src/components/Footer.astro']);
+const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
+  'src/components/Footer.astro',
+  'src/components/SignupBand.astro', // the weekly-cadence heading (Codex R7-7, Marlon 2026-12-23)
+]);
 /** It must also be a regular file (not a link or folder) that resolves inside root (Codex R7-4). */
 const checkRegularInside = (full: string, root: string): void => {
   if (!lstatSync(full).isFile()) throw new Error('allowlisted source is not a regular file');
@@ -41,6 +40,38 @@ const checkRegularInside = (full: string, root: string): void => {
     throw new Error('allowlisted source resolves outside the repo');
   }
 };
+/**
+ * Reads the register through the same boundary, with a fixed error on invalid JSON (no excerpt
+ * of its text) and a shape check before any field is used (Codex CX-35).
+ */
+const readRegister = (full: string, root: string): { entries: Entry[] } => {
+  checkRegularInside(full, root);
+  let data: unknown;
+  try {
+    data = JSON.parse(readFileSync(full, 'utf8'));
+  } catch {
+    throw new Error('the evidence register is not valid JSON');
+  }
+  const isEntry = (e: unknown): e is Entry => {
+    if (!e || typeof e !== 'object') return false;
+    const r = e as Record<string, unknown>;
+    return (
+      ['id', 'claim', 'source', 'scope', 'approvedBy', 'approvedOn'].every(
+        (k) => typeof r[k] === 'string',
+      ) &&
+      typeof r.approved === 'boolean' &&
+      Array.isArray(r.usedIn) &&
+      r.usedIn.every((u) => typeof u === 'string')
+    );
+  };
+  const entries = (data as { entries?: unknown } | null)?.entries;
+  if (!Array.isArray(entries) || !entries.every(isEntry)) {
+    throw new Error('the evidence register has the wrong shape');
+  }
+  return { entries };
+};
+const register = readRegister(join(ROOT, 'src/content/evidence.json'), ROOT);
+
 const readSource = (file: string): string => {
   if (!ALLOWED_SOURCES.has(file)) throw new Error('usedIn path is not on the allowlist');
   const full = join(ROOT, file);
@@ -160,6 +191,40 @@ describe('evidence register guard', () => {
         /not a regular file/,
       );
     }
+  });
+
+  it('the register read refuses a folder, an outside file, bad JSON and the wrong shape (CX-35)', () => {
+    const root = join(tmp, 'reg-root');
+    mkdirSync(join(root, 'folder.json'), { recursive: true });
+    writeFileSync(join(root, 'bad.json'), `{ "entries": [ ${canaryToken}`);
+    writeFileSync(join(root, 'shape.json'), '{ "entries": [ { "id": 7 } ] }');
+    const good = {
+      entries: [
+        {
+          id: 'a',
+          claim: 'c',
+          source: 's',
+          scope: 'x',
+          approved: true,
+          approvedBy: 'M',
+          approvedOn: '2026-01-01',
+          usedIn: ['f'],
+        },
+      ],
+    };
+    writeFileSync(join(root, 'good.json'), JSON.stringify(good));
+    expect(readRegister(join(root, 'good.json'), root).entries).toHaveLength(1);
+    expect(() => readRegister(join(root, 'folder.json'), root)).toThrow(/not a regular file/);
+    expect(() => readRegister(canary, root)).toThrow(/resolves outside/);
+    expect(() => readRegister(join(root, 'shape.json'), root)).toThrow(/wrong shape/);
+    let message = '';
+    try {
+      readRegister(join(root, 'bad.json'), root);
+    } catch (e) {
+      message = String((e as Error).message);
+    }
+    expect(message).toBe('the evidence register is not valid JSON');
+    expect(message.includes(canaryToken)).toBe(false);
   });
 
   it('a failed claim match never prints the file text', () => {
