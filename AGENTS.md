@@ -8,7 +8,7 @@ This public repo powers aibutchill.com for Marlon Jones. [CLAUDE.md](CLAUDE.md) 
 
 ## Code Review Rules
 
-**This repo is public, and so are PR comments.** Reviews run privately on the owner's machine, started by Marlon: milestone audits and verifications follow a written brief in the private folder `aibutchill-handoff/milestone-reviews/`, and your report is saved there, outside the repo. The agent verifies it and passes every finding to Marlon in full. Never post review findings to GitHub. Never describe an unfixed weakness, a working attack or a bypass in a public comment.
+**This repo is public, and so are PR comments.** Reviews run privately on the owner's machine. Milestone audits and verifications are started by Marlon and follow a written brief in the private folder `aibutchill-handoff/milestone-reviews/`. Before every merge, the agent also runs a local review of the PR's final head. Your report is saved privately, outside the repo. The agent verifies it and passes every finding to Marlon in full. Never post review findings to GitHub. Never describe an unfixed weakness, a working attack or a bypass in a public comment.
 
 Review every pull request for these, most important first:
 
