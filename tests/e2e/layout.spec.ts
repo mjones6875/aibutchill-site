@@ -1,0 +1,440 @@
+// Step 4 tests: header, mobile menu, footer (BUILD.md 3 and Section 10, Step 4).
+import { expect, test, type Page } from '@playwright/test';
+
+const ROUTES: [string, string | null][] = [
+  ['/', 'Learn'],
+  ['/prompts', 'Prompts'],
+  ['/news', 'News'],
+  ['/work', 'My work'],
+  ['/about', 'About'],
+  ['/privacy', null],
+  ['/styleguide', null],
+];
+const NAV_ORDER = ['Learn', 'Prompts', 'News', 'My work', 'About', 'Browse prompts'];
+
+const menuButton = (page: Page) => page.getByRole('button', { name: /^(Menu|Close)$/ });
+const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+
+/** Makes the page tall enough to scroll, without touching markup the site ships. */
+async function makeScrollable(page: Page) {
+  await page.evaluate(() => {
+    const spacer = document.createElement('div');
+    spacer.style.height = '3000px';
+    document.querySelector('main')?.append(spacer);
+  });
+}
+
+async function headerTopAfterScroll(page: Page) {
+  await makeScrollable(page);
+  await page.mouse.wheel(0, 1500);
+  await page.waitForFunction(() => window.scrollY > 1000);
+  // Really sticky, not a fixed overlay that also reads 0 (Codex CX-17).
+  expect(await page.locator('.topbar').evaluate((el) => getComputedStyle(el).position)).toBe(
+    'sticky',
+  );
+  return page.locator('.topbar').evaluate((el) => el.getBoundingClientRect().top);
+}
+
+async function sidewaysOverflow(page: Page) {
+  // The page itself, plus the key shell parts: a clipping wrapper could hide overflow from the
+  // page width alone (Codex CX-17).
+  const outside = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    return ['.topbar', '.site-header', 'main', '.site-footer', '.footer-links']
+      .map((sel) => [sel, document.querySelector(sel)?.getBoundingClientRect()] as const)
+      .filter(([, r]) => r && r.width > 0 && (r.left < -0.5 || r.right > width + 0.5))
+      .map(([sel]) => sel);
+  });
+  expect(outside, 'shell parts outside the screen').toEqual([]);
+  return page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+}
+
+test.describe('desktop, 1280px', () => {
+  test.beforeEach(() => test.skip(test.info().project.name !== 'desktop', 'desktop-only checks'));
+
+  for (const [route, tab] of ROUTES) {
+    test(`${route}: the right tab is marked current`, async ({ page }) => {
+      await page.goto(route);
+      const current = mainNav(page).locator('[aria-current="page"]');
+      if (tab) {
+        await expect(current).toHaveCount(1);
+        await expect(current).toHaveText(tab);
+        await expect(current).toHaveClass(/active/);
+      } else {
+        await expect(current).toHaveCount(0);
+      }
+      expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('all links show and the Menu button is hidden', async ({ page }) => {
+    await page.goto('/');
+    await expect(menuButton(page)).toBeHidden();
+    for (const name of NAV_ORDER)
+      await expect(mainNav(page).getByRole('link', { name, exact: true })).toBeVisible();
+  });
+
+  test('the header stays stuck to the top while scrolling', async ({ page }) => {
+    await page.goto('/');
+    expect(await headerTopAfterScroll(page)).toBe(0);
+  });
+
+  test('every nav link is reachable by keyboard, in order', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: /AI, but chill.*by Marlon Jones.*home/ }).focus();
+    for (const name of NAV_ORDER) {
+      await page.keyboard.press('Tab');
+      await expect(mainNav(page).getByRole('link', { name, exact: true })).toBeFocused();
+    }
+  });
+
+  test('footer: dynamic year, approved links, privacy link, no Instagram', async ({ page }) => {
+    await page.goto('/');
+    const footer = page.getByRole('contentinfo');
+    await expect(footer).toContainText(
+      `© ${new Date().getFullYear()} AI, but chill · by Marlon Jones.`,
+    );
+    await expect(footer.getByRole('link', { name: "Let's talk." })).toHaveAttribute(
+      'href',
+      '/about#contact',
+    );
+    const links = page.getByRole('navigation', { name: 'Footer' });
+    await expect(links.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+      'href',
+      'https://www.linkedin.com/in/marlon-jones-67763088',
+    );
+    await expect(links.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/mjones6875',
+    );
+    await expect(links.getByRole('link', { name: 'Privacy and fine print' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    );
+    expect((await page.content()).toLowerCase()).not.toContain('instagram');
+  });
+
+  test('the footer contact link leads to a real target, and is a 44px tap target', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const talk = page.getByRole('contentinfo').getByRole('link', { name: "Let's talk." });
+    expect((await talk.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await talk.click();
+    await expect(page).toHaveURL(/\/about#contact$/);
+    await expect(page.locator('#contact')).toHaveCount(1);
+  });
+
+  test('the signup band collects nothing yet', async ({ page }) => {
+    await page.goto('/');
+    const band = page.locator('#signup');
+    await expect(band).toContainText('Coming soon');
+    await expect(band.locator('input, form, textarea')).toHaveCount(0);
+    expect(await page.locator('input[type="email"], form').count()).toBe(0);
+  });
+
+  test('the skip link jumps to the main content', async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeVisible();
+    await page.keyboard.press('Enter');
+    const main = page.locator('main');
+    await expect(main).toBeFocused();
+    // Where focus landed is visible, and not hidden under the sticky header (Codex CX-17).
+    expect(await main.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    const headerBottom = await page
+      .locator('.topbar')
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    const mainTop = await main.evaluate((el) => el.getBoundingClientRect().top);
+    expect(mainTop).toBeGreaterThanOrEqual(headerBottom - 1);
+  });
+});
+
+test.describe('phone, 390px', () => {
+  test.beforeEach(() => test.skip(test.info().project.name !== 'phone', 'phone-only checks'));
+
+  for (const [route] of ROUTES) {
+    test(`${route}: no sideways scroll, shell parts inside the screen`, async ({ page }) => {
+      await page.goto(route);
+      expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('the links hide behind a Menu button', async ({ page }) => {
+    await page.goto('/');
+    await expect(menuButton(page)).toBeVisible();
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(menuButton(page)).toHaveAttribute('aria-controls', 'mainnav');
+    await expect(mainNav(page)).toBeHidden();
+  });
+
+  test('Menu opens to full-width links of at least 44px, then Close closes it', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(menuButton(page)).toHaveText('Close');
+    for (const name of NAV_ORDER) {
+      const link = mainNav(page).getByRole('link', { name, exact: true });
+      await expect(link).toBeVisible();
+      const box = await link.boundingBox();
+      expect(box?.height, name).toBeGreaterThanOrEqual(44);
+    }
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(menuButton(page)).toHaveText('Menu');
+    await expect(mainNav(page)).toBeHidden();
+  });
+
+  test('Escape closes the menu and returns focus to the Menu button', async ({ page }) => {
+    await page.goto('/');
+    await menuButton(page).click();
+    await mainNav(page).getByRole('link', { name: 'News', exact: true }).focus();
+    await page.keyboard.press('Escape');
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(menuButton(page)).toBeFocused();
+  });
+
+  test('keyboard: Enter opens the menu and Tab walks the links in order', async ({ page }) => {
+    await page.goto('/');
+    await menuButton(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+    for (const name of NAV_ORDER) {
+      await page.keyboard.press('Tab');
+      await expect(mainNav(page).getByRole('link', { name, exact: true })).toBeFocused();
+    }
+  });
+
+  test('tapping a link closes the menu', async ({ page }) => {
+    await page.goto('/');
+    // Stop the navigation so we can see the menu's own reaction to the tap, not a fresh page.
+    await page.evaluate(() =>
+      window.addEventListener('click', (e) => e.preventDefault(), { capture: true }),
+    );
+    await menuButton(page).click();
+    await mainNav(page).getByRole('link', { name: 'Browse prompts', exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(menuButton(page)).toHaveText('Menu');
+  });
+
+  test('widening the window past 860px closes the menu', async ({ page }) => {
+    await page.goto('/');
+    await menuButton(page).click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // The button is hidden at this width, so find it by class rather than by role.
+    await expect(page.locator('.menubtn')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.site-header')).toHaveAttribute('data-menu', 'closed');
+    await expect(mainNav(page).getByRole('link', { name: 'Learn', exact: true })).toBeVisible();
+  });
+
+  test('the header stays stuck to the top while scrolling', async ({ page }) => {
+    await page.goto('/');
+    expect(await headerTopAfterScroll(page)).toBe(0);
+  });
+
+  test('without JavaScript, the links show stacked and the Menu button hides', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await context.newPage();
+    await page.goto('http://localhost:4321/');
+    await expect(menuButton(page)).toBeHidden();
+    for (const name of NAV_ORDER)
+      await expect(mainNav(page).getByRole('link', { name, exact: true })).toBeVisible();
+    await context.close();
+  });
+
+  // Codex CX-13: JavaScript is on, but only the menu script fails to load.
+  test('if only the menu script fails to load, the links still show and work', async ({ page }) => {
+    let blocked = 0;
+    await page.route('**/js/menu.js', (route) => {
+      blocked++;
+      return route.abort();
+    });
+    await page.goto('/');
+    expect(blocked, 'the menu script request was blocked').toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('js-menu'))).toBe(
+      false,
+    );
+    await expect(menuButton(page)).toBeHidden();
+    const viewport = page.viewportSize();
+    for (const name of NAV_ORDER) {
+      const link = mainNav(page).getByRole('link', { name, exact: true });
+      await expect(link).toBeVisible();
+      const box = await link.boundingBox();
+      expect(box?.height ?? 0, `${name} tap height`).toBeGreaterThanOrEqual(44);
+      expect(
+        (box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= (viewport?.width ?? 0),
+        name,
+      ).toBe(true);
+    }
+    await mainNav(page).getByRole('link', { name: 'Prompts', exact: true }).click();
+    await expect(page).toHaveURL(/\/prompts$/);
+  });
+
+  // Codex CX-13 verification: both at once, the menu script blocked on a short landscape screen.
+  test('with the menu script blocked at 667x300, every link is still reachable', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 667, height: 300 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    await page.route('**/js/menu.js', (route) => route.abort());
+    await page.goto('http://localhost:4321/');
+    await expect(menuButton(page)).toBeHidden();
+    for (const name of NAV_ORDER) {
+      const link = mainNav(page).getByRole('link', { name, exact: true });
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport();
+      expect((await link.boundingBox())?.height ?? 0, name).toBeGreaterThanOrEqual(44);
+    }
+    await mainNav(page).getByRole('link', { name: 'Browse prompts', exact: true }).click();
+    await expect(page).toHaveURL(/\/prompts$/);
+    await context.close();
+  });
+
+  // Codex R7-5: at 667x300 the open menu fills the screen. When keyboard focus leaves the header
+  // (Shift+Tab back to the skip link), the menu closes, so the skip link and its target stay visible.
+  test('at 667x300, focus leaving the header closes the menu and the skip target stays visible', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 667, height: 300 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    await page.goto('http://localhost:4321/');
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+    const inHeader = () =>
+      page.evaluate(() => Boolean(document.activeElement?.closest('.site-header')));
+    for (let i = 0; i < 10 && (await inHeader()); i++) await page.keyboard.press('Shift+Tab');
+    expect(await inHeader(), 'focus left the header').toBe(false);
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    const skip = page.locator(':focus');
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    const main = page.locator('main');
+    await expect(main).toBeFocused();
+    await expect(main).toBeInViewport();
+    const headerBox = await page.locator('.site-header').boundingBox();
+    const mainBox = await main.boundingBox();
+    expect(headerBox, 'header box').not.toBeNull();
+    expect(mainBox, 'main box').not.toBeNull();
+    if (headerBox && mainBox) {
+      expect(mainBox.y, 'main starts below the header').toBeGreaterThanOrEqual(
+        headerBox.y + headerBox.height - 1,
+      );
+    }
+    await context.close();
+  });
+
+  // Codex CX-13 and RA-7: the open header never runs past the screen, even when the brand and the
+  // Menu button wrap onto two rows (narrow screens, page zoom). It scrolls as one area, so the
+  // last link can be reached by scrolling and by keyboard focus. 844x390 is a landscape phone;
+  // 320x256 is 1280x1024 at 400% zoom (the WCAG reflow case); 195x422 is 390x844 at 200% zoom.
+  for (const [width, height, mustScroll] of [
+    [844, 390, false],
+    [667, 300, true],
+    [320, 256, true],
+    [195, 422, true],
+  ] as const) {
+    for (const how of ['scrolling', 'keyboard'] as const) {
+      test(`at ${width}x${height}, the open menu's last link can be reached by ${how}`, async ({
+        browser,
+      }) => {
+        const context = await browser.newContext({
+          viewport: { width, height },
+          isMobile: true,
+          hasTouch: true,
+        });
+        const page = await context.newPage();
+        await page.goto('http://localhost:4321/');
+        await menuButton(page).click();
+        await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+        const fit = await page.locator('.topbar').evaluate((el) => ({
+          bottom: el.getBoundingClientRect().bottom,
+          scrolls: el.scrollHeight > el.clientHeight,
+          overflow: getComputedStyle(el).overflowY,
+        }));
+        expect(fit.bottom <= height, 'the open header ends inside the screen').toBe(true);
+        expect(fit.overflow === 'auto', 'the open header is a scroll area').toBe(true);
+        if (mustScroll) expect(fit.scrolls, 'the open header scrolls at this size').toBe(true);
+        const last = mainNav(page).getByRole('link', { name: 'Browse prompts', exact: true });
+        if (how === 'scrolling') {
+          await last.scrollIntoViewIfNeeded();
+        } else {
+          // Each focused item and its whole focus ring (outline plus offset) must sit inside the
+          // header's visible scroll area (and the screen), walking down through the menu and back
+          // up to the brand link (Codex RA-7, SA-57, SA-62, SA-64, SA-65).
+          const ringInside = () =>
+            page.evaluate(() => {
+              const el = document.activeElement;
+              const bar = document.querySelector('.topbar');
+              if (!el || !bar) return false;
+              const s = getComputedStyle(el);
+              const ring = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset);
+              const r = el.getBoundingClientRect();
+              const b = bar.getBoundingClientRect();
+              const top = b.top + bar.clientTop;
+              const bottom = Math.min(top + bar.clientHeight, window.innerHeight);
+              const left = Math.max(b.left + bar.clientLeft, 0);
+              const right = Math.min(b.left + bar.clientLeft + bar.clientWidth, window.innerWidth);
+              return (
+                s.outlineStyle !== 'none' &&
+                ring > 0 &&
+                r.top - ring >= top - 0.5 &&
+                r.bottom + ring <= bottom + 0.5 &&
+                r.left - ring >= left - 0.5 &&
+                r.right + ring <= right + 0.5
+              );
+            });
+          const navItem = (name: string) => mainNav(page).getByRole('link', { name, exact: true });
+          await menuButton(page).focus();
+          for (const name of NAV_ORDER) {
+            await page.keyboard.press('Tab');
+            await expect(navItem(name)).toBeFocused();
+            expect(await ringInside(), `${name}: focus ring fully visible going down`).toBe(true);
+          }
+          for (const name of NAV_ORDER.slice(0, -1).reverse()) {
+            await page.keyboard.press('Shift+Tab');
+            await expect(navItem(name)).toBeFocused();
+            expect(await ringInside(), `${name}: focus ring fully visible going up`).toBe(true);
+          }
+          await page.keyboard.press('Shift+Tab');
+          await expect(menuButton(page)).toBeFocused();
+          expect(await ringInside(), 'Menu button: focus ring fully visible').toBe(true);
+          await page.keyboard.press('Shift+Tab');
+          await expect(page.locator('a.brand')).toBeFocused();
+          expect(await ringInside(), 'brand link: focus ring fully visible').toBe(true);
+          for (let i = 0; i <= NAV_ORDER.length; i++) await page.keyboard.press('Tab');
+          await expect(last).toBeFocused();
+        }
+        const box = await last.boundingBox();
+        expect(box, 'last link has a box').not.toBeNull();
+        expect(
+          (box?.y ?? -1) >= 0 && (box?.y ?? 0) + (box?.height ?? 0) <= height,
+          'last link on screen',
+        ).toBe(true);
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+        await last.click();
+        await expect(page).toHaveURL(/\/prompts$/);
+        await context.close();
+      });
+    }
+  }
+});

@@ -15,7 +15,7 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 | 1    | Scaffold, repo, protections                                               | ✅     | 2026-12-22 | initial commit |
 | 2    | CI: lint, types, tests, content checks, secret scan, audit, CodeQL        | ✅     | 2026-12-22 | #1             |
 | 3    | Design tokens, self-hosted fonts, focus styles                            | ✅     | 2026-12-22 | #6             |
-| 4    | Layout shell: header, mobile menu, footer, security headers (report-only) | ⬜     |            |                |
+| 4    | Layout shell: header, mobile menu, footer, security headers (report-only) | ✅     | 2026-12-22 | #7             |
 
 ### Milestone 2: Homepage (target: January 10, 2027)
 
@@ -66,22 +66,25 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 
 ## Security reviews
 
-| Date       | Scope         | Reviewer | Result                                                                         |
-| ---------- | ------------- | -------- | ------------------------------------------------------------------------------ |
-| 2026-12-22 | Steps 1 and 2 | Codex    | 9 findings, all resolved ([summary](security-reviews/2026-12-22-steps-1-2.md)) |
+| Date       | Scope                       | Reviewer | Result                                                                                                                                                |
+| ---------- | --------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-22 | Steps 1 and 2               | Codex    | 9 findings, all resolved ([summary](security-reviews/2026-12-22-steps-1-2.md))                                                                        |
+| 2026-12-22 | Steps 3 and 4 (Milestone 1) | Codex    | 46 findings; all resolved, accepted, deferred or withdrawn, except 1 open Low tracked privately ([summary](security-reviews/2026-12-22-steps-3-4.md)) |
 
 ## Open items
 
 - Phase 1 ends with the Section 8.12 security review (Step 13).
+- Step 13: on the Cloudflare preview, assert the real response headers, and run the browser tests under the enforcing CSP, including with the mobile menu open (Codex CX-18).
+- What the automated checks cover, and what they don't: [scanner-limits.md](scanner-limits.md) (Codex CX-14).
 - Phases 2 to 4 don't start until Marlon says so.
-- Merge policy (CLAUDE.md section 5): the agent merges Steps 3 to 12 after checks pass. From Step 13, Marlon merges any PR that changes guardrail files.
+- Merge policy (CLAUDE.md section 5): the agent merges step PRs for Steps 3 to 12 after every required check passes and the local review of the final head is reported to Marlon. One open PR at a time. Codex reviews each milestone as a whole, and the next milestone starts only after Marlon approves the previous one. From Step 13, Marlon merges any PR that changes guardrail files.
 - Decide at Step 12 whether the `/styleguide` token page ships (it's noindex and not linked).
 
 ## Review schedule
 
-| When                                     | Review                                                                        | Who                                     |
-| ---------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------- |
-| Every PR                                 | Automatic review                                                              | Codex, once turned on in Codex settings |
-| End of each milestone                    | Full independent review with a written brief                                  | Codex, run by Marlon                    |
-| Before launch (Step 13)                  | Phase 1 security review (BUILD.md 8.12), plus security headers and a ZAP scan | Claude, then Codex                      |
-| Before any change to `functions/` merges | Security review                                                               | Claude, then Codex                      |
+| When                                     | Review                                                                                   | Who                      |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------ |
+| Every PR                                 | All required CI checks, plus the private local review of the final head before it merges | CI; Codex, run by Claude |
+| End of each milestone                    | Independent audit, fixes, Codex verification, then Marlon's approval                     | Codex, started by Marlon |
+| Before launch (Step 13)                  | Phase 1 security review (BUILD.md 8.12), plus security headers and a ZAP scan            | Claude, then Codex       |
+| Before any change to `functions/` merges | Security review                                                                          | Claude, then Codex       |

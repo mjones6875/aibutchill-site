@@ -50,6 +50,12 @@ const pub = listFiles('public', STATIC_EXTS);
 count += report(pub.files, findUnsafeMarkup, 'static file');
 count += reportSkipped(pub.skipped, 'static file');
 
+// 2b. Scripts served as-is from public/ (the menu script, Codex CX-13) get the same
+//     unsafe-code scan as src/.
+const pubJs = listFiles('public', ['.js', '.mjs']);
+count += report(pubJs.files, findUnsafeCode, 'unsafe code');
+count += reportSkipped(pubJs.skipped, 'unsafe code');
+
 // 3. Every text file in the repo: no invisible characters that hide code or instructions.
 const all = listFiles('.', TEXT_EXTS);
 count += report(all.files, findHiddenCharacters, 'hidden text');

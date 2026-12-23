@@ -1,0 +1,20 @@
+---
+// Stand-in page so the header, menu and footer can be tested on every route.
+// Replaced by the real page in Step 11.
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="About me · AI, but chill" noindex>
+  <section class="wrap stub">
+    <h1>About me</h1>
+  </section>
+  {/* Target of the footer 'Let's talk' link until the real contact section lands in Step 11 (Codex CX-16). */}
+  <section id="contact" class="wrap" aria-label="Contact"></section>
+</Base>
+
+<style>
+  .stub {
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+</style>
