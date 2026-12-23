@@ -77,6 +77,49 @@ function hasKey(value: unknown, key: string): boolean {
     return Object.entries(value).some(([k, v]) => k === key || hasKey(v, key));
   return false;
 }
+/**
+ * Uses of the `github` context inside one ${{ }} expression that could reach the automatic
+ * token (Codex PR7-2). Expressions are case-insensitive. Each `github` must be followed by a
+ * dotted property name other than `token`. That rules out index syntax in every spelling
+ * (github['token'], github [ "TOKEN" ], computed keys), the object filter `github.*`, and the
+ * whole context (for example toJSON(github)), which GitHub's docs warn includes github.token.
+ */
+function githubContextProblems(expr: string): string[] {
+  const problems: string[] = [];
+  for (const m of expr.matchAll(/(?<![\w.-])github\b/gi)) {
+    const after = expr.slice((m.index ?? 0) + m[0].length);
+    const prop = /^\s*\.\s*([A-Za-z_][\w-]*)/.exec(after);
+    if (!prop) problems.push(`github${after.slice(0, 12)}`);
+    else if (prop[1]?.toLowerCase() === 'token') problems.push(`github.${prop[1]}`);
+  }
+  return problems;
+}
+describe('githubContextProblems', () => {
+  it.each([
+    "${{ github['token'] }}",
+    '${{ github["token"] }}',
+    "${{ github [ 'TOKEN' ] }}",
+    "${{ GitHub['Token'] }}",
+    "${{ github[format('{0}', 'token')] }}",
+    '${{ github.token }}',
+    '${{ GITHUB . Token }}',
+    '${{ toJSON(github) }}',
+    '${{ github.* }}',
+    '${{ github }}',
+  ])('flags %s', (expr) => {
+    expect(githubContextProblems(expr).length).toBeGreaterThan(0);
+  });
+  it.each([
+    '${{ github.sha }}',
+    '${{ github.event.pull_request.base.sha }}',
+    "${{ github.event_name == 'pull_request' }}",
+    '${{ steps.github.outputs.x }}',
+    '${{ needs.setup-github.result }}',
+  ])('allows %s', (expr) => {
+    expect(githubContextProblems(expr)).toEqual([]);
+  });
+});
+
 // The only write permission any job may have: Scorecard uploads its results to code scanning.
 const allowedWrites: Record<string, Record<string, string[]>> = {
   'scorecard.yml': { analysis: ['security-events'] },
@@ -150,7 +193,7 @@ describe('GitHub Actions workflows (parsed)', () => {
       // (for example toJSON(secrets)), and the automatic token (Codex PR7-2 verification).
       for (const expr of text.match(/\$\{\{[\s\S]*?\}\}/g) ?? []) {
         expect(expr).not.toMatch(/\bsecrets\b/i);
-        expect(expr).not.toMatch(/\bgithub\s*\.\s*token\b/i);
+        expect(githubContextProblems(expr), expr).toEqual([]);
       }
       expect(text).not.toMatch(/\bGITHUB_TOKEN\b/i);
     }

@@ -1,9 +1,10 @@
 // The evidence register (BUILD.md section 9): every number on the site needs an approved entry.
 // Step 11 adds the proof-chip check. Until then this keeps the entries well formed and true to
 // the copy they cover (Codex PR7-11).
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 type Entry = {
@@ -19,12 +20,29 @@ type Entry = {
 const register = JSON.parse(readFileSync(join(ROOT, 'src/content/evidence.json'), 'utf8')) as {
   entries: Entry[];
 };
+
+// The only files this test may read for usedIn (Codex CX-30). A path in the content file is
+// never read unless it is listed here exactly, so content can't point the test anywhere else.
+// Adding a page here is a reviewed change to this test.
+const ALLOWED_SOURCES: ReadonlySet<string> = new Set(['src/components/Footer.astro']);
+const readSource = (file: string): string => {
+  if (!ALLOWED_SOURCES.has(file)) throw new Error('usedIn path is not on the allowlist');
+  return readFileSync(join(ROOT, file), 'utf8');
+};
+
 /** Source text with tags, Astro expressions and extra whitespace removed, for matching copy. */
 const plain = (text: string) =>
   text
     .replace(/\{'\s*'\}/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ');
+
+// A failure names the entry and the usedIn position only, never the file's text (Codex CX-30).
+const claimFound = (file: string, claim: string) => plain(readSource(file)).includes(claim);
+const expectClaimFound = (id: string, index: number, file: string, claim: string) =>
+  expect(claimFound(file, claim), `${id} usedIn[${index}]: claim not found word for word`).toBe(
+    true,
+  );
 
 describe('evidence register', () => {
   it('has entries with unique ids', () => {
@@ -45,21 +63,80 @@ describe('evidence register', () => {
     },
   );
 
-  it.each(register.entries.flatMap((e) => e.usedIn.map((file) => [e.id, file, e.claim] as const)))(
-    '%s: its claim appears word for word in %s',
-    (_id, file, claim) => {
-      expect(plain(readFileSync(join(ROOT, file), 'utf8'))).toContain(claim);
+  it.each(register.entries.map((e) => [e.id, e] as const))(
+    '%s names only allowlisted source files',
+    (id, e) => {
+      e.usedIn.forEach((file, i) => {
+        expect(ALLOWED_SOURCES.has(file), `${id} usedIn[${i}]: not on the allowlist`).toBe(true);
+      });
+    },
+  );
+
+  it.each(register.entries.map((e) => [e.id, e] as const))(
+    '%s: its claim appears word for word in each usedIn file',
+    (id, e) => {
+      e.usedIn.forEach((file, i) => {
+        // Checked first, so a path off the allowlist fails without being read.
+        expect(ALLOWED_SOURCES.has(file), `${id} usedIn[${i}]: not on the allowlist`).toBe(true);
+        expectClaimFound(id, i, file, e.claim);
+      });
     },
   );
 
   it('the footer year line has its approved entry', () => {
-    const footer = plain(readFileSync(join(ROOT, 'src/components/Footer.astro'), 'utf8'));
+    const footer = plain(readSource('src/components/Footer.astro'));
     for (const year of footer.match(/\b20\d\d\b/g) ?? []) {
       const covered = register.entries.some(
         (e) =>
           e.approved && e.usedIn.includes('src/components/Footer.astro') && e.claim.includes(year),
       );
       expect(covered, `footer year ${year}`).toBe(true);
+    }
+  });
+});
+
+// Regression tests for the guard itself, with synthetic inputs (Codex CX-30).
+describe('evidence register guard', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'evidence-guard-'));
+  const canaryToken = `CANARY-${Date.now().toString(36)}-not-for-output`;
+  const canary = join(tmp, 'outside.txt');
+  writeFileSync(canary, canaryToken);
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+  it.each([
+    ['a readable file outside the repo', canary],
+    ['a relative path that climbs out', '../../outside.txt'],
+    ['an existing repo file not on the list', 'package.json'],
+    ['a traversal through an allowed path', 'src/components/Footer.astro/../../../package.json'],
+    ['a backslash spelling', 'src\\components\\Footer.astro'],
+    ['a different case', 'SRC/components/Footer.astro'],
+  ])('refuses %s before reading it', (_label, file) => {
+    expect(ALLOWED_SOURCES.has(file)).toBe(false);
+    let message = '';
+    try {
+      readSource(file);
+    } catch (e) {
+      message = String((e as Error).message);
+    }
+    expect(message).toBe('usedIn path is not on the allowlist');
+    expect(message).not.toContain(canaryToken);
+  });
+
+  it('a failed claim match never prints the file text', () => {
+    const footerText = plain(readSource('src/components/Footer.astro')).trim();
+    let failure: unknown;
+    try {
+      expectClaimFound('synthetic-entry', 0, 'src/components/Footer.astro', canaryToken);
+    } catch (e) {
+      failure = e;
+    }
+    expect(failure, 'the synthetic claim must fail').toBeDefined();
+    const err = failure as { message?: unknown; actual?: unknown; expected?: unknown };
+    const shown = JSON.stringify([String(err.message), err.actual, err.expected]);
+    expect(shown).toContain('synthetic-entry usedIn[0]');
+    // No run of the footer's text appears in the failure, from start to end.
+    for (let at = 0; at + 24 <= footerText.length; at += 24) {
+      expect(shown.includes(footerText.slice(at, at + 24))).toBe(false);
     }
   });
 });
