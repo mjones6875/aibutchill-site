@@ -94,6 +94,71 @@ function githubContextProblems(expr: string): string[] {
   }
   return problems;
 }
+/**
+ * Every expression in a workflow: each ${{ }} anywhere, plus every job and step `if:` value,
+ * which GitHub evaluates as an expression even without ${{ }} (Codex PR7-2, round 3).
+ */
+function workflowExpressions(doc: Workflow): string[] {
+  const exprs = allStrings(doc).flatMap((t) => t.match(/\$\{\{[\s\S]*?\}\}/g) ?? []);
+  for (const c of [...jobsOf(doc).map(([, j]) => j.if), ...stepsOf(doc).map((s) => s.if)]) {
+    if (c !== undefined) exprs.push(typeof c === 'string' ? c : JSON.stringify(c));
+  }
+  return exprs;
+}
+/** Every way a workflow could reach a secret or the automatic token. CI logs are public. */
+function workflowSecretProblems(doc: Workflow): string[] {
+  const problems: string[] = [];
+  for (const text of allStrings(doc)) {
+    if (/\bsecrets\s*(\.|\[)/i.test(text)) problems.push(`secrets reference: ${text}`);
+    if (/\bGITHUB_TOKEN\b/i.test(text)) problems.push(`GITHUB_TOKEN: ${text}`);
+  }
+  // Any use of the secrets context in an expression, including the whole context (for example
+  // toJSON(secrets)), and any route to the automatic token (Codex PR7-2).
+  for (const expr of workflowExpressions(doc)) {
+    if (/\bsecrets\b/i.test(expr)) problems.push(`secrets context: ${expr}`);
+    for (const p of githubContextProblems(expr)) problems.push(`${p} in: ${expr}`);
+  }
+  // secrets: on a job (for example secrets: inherit), or declared for a reusable workflow.
+  for (const [id, j] of jobsOf(doc)) if (j.secrets !== undefined) problems.push(`${id} secrets:`);
+  const on = doc.on;
+  if (hasKey(on && typeof on === 'object' ? on : {}, 'secrets')) problems.push('on: secrets:');
+  return problems;
+}
+describe('workflowSecretProblems on whole synthetic workflows', () => {
+  const workflow = (jobIf: string, stepIf: string) =>
+    parse(
+      [
+        'on: push',
+        'permissions:',
+        '  contents: read',
+        'jobs:',
+        '  a:',
+        '    runs-on: ubuntu-latest',
+        `    if: ${JSON.stringify(jobIf)}`,
+        '    steps:',
+        '      - run: echo ok',
+        `        if: ${JSON.stringify(stepIf)}`,
+      ].join('\n'),
+    ) as Workflow;
+  const clean = { job: "github.event_name == 'pull_request'", step: 'failure()' };
+  const bad = [
+    "github.token != ''",
+    "GitHub['Token'] != ''",
+    "toJSON(github) != ''",
+    "toJSON(secrets) != '{}'",
+    "secrets.ANY != ''",
+    "contains(toJSON(github.*), 'x')",
+  ];
+  it('passes a clean workflow with bare job and step conditions', () => {
+    expect(workflowSecretProblems(workflow(clean.job, clean.step))).toEqual([]);
+  });
+  it.each(bad)('flags %s in a bare job if:', (cond) => {
+    expect(workflowSecretProblems(workflow(cond, clean.step)).length).toBeGreaterThan(0);
+  });
+  it.each(bad)('flags %s in a bare step if:', (cond) => {
+    expect(workflowSecretProblems(workflow(clean.job, cond)).length).toBeGreaterThan(0);
+  });
+});
 describe('githubContextProblems', () => {
   it.each([
     "${{ github['token'] }}",
@@ -187,22 +252,7 @@ describe('GitHub Actions workflows (parsed)', () => {
 
   // CI logs and artifacts are public on a public repo, so workflows never touch secrets.
   it.each(workflows)('$name references no secrets in any form', ({ doc }) => {
-    for (const text of allStrings(doc)) {
-      expect(text).not.toMatch(/\bsecrets\s*(\.|\[)/i);
-      // Any use of the secrets context inside an expression, including the whole context
-      // (for example toJSON(secrets)), and the automatic token (Codex PR7-2 verification).
-      for (const expr of text.match(/\$\{\{[\s\S]*?\}\}/g) ?? []) {
-        expect(expr).not.toMatch(/\bsecrets\b/i);
-        expect(githubContextProblems(expr), expr).toEqual([]);
-      }
-      expect(text).not.toMatch(/\bGITHUB_TOKEN\b/i);
-    }
-    // secrets: on a job (for example secrets: inherit), or declared for a reusable workflow.
-    for (const [id, j] of jobsOf(doc)) expect(j.secrets, `${id} secrets:`).toBeUndefined();
-    const on = doc.on as Record<string, unknown> | undefined;
-    expect(hasKey(on && typeof on === 'object' ? on : {}, 'secrets'), 'on: ... secrets:').toBe(
-      false,
-    );
+    expect(workflowSecretProblems(doc)).toEqual([]);
   });
 
   it.each(workflows)(
