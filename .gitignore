@@ -44,7 +44,6 @@ Thumbs.db
 # Private security review material stays outside the repo (CLAUDE.md section 7).
 # Only sanitized summaries in docs/security-reviews/ are committed.
 *codex-review*.md
-!docs/security-reviews/????-??-??-steps-*.md
 CODEX-REVIEW-BRIEF*
 *settings-snapshot*.json
 *.private.md

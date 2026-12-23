@@ -598,13 +598,25 @@ describe('ignore rules (real git check-ignore behavior)', () => {
   it.each([
     '.dev.vars',
     '.dev.vars.production',
+    '.dev.vars.qa-2',
     '.env',
     '.env.local',
+    '.env.staging-x7',
     'src/.env',
+    'src/deep/.env.anything',
     'key.pem',
     'deploy.key',
     'cert.p12',
     'cert.pfx',
+    'a.p8',
+    'a.jks',
+    'a.keystore',
+    'a.ppk',
+    'id_rsa',
+    'id_rsa.pub',
+    'id_ed25519',
+    'deploy_ed25519',
+    '.claude/settings.local.json',
     '.wrangler/state/x',
     'src/.vscode/settings.json',
     'notes-codex-review-1.md',
@@ -616,6 +628,8 @@ describe('ignore rules (real git check-ignore behavior)', () => {
     'docs/findings-ledger.md',
     'docs/milestone-handoff.md',
     'docs/security-reviews/2026-12-22-codex-review-steps-3-4.md',
+    'docs/security-reviews/2026-12-22-steps-3-4-codex-review.md',
+    'docs/security-reviews/2027-01-10-steps-5-8.private.md',
     'docs/security-reviews/CODEX-REVIEW-BRIEF-steps-5-8.md',
     'SESSION-HANDOFF.md',
     'docs/GIT-SAFETY-GUIDE.md',
@@ -630,9 +644,83 @@ describe('ignore rules (real git check-ignore behavior)', () => {
     'src/pages/index.astro',
     'docs/TRACKER.md',
     'docs/security-reviews/2026-12-22-steps-1-2.md',
+    'docs/security-reviews/2026-12-22-steps-3-4.md',
     'docs/security-reviews/2027-01-10-steps-5-8.md',
   ])('does not ignore %s', (path) => {
     expect(ignored(path)).toBe(false);
+  });
+
+  // The examples above can't catch a broad rule narrowed to one of them, so the whole rule list
+  // must match this approved list exactly, in order. Lines are compared raw (only a CRLF's
+  // carriage return is dropped), because git treats a leading space or a trailing tab as part
+  // of the pattern. Any change to .gitignore must update this list in the same reviewed PR.
+  const APPROVED_IGNORE_RULES = [
+    'dist/',
+    '.astro/',
+    'node_modules/',
+    '.dev.vars',
+    '.dev.vars.*',
+    '.env',
+    '.env.*',
+    '!.env.example',
+    '*.pem',
+    '*.key',
+    '*.p12',
+    '*.pfx',
+    '*.p8',
+    '*.jks',
+    '*.keystore',
+    '*.ppk',
+    'id_rsa*',
+    'id_ed25519*',
+    '*_ed25519',
+    '.claude/settings.local.json',
+    '.wrangler/',
+    'coverage/',
+    'playwright-report/',
+    'test-results/',
+    '.lighthouseci/',
+    '.DS_Store',
+    'Thumbs.db',
+    '*.log',
+    '**/.vscode/*',
+    '!/.vscode/extensions.json',
+    '.idea/',
+    '*codex-review*.md',
+    'CODEX-REVIEW-BRIEF*',
+    '*settings-snapshot*.json',
+    '*.private.md',
+    'milestone-reviews/',
+    'review-checkout/',
+    'findings-ledger*',
+    'milestone-handoff*',
+    'SESSION-HANDOFF*',
+    'GIT-SAFETY-GUIDE*',
+    'security-addendum*',
+    'privacy-and-disclaimers*',
+    'AI-but-chill-*.md',
+  ];
+
+  it('.gitignore rules match the approved list exactly (no rule narrowed, removed, moved or added)', () => {
+    const rules = read('.gitignore')
+      .split('\n')
+      .map((l) => l.replace(/\r$/, ''))
+      .filter((l) => l !== '' && !l.startsWith('#'));
+    const same =
+      rules.length === APPROVED_IGNORE_RULES.length &&
+      rules.every((rule, i) => rule === APPROVED_IGNORE_RULES[i]);
+    expect(same, 'the .gitignore rule list matches the approved list').toBe(true);
+  });
+
+  it('the root .gitignore is the only tracked ignore file (a nested one could re-include secrets)', () => {
+    const r = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' });
+    expect(r.status, 'git ls-files exit code').toBe(0);
+    // Any case: on Windows (case-insensitive names) git also reads a file named .GitIgnore.
+    const ignoreFiles = r.stdout.split('\0').filter((p) => /(^|\/)\.gitignore$/i.test(p));
+    expect(
+      ignoreFiles.length === 1 && ignoreFiles[0] === '.gitignore',
+      'only the root .gitignore',
+    ).toBe(true);
   });
 
   it('no tracked file looks like a secret store', () => {
@@ -883,7 +971,11 @@ describe('dependency overrides and lockfile integrity', () => {
     expect(entries.length).toBeGreaterThan(100);
     for (const [path, v] of entries) {
       expect(v.link, path).toBeUndefined();
-      expect(v.resolved, path).toMatch(/^https:\/\/registry\.npmjs\.org\//);
+      // A boolean with a fixed label, so a failure never prints the URL (it could hold credentials).
+      expect(
+        typeof v.resolved === 'string' && /^https:\/\/registry\.npmjs\.org\//.test(v.resolved),
+        `${path}: resolved from the npm registry`,
+      ).toBe(true);
       expect(v.integrity, path).toMatch(/^sha512-[A-Za-z0-9+/]+={0,2}$/);
     }
   });
