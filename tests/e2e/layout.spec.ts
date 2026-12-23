@@ -343,43 +343,98 @@ test.describe('phone, 390px', () => {
     await context.close();
   });
 
-  // Codex CX-13: on short screens the open menu has its own scroll area, so the last link can
-  // always be reached. 844x390 is a landscape phone; at 667x300 the menu must scroll.
+  // Codex CX-13 and RA-7: the open header never runs past the screen, even when the brand and the
+  // Menu button wrap onto two rows (narrow screens, page zoom). It scrolls as one area, so the
+  // last link can be reached by scrolling and by keyboard focus. 844x390 is a landscape phone;
+  // 320x256 is 1280x1024 at 400% zoom (the WCAG reflow case); 195x422 is 390x844 at 200% zoom.
   for (const [width, height, mustScroll] of [
     [844, 390, false],
     [667, 300, true],
+    [320, 256, true],
+    [195, 422, true],
   ] as const) {
-    test(`at ${width}x${height}, the open menu's last link can be reached`, async ({ browser }) => {
-      const context = await browser.newContext({
-        viewport: { width, height },
-        isMobile: true,
-        hasTouch: true,
+    for (const how of ['scrolling', 'keyboard'] as const) {
+      test(`at ${width}x${height}, the open menu's last link can be reached by ${how}`, async ({
+        browser,
+      }) => {
+        const context = await browser.newContext({
+          viewport: { width, height },
+          isMobile: true,
+          hasTouch: true,
+        });
+        const page = await context.newPage();
+        await page.goto('http://localhost:4321/');
+        await menuButton(page).click();
+        await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+        const fit = await page.locator('.topbar').evaluate((el) => ({
+          bottom: el.getBoundingClientRect().bottom,
+          scrolls: el.scrollHeight > el.clientHeight,
+          overflow: getComputedStyle(el).overflowY,
+        }));
+        expect(fit.bottom <= height, 'the open header ends inside the screen').toBe(true);
+        expect(fit.overflow === 'auto', 'the open header is a scroll area').toBe(true);
+        if (mustScroll) expect(fit.scrolls, 'the open header scrolls at this size').toBe(true);
+        const last = mainNav(page).getByRole('link', { name: 'Browse prompts', exact: true });
+        if (how === 'scrolling') {
+          await last.scrollIntoViewIfNeeded();
+        } else {
+          // Each focused item and its whole focus ring (outline plus offset) must sit inside the
+          // header's visible scroll area (and the screen), walking down through the menu and back
+          // up to the brand link (Codex RA-7, SA-57, SA-62, SA-64, SA-65).
+          const ringInside = () =>
+            page.evaluate(() => {
+              const el = document.activeElement;
+              const bar = document.querySelector('.topbar');
+              if (!el || !bar) return false;
+              const s = getComputedStyle(el);
+              const ring = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset);
+              const r = el.getBoundingClientRect();
+              const b = bar.getBoundingClientRect();
+              const top = b.top + bar.clientTop;
+              const bottom = Math.min(top + bar.clientHeight, window.innerHeight);
+              const left = Math.max(b.left + bar.clientLeft, 0);
+              const right = Math.min(b.left + bar.clientLeft + bar.clientWidth, window.innerWidth);
+              return (
+                s.outlineStyle !== 'none' &&
+                ring > 0 &&
+                r.top - ring >= top - 0.5 &&
+                r.bottom + ring <= bottom + 0.5 &&
+                r.left - ring >= left - 0.5 &&
+                r.right + ring <= right + 0.5
+              );
+            });
+          const navItem = (name: string) => mainNav(page).getByRole('link', { name, exact: true });
+          await menuButton(page).focus();
+          for (const name of NAV_ORDER) {
+            await page.keyboard.press('Tab');
+            await expect(navItem(name)).toBeFocused();
+            expect(await ringInside(), `${name}: focus ring fully visible going down`).toBe(true);
+          }
+          for (const name of NAV_ORDER.slice(0, -1).reverse()) {
+            await page.keyboard.press('Shift+Tab');
+            await expect(navItem(name)).toBeFocused();
+            expect(await ringInside(), `${name}: focus ring fully visible going up`).toBe(true);
+          }
+          await page.keyboard.press('Shift+Tab');
+          await expect(menuButton(page)).toBeFocused();
+          expect(await ringInside(), 'Menu button: focus ring fully visible').toBe(true);
+          await page.keyboard.press('Shift+Tab');
+          await expect(page.locator('a.brand')).toBeFocused();
+          expect(await ringInside(), 'brand link: focus ring fully visible').toBe(true);
+          for (let i = 0; i <= NAV_ORDER.length; i++) await page.keyboard.press('Tab');
+          await expect(last).toBeFocused();
+        }
+        const box = await last.boundingBox();
+        expect(box, 'last link has a box').not.toBeNull();
+        expect(
+          (box?.y ?? -1) >= 0 && (box?.y ?? 0) + (box?.height ?? 0) <= height,
+          'last link on screen',
+        ).toBe(true);
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+        await last.click();
+        await expect(page).toHaveURL(/\/prompts$/);
+        await context.close();
       });
-      const page = await context.newPage();
-      await page.goto('http://localhost:4321/');
-      await menuButton(page).click();
-      await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
-      const nav = mainNav(page);
-      const fit = await nav.evaluate((el) => ({
-        bottom: el.getBoundingClientRect().bottom,
-        scrolls: el.scrollHeight > el.clientHeight,
-        overflow: getComputedStyle(el).overflowY,
-      }));
-      expect(fit.bottom, 'the open menu ends inside the screen').toBeLessThanOrEqual(height);
-      expect(fit.overflow).toBe('auto');
-      if (mustScroll) expect(fit.scrolls, 'the menu scrolls at this height').toBe(true);
-      const last = nav.getByRole('link', { name: 'Browse prompts', exact: true });
-      await last.scrollIntoViewIfNeeded();
-      const box = await last.boundingBox();
-      expect(box, 'last link has a box').not.toBeNull();
-      expect(
-        (box?.y ?? -1) >= 0 && (box?.y ?? 0) + (box?.height ?? 0) <= height,
-        'last link on screen',
-      ).toBe(true);
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-      await last.click();
-      await expect(page).toHaveURL(/\/prompts$/);
-      await context.close();
-    });
+    }
   }
 });
