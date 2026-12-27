@@ -10,7 +10,7 @@
   --surface: #ffffff; /* cards */
   --inset: #f3eee4; /* inset boxes inside cards */
   --line: #e6ddcb; /* card borders */
-  --line-strong: #d6ccb8; /* button outlines, inactive pills */
+  --line-strong: #d6ccb8; /* button outlines and card borders (too light for a control's fill) */
   --text: #1f1d1a; /* body text, never pure black */
   --muted: #5c564c; /* secondary text */
   --accent: #1e3a5f; /* navy: every button, link, active state, focus ring */

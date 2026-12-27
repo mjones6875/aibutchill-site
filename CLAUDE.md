@@ -41,6 +41,7 @@ Weakening includes deleting, skipping, loosening, adding exceptions or bypasses,
 - No secrets in the repo, ever. Keys live in Cloudflare and GitHub secret storage, and in `.dev.vars` locally (git-ignored).
 - Never read, print or copy key files (`~/.ssh`, `.dev.vars`, credential stores).
 - Never put Marlon's personal email, phone, address, employer details or résumé on the site or in the repo beyond what the approved copy says.
+- **Everything in the repo is public, data included.** Data fields (such as `source` and `scope` in `src/content/evidence.json`), content files, code comments, test fixtures, commit messages and PR text never name a real employer, private document, other person, contact detail or local machine detail beyond what the approved copy says. Made-up examples (such as "Example Co" or an example.com address) are fine in test fixtures. Evidence `source` fields use only the generic forms that `tests/unit/evidence.test.ts` allows (the private register appears only as "Marlon, private evidence register v3"), and adding a form is a reviewed change to that test.
 
 ## 5. Merge policy
 

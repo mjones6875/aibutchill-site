@@ -18,8 +18,27 @@ for (const path of PAGES) {
   });
 
   test(`${path} has no accessibility violations (axe, WCAG 2.2 AA)`, async ({ page }) => {
+    // axe checks colors as they are painted, so the page must be settled: the clock is paused
+    // while the page loads (so however slow the runner, no timer such as the hero rotation has
+    // fired), every finite animation finishes, the hero's Pause button stops its rotation, and
+    // the clock resumes only for the scan itself (axe needs working timers). A slow runner
+    // otherwise scans washed-out colors.
+    const start = Date.now();
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(start + 1000);
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished),
+      ),
+    );
+    const pause = page.locator('[data-hero-pause]');
+    if (await pause.isVisible()) await pause.click();
+    await page.clock.resume();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();

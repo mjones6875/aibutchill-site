@@ -10,6 +10,16 @@ const dots = (page: Page) => page.locator('[data-hero-dot]');
 const pauseButton = (page: Page) => page.locator('[data-hero-pause]');
 const tickerTrack = (page: Page) => page.locator('.ticker-track');
 
+/**
+ * Installs the fake clock, paused, before the page loads. Installed alone it also follows real
+ * time, so a slow runner could rotate a slide mid-test; paused, only runFor moves it.
+ */
+const pausedClock = async (page: Page) => {
+  const start = Date.now();
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start + 1000);
+};
+
 /** Moves the pointer onto the header and takes focus out of the hero, so neither pauses it. */
 const leaveHero = async (page: Page) => {
   await page.mouse.move(640, 20);
@@ -17,6 +27,17 @@ const leaveHero = async (page: Page) => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   });
 };
+
+/** How many endless (infinite) animations are running anywhere on the page (WCAG 2.2.2). */
+const endlessRunning = (page: Page) =>
+  page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter(
+          (a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity,
+        ).length,
+  );
 
 const visibleSlides = (page: Page) =>
   page
@@ -47,11 +68,14 @@ test.describe('hero', () => {
     expect(overflow, 'no sideways scroll').toBeLessThanOrEqual(0);
   });
 
-  test('rotates about every 3.6 seconds, and the dots follow', async ({ page }) => {
-    await page.clock.install();
+  test('rotates every 3.6 seconds, and the dots follow', async ({ page }) => {
+    // The first change must come at exactly 3600 ms, not a moment before.
+    await pausedClock(page);
     await page.goto('/');
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
-    await page.clock.runFor(3600);
+    await page.clock.runFor(3599);
+    await expect(word(page)).toHaveText(WORDS[0] ?? '');
+    await page.clock.runFor(1);
     await expect(word(page)).toHaveText(WORDS[1] ?? '');
     await expect(dots(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
     await page.clock.runFor(3600);
@@ -62,9 +86,23 @@ test.describe('hero', () => {
   });
 
   test('the Pause button stops all motion, and Play starts it again', async ({ page }) => {
-    await page.clock.install();
+    await pausedClock(page);
     await page.goto('/');
     await expect(pauseButton(page)).toHaveText('Pause');
+    await leaveHero(page);
+    const floating = await page
+      .locator('.hero-float, .hero-float-2')
+      .evaluateAll((els) =>
+        els.map((el) =>
+          el
+            .getAnimations()
+            .some(
+              (a) =>
+                a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity,
+            ),
+        ),
+      );
+    expect(floating, 'the badge and the chip float before Pause').toEqual([true, true]);
     await pauseButton(page).click();
     await expect(pauseButton(page)).toHaveText('Play');
     await leaveHero(page);
@@ -74,6 +112,7 @@ test.describe('hero', () => {
     expect(await tickerTrack(page).evaluate((el) => getComputedStyle(el).animationPlayState)).toBe(
       'paused',
     );
+    expect(await endlessRunning(page), 'endless animations running after Pause').toBe(0);
     await pauseButton(page).click();
     await expect(pauseButton(page)).toHaveText('Pause');
     await leaveHero(page);
@@ -82,7 +121,7 @@ test.describe('hero', () => {
   });
 
   test('focusing anything in the hero pauses it', async ({ page }) => {
-    await page.clock.install();
+    await pausedClock(page);
     await page.goto('/');
     await page.getByRole('link', { name: 'See my work →' }).focus();
     await page.clock.runFor(12000);
@@ -94,7 +133,7 @@ test.describe('hero', () => {
 
   test('hovering the hero pauses it', async ({ page }) => {
     test.skip(test.info().project.name !== 'desktop', 'a pointer hover');
-    await page.clock.install();
+    await pausedClock(page);
     await page.goto('/');
     await page.locator('.hero-art').hover();
     await page.clock.runFor(12000);
@@ -117,8 +156,60 @@ test.describe('hero', () => {
     expect(box?.height ?? 0, 'dot tap target').toBeGreaterThanOrEqual(44);
   });
 
+  test('an inactive dot stands out from the page by at least 3:1 (WCAG 1.4.11)', async ({
+    page,
+  }) => {
+    await pausedClock(page);
+    await page.goto('/');
+    await expect(dots(page).nth(1)).toHaveAttribute('aria-pressed', 'false');
+    const result = await dots(page)
+      .nth(1)
+      .evaluate((dot) => {
+        // The math below reads plain 0-255 rgb() channels, so any other color format or a
+        // see-through color fails the check instead of being measured wrongly.
+        const opaqueRgb = /^rgb\(\d+, \d+, \d+\)$/;
+        const channels = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+        const luminance = (c: string) => {
+          const [r = 0, g = 0, b = 0] = channels(c).map((v) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const fill = getComputedStyle(dot.firstElementChild ?? dot).backgroundColor;
+        // The first ancestor with a visible background is what the dot sits on.
+        let behind = '';
+        for (let el = dot.parentElement; el && !behind; el = el.parentElement) {
+          const c = getComputedStyle(el).backgroundColor;
+          if ((channels(c)[3] ?? 1) > 0) behind = c;
+        }
+        const [hi = 0, lo = 0] = [luminance(fill), luminance(behind)].sort((x, y) => y - x);
+        return {
+          plainColors: opaqueRgb.test(fill) && opaqueRgb.test(behind),
+          ratio: (hi + 0.05) / (lo + 0.05),
+        };
+      });
+    expect(result.plainColors, 'the dot and the page behind it are opaque rgb() colors').toBe(true);
+    expect(result.ratio, 'inactive dot contrast').toBeGreaterThanOrEqual(3);
+  });
+
+  // The first slide must be settled on first paint: a fade there hides content while waiting for
+  // an animation (BUILD.md 4), and a slow runner's axe scan would see washed-out colors.
+  test('the first slide shows without a fade, and a switched-to slide fades in', async ({
+    page,
+  }) => {
+    await pausedClock(page);
+    await page.goto('/');
+    const slide = (i: number) => page.locator('[data-hero-slide]').nth(i);
+    await expect(slide(0)).toBeVisible();
+    expect(await slide(0).evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+    await dots(page).nth(1).click();
+    await expect(slide(1)).toBeVisible();
+    expect(await slide(1).evaluate((el) => getComputedStyle(el).animationName)).not.toBe('none');
+  });
+
   test('turning reduced motion on while the page is open holds on the photo', async ({ page }) => {
-    await page.clock.install();
+    await pausedClock(page);
     await page.goto('/');
     await dots(page).nth(2).click();
     await leaveHero(page);
@@ -184,7 +275,7 @@ test.describe('hero and ticker with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('nothing moves, the photo holds, and the ticker is one still row', async ({ page }) => {
-    await page.clock.install();
+    await pausedClock(page);
     await page.goto('/');
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
     expect(await visibleSlides(page)).toEqual([{ i: 0, shown: true }]);
@@ -218,6 +309,7 @@ test.describe('hero and ticker without JavaScript', () => {
     expect(await tickerTrack(page).evaluate((el) => getComputedStyle(el).animationName)).toBe(
       'none',
     );
+    expect(await endlessRunning(page), 'endless animations running without JavaScript').toBe(0);
   });
 });
 

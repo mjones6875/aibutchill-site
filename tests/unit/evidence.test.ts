@@ -34,6 +34,17 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/components/SignupBand.astro', // the weekly-cadence heading (Codex R7-7, Marlon 2026-12-23)
   'src/components/Hero.astro', // the hero's experience, degree, following and sample data (Step 5)
 ]);
+// Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,
+// word for word. None names an employer or a person, and the private register appears only under
+// its generic label. Adding a form is a reviewed change to this test.
+const ALLOWED_EVIDENCE_SOURCES: ReadonlySet<string> = new Set([
+  'Marlon, private evidence register v3',
+  'Approved site copy (footer, every page) and the approved mockups',
+  'Approved site copy (the signup band heading, approved by Marlon on 2026-12-22)',
+  "Approved site copy (the hero's first button)",
+  'A made-up example in the approved site copy',
+]);
+const sourceAllowed = (source: string): boolean => ALLOWED_EVIDENCE_SOURCES.has(source);
 /** It must also be a regular file (not a link or folder) that resolves inside root (Codex R7-4). */
 const checkRegularInside = (full: string, root: string): void => {
   if (!lstatSync(full).isFile()) throw new Error('allowlisted source is not a regular file');
@@ -113,6 +124,14 @@ describe('evidence register', () => {
     },
   );
 
+  // A failure names the entry only, never the source text.
+  it.each(register.entries.map((e) => [e.id, e] as const))(
+    '%s gives its source in an allowed generic form',
+    (id, e) => {
+      expect(sourceAllowed(e.source), `${id} source: not an allowed generic form`).toBe(true);
+    },
+  );
+
   it.each(register.entries.map((e) => [e.id, e] as const))(
     '%s names only allowlisted source files',
     (id, e) => {
@@ -170,6 +189,28 @@ describe('evidence register guard', () => {
     }
     expect(message).toBe('usedIn path is not on the allowlist');
     expect(message).not.toContain(canaryToken);
+  });
+
+  // Synthetic sources only; the names are made up.
+  it.each([
+    ['an employer-style source', 'Performance review, Example Co, 2024'],
+    ['a private document name', 'Example Co offer letter (private)'],
+    ['an allowed form with an employer added', 'Marlon, private evidence register v3 (Example Co)'],
+    ['an allowed form in another case', 'marlon, private evidence register v3'],
+    ['an allowed form with a trailing space', 'Marlon, private evidence register v3 '],
+    ['an allowed form with a hidden character', 'Marlon, private evidence\u200B register v3'],
+    ['a person and a contact detail', 'Email from J. Example, j.example@example.com'],
+    ['an empty source', ''],
+  ])('refuses %s as an evidence source', (_label, source) => {
+    expect(sourceAllowed(source)).toBe(false);
+  });
+
+  // The list holds only forms in use, so it can't quietly keep stale or extra forms. A failure
+  // gives a count, never the text.
+  it('every allowed source form is used by at least one entry', () => {
+    const used = new Set(register.entries.map((e) => e.source));
+    const unused = [...ALLOWED_EVIDENCE_SOURCES].filter((s) => !used.has(s)).length;
+    expect(unused, 'allowed source forms no entry uses').toBe(0);
   });
 
   it('the regular-file check refuses a folder, a file outside the root and a symlink', () => {

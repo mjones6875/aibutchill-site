@@ -4,7 +4,10 @@
 // controls stay hidden. src/scripts/hero.ts rotates the slides about every 3.6s, with a visible
 // Pause button, pauses while anything in the hero is hovered or focused, and holds on the photo
 // with reduced motion (BUILD.md 4). No inline styles: the strict CSP allows only site files.
-// Numbers and claims here have approved entries in src/content/evidence.json.
+// The intro's experience and credentials, the first button's time, the badge, the chip and the
+// sample dashboard have approved entries in src/content/evidence.json. The illustrative numbers
+// inside the other sample slides (meal times, shots, word counts) are examples and need none
+// (Marlon, 2026-12-27).
 import { Picture } from 'astro:assets';
 import photo from '../assets/marlon-grad.jpg';
 ---
@@ -76,7 +79,7 @@ import photo from '../assets/marlon-grad.jpg';
         hidden
       >
         <span class="hero-card-label hero-ink">Sample AI output · Kitchen</span>
-        <span class="hero-card-title">5 dinners, all under 30 minutes</span>
+        <span class="hero-card-title">5 dinners, all 30 minutes or less</span>
         <ul class="hero-meals">
           <li>
             <span class="hero-day">Mon</span>
@@ -396,6 +399,11 @@ import photo from '../assets/marlon-grad.jpg';
   .hero-slide {
     position: relative;
     min-height: var(--stage-h);
+  }
+
+  /* Only a slide the script switches to fades in. The first slide is already settled on first
+     paint, so nothing is hidden while waiting for an animation (BUILD.md 4). */
+  .hero-slide.hero-slide-enter {
     animation: hero-fade 0.6s ease both;
   }
 
@@ -460,12 +468,21 @@ import photo from '../assets/marlon-grad.jpg';
     font-size: 14px;
   }
 
-  .hero-float {
+  /* The badge and chip float only once the hero script runs (html.motion-ok), so the Pause button
+     can always stop them, and they never loop without JavaScript (WCAG 2.2.2). */
+  :global(html.motion-ok) .hero-float {
     animation: hero-float 6s ease-in-out infinite;
   }
 
-  .hero-float-2 {
+  :global(html.motion-ok) .hero-float-2 {
     animation: hero-float 7s ease-in-out 1.5s infinite;
+  }
+
+  /* Same weight as the two rules above, so it must stay after them (the shorthand resets the
+     play state). The Pause test checks it at run time. */
+  :global(html[data-motion='paused']) .hero-float,
+  :global(html[data-motion='paused']) .hero-float-2 {
+    animation-play-state: paused;
   }
 
   @keyframes hero-float {
@@ -771,7 +788,8 @@ import photo from '../assets/marlon-grad.jpg';
     height: 8px;
     width: 8px;
     border-radius: var(--radius-pill);
-    background: var(--line-strong);
+    /* At least 3:1 on the page, so the inactive dots are visible as controls (WCAG 1.4.11). */
+    background: var(--muted);
     transition: width 0.3s ease;
   }
 
@@ -807,9 +825,9 @@ import photo from '../assets/marlon-grad.jpg';
 
   /* Reduced motion: nothing moves, and the script holds the photo (BUILD.md 4). */
   @media (prefers-reduced-motion: reduce) {
-    .hero-slide,
-    .hero-float,
-    .hero-float-2,
+    .hero-slide.hero-slide-enter,
+    :global(html.motion-ok) .hero-float,
+    :global(html.motion-ok) .hero-float-2,
     .hero-bar-fill {
       animation: none;
     }

@@ -27,10 +27,14 @@ function initHero(hero: HTMLElement): void {
   let focusInside = false;
   let timer: number | undefined;
 
-  const show = (index: number): void => {
+  // Only a switch to another slide fades in (CSS class hero-slide-enter). The first slide is shown
+  // without a fade, so it is settled on first paint.
+  const show = (index: number, fade: boolean): void => {
+    const enter = fade && index !== current;
     current = index;
     slides.forEach((slide, i) => {
       slide.hidden = i !== index;
+      slide.classList.toggle('hero-slide-enter', i === index && enter);
     });
     word.textContent = slides[index]?.dataset['word'] ?? '';
     dots.forEach((dot, i) => {
@@ -43,14 +47,14 @@ function initHero(hero: HTMLElement): void {
     timer = undefined;
     if (!reduce.matches && !userPaused && !hovering && !focusInside) {
       timer = window.setInterval(() => {
-        show((current + 1) % slides.length);
+        show((current + 1) % slides.length, true);
       }, ROTATE_MS);
     }
   };
 
   const applyMotionSetting = (): void => {
     pause.hidden = reduce.matches;
-    if (reduce.matches) show(0);
+    if (reduce.matches) show(0, false);
     sync();
   };
 
@@ -64,7 +68,7 @@ function initHero(hero: HTMLElement): void {
 
   dots.forEach((dot, i) => {
     dot.addEventListener('click', () => {
-      show(i);
+      show(i, true);
       sync();
     });
   });
@@ -93,7 +97,7 @@ function initHero(hero: HTMLElement): void {
 
   controls.hidden = false;
   root.classList.add('motion-ok');
-  show(0);
+  show(0, false);
   applyMotionSetting();
 }
 

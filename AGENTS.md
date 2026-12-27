@@ -22,8 +22,9 @@ Review every pull request for these, most important first:
    - Outside links must be `https:`, plus `mailto:` for the contact email.
    - New-tab links need `rel="noopener noreferrer"`.
    - User text must never change where a link points: prompts are always passed through `encodeURIComponent`.
-4. **Secrets and supply chain.**
+4. **Secrets, private details and supply chain.**
    - No keys or tokens.
+   - The repo, its data fields, comments, test fixtures, commit messages and PR text are public. Any real employer, private document, other person, contact detail or local machine detail in them, beyond what the approved site copy says, is at least a High finding. Made-up examples in test fixtures (such as "Example Co" or an example.com address) are fine.
    - New dependencies must be pinned to an exact version, widely used, and justified.
    - Any change to `overrides` in `package.json` is a guardrail change. An override that isn't the approved one listed in `docs/security-exceptions.md`, or any widening of it, is at least a High finding.
    - GitHub Actions must be pinned to a full commit SHA, with a read-only token and never `pull_request_target`.
@@ -33,6 +34,7 @@ Review every pull request for these, most important first:
 6. **Truth rules.**
    - No invented metrics, statuses, dates, testimonials or clients.
    - Every number shown on the site needs an approved entry in `src/content/evidence.json`.
+   - The one exception (Marlon, December 27, 2026): illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry. Any other number still does.
 7. **Copy.**
    - No em dashes in site copy.
    - No placeholders such as `[DATE]`, `[ADD` or `[CONFIRM` on rendered pages. Fill-in slots inside prompts are fine.
