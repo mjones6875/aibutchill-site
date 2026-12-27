@@ -3,6 +3,8 @@
 // scroll can loop seamlessly; the copy is hidden from screen readers. It only moves once the hero
 // script runs (html.motion-ok), so the hero's Pause button can always stop it (WCAG 2.2.2). It
 // pauses on hover, and with reduced motion it is one still row that never wraps (BUILD.md 4).
+// When still (reduced motion or no JavaScript) the repeat is hidden and the row scrolls
+// sideways, by touch, mouse or keyboard (it takes focus), so every item can be reached.
 const items = [
   'Plan a week of dinners',
   'Answer an awkward email',
@@ -15,7 +17,7 @@ const items = [
 ];
 ---
 
-<section class="ticker" aria-label="Things AI can help with">
+<section class="ticker on-dark" aria-label="Things AI can help with" tabindex="0">
   <div class="ticker-track">
     <ul class="ticker-list">
       {items.map((item) => (
@@ -42,6 +44,27 @@ const items = [
     color: var(--paper);
     padding: 20px 0;
     overflow: hidden;
+  }
+
+  /* Still from the first paint (no scripting, or reduced motion): only one copy of the list, and
+     the row scrolls sideways. Decided by the browser before any script runs, so the band never
+     gains and then loses a scrollbar while the page loads. */
+  @media (scripting: none), (prefers-reduced-motion: reduce) {
+    .ticker {
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    .ticker-list[aria-hidden='true'] {
+      display: none;
+    }
+  }
+
+  /* The ring sits inside the edges, which the full-width row would otherwise clip, and the band
+     keeps its square corners. */
+  .ticker:focus-visible {
+    outline-offset: -3px;
+    border-radius: 0;
   }
 
   .ticker-track {
