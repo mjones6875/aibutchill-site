@@ -1229,6 +1229,20 @@ describe('agent rules and ownership', () => {
     expect(new Set(guardrails).size).toBe(guardrails.length);
   });
 
+  // The guardrail list names the policy tests as one file, so no other tests/unit/policy* path
+  // may exist: a companion file there could change what they prove without the guardrail
+  // summary calling it out (Codex RB-1; main's summary matched that whole prefix). Adding an
+  // import to the policy tests edits the policy test file itself, which the summary lists.
+  it('the policy tests live in one file', () => {
+    const r = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' });
+    expect(r.status, 'git ls-files exit code').toBe(0);
+    const policyPaths = r.stdout.split('\0').filter((p) => /^tests\/unit\/policy/i.test(p));
+    expect(
+      policyPaths.length === 1 && policyPaths[0] === 'tests/unit/policy.test.ts',
+      'only tests/unit/policy.test.ts',
+    ).toBe(true);
+  });
+
   it('CODEOWNERS lists exactly the shared guardrail paths', () => {
     const owners = read('.github/CODEOWNERS')
       .split('\n')

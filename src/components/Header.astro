@@ -245,27 +245,18 @@ const isActive = (href: string) =>
       padding: 8px 0 4px;
     }
 
-    /* The whole open header is capped at the screen height and scrolls as one area, so every
+    /* The menu script marks .topbar open as well (no :has() needed, so every browser gets this).
+       The whole open header is capped at the screen height and scrolls as one area, so every
        link can be reached by scrolling or by keyboard focus, however the brand and the Menu
-       button wrap (narrow screens, zoomed pages; Codex CX-13 and RA-7). */
-    /* scroll-padding keeps room for the whole focus ring (3px outline plus 3px offset) of any
-       item that keyboard focus scrolls into view, the brand and Menu button included (SA-57, SA-62). */
-    :global(html.js-menu) .topbar:has([data-menu='open']) {
+       button wrap (narrow screens, zoomed pages; Codex CX-13, RA-7, RB-5). The scroll padding
+       keeps the whole focus ring (3px outline plus 3px offset) of any item focus scrolls to in
+       view, the brand and the Menu button included. */
+    :global(html.js-menu) .topbar[data-menu='open'] {
       max-height: 100vh;
       max-height: 100dvh;
       overflow-y: auto;
       overscroll-behavior: contain;
       scroll-padding-block: 8px;
-    }
-
-    /* Browsers without :has() keep the earlier cap on the menu alone. */
-    @supports not selector(:has(*)) {
-      :global(html.js-menu) [data-menu='open'] .mainnav {
-        max-height: calc(100vh - 80px);
-        max-height: calc(100dvh - 80px);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-      }
     }
   }
 

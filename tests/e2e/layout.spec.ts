@@ -189,6 +189,7 @@ test.describe('phone, 390px', () => {
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(menuButton(page)).toHaveText('Menu');
     await expect(mainNav(page)).toBeHidden();
+    await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'closed');
   });
 
   test('Escape closes the menu and returns focus to the Menu button', async ({ page }) => {
@@ -198,6 +199,7 @@ test.describe('phone, 390px', () => {
     await page.keyboard.press('Escape');
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(menuButton(page)).toBeFocused();
+    await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'closed');
   });
 
   test('keyboard: Enter opens the menu and Tab walks the links in order', async ({ page }) => {
@@ -222,6 +224,7 @@ test.describe('phone, 390px', () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(menuButton(page)).toHaveText('Menu');
+    await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'closed');
   });
 
   test('widening the window past 860px closes the menu', async ({ page }) => {
@@ -231,6 +234,7 @@ test.describe('phone, 390px', () => {
     // The button is hidden at this width, so find it by class rather than by role.
     await expect(page.locator('.menubtn')).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.site-header')).toHaveAttribute('data-menu', 'closed');
+    await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'closed');
     await expect(mainNav(page).getByRole('link', { name: 'Learn', exact: true })).toBeVisible();
   });
 
@@ -325,6 +329,7 @@ test.describe('phone, 390px', () => {
     for (let i = 0; i < 10 && (await inHeader()); i++) await page.keyboard.press('Shift+Tab');
     expect(await inHeader(), 'focus left the header').toBe(false);
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'closed');
     const skip = page.locator(':focus');
     await expect(skip).toBeInViewport();
     await page.keyboard.press('Enter');
@@ -366,6 +371,8 @@ test.describe('phone, 390px', () => {
         await page.goto('http://localhost:4321/');
         await menuButton(page).click();
         await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+        // The script marks the whole header open, so the cap needs no :has() (Codex RB-5).
+        await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'open');
         const fit = await page.locator('.topbar').evaluate((el) => ({
           bottom: el.getBoundingClientRect().bottom,
           scrolls: el.scrollHeight > el.clientHeight,

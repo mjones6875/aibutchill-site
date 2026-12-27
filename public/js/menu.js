@@ -20,16 +20,21 @@
   document.addEventListener('DOMContentLoaded', function () {
     try {
       var header = document.querySelector('.site-header');
+      var bar = header && header.closest('.topbar');
       var button = header && header.querySelector('.menubtn');
       var label = button && button.querySelector('.menubtn-label');
       var nav = header && header.querySelector('#mainnav');
-      if (!header || !button || !label || !nav) {
+      if (!header || !bar || !button || !label || !nav) {
         root.classList.remove('js-menu');
         return;
       }
 
+      // The sticky .topbar gets the same state, so the CSS can cap and scroll the whole open
+      // header in every browser (Codex RB-5).
       var setOpen = function (isOpen) {
-        header.setAttribute('data-menu', isOpen ? 'open' : 'closed');
+        var state = isOpen ? 'open' : 'closed';
+        header.setAttribute('data-menu', state);
+        bar.setAttribute('data-menu', state);
         button.setAttribute('aria-expanded', String(isOpen));
         label.textContent = isOpen ? 'Close' : 'Menu';
       };
