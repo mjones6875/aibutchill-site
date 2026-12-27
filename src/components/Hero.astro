@@ -57,8 +57,8 @@ import photo from '../assets/marlon-grad.jpg';
         <Picture
           src={photo}
           formats={['avif', 'webp']}
-          widths={[560, 1120]}
-          sizes="(max-width: 860px) 100vw, 560px"
+          widths={[600, 1200]}
+          sizes="(max-width: 640px) 130vw, (max-width: 1060px) 100vw, 580px"
           alt="Marlon in his graduation cap and gown holding his Kennesaw State diploma"
           loading="eager"
           fetchpriority="high"
@@ -138,7 +138,7 @@ import photo from '../assets/marlon-grad.jpg';
         <div
           class="hero-bars"
           role="img"
-          aria-label="Bar chart of monthly revenue, September is the lowest month"
+          aria-label="Bar chart of monthly revenue from July to December: September is the lowest month, then revenue grows every month to its highest in December"
         >
           <span class="hero-bar">
             <span class="hero-bar-fill hero-h62"></span>
@@ -360,7 +360,11 @@ import photo from '../assets/marlon-grad.jpg';
     color: var(--muted);
   }
 
+  /* A 44px tap target even though it sits in a sentence (AGENTS.md accessibility, as the footer). */
   .hero-work a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
     font-weight: 700;
     color: var(--accent);
   }
@@ -627,14 +631,19 @@ import photo from '../assets/marlon-grad.jpg';
     padding-top: 8px;
   }
 
+  /* Each bar is two rows: the fill area, then the month. A fill's percentage height is measured
+     against the fill area alone, so the tallest bars are never squeezed to the same height. */
   .hero-bar {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    justify-items: center;
+    row-gap: 6px;
     height: 100%;
-    justify-content: flex-end;
+  }
+
+  .hero-bar .hero-bar-fill {
+    align-self: end;
   }
 
   .hero-bar-fill {
@@ -642,6 +651,10 @@ import photo from '../assets/marlon-grad.jpg';
     border-radius: 10px 10px 4px 4px;
     background: var(--accent);
     transform-origin: bottom;
+  }
+
+  /* The bars grow as their slide comes in, at every screen width. */
+  .hero-slide-enter .hero-bar-fill {
     animation: hero-grow 0.9s ease-out both;
   }
 
@@ -814,8 +827,64 @@ import photo from '../assets/marlon-grad.jpg';
   }
 
   @media (max-width: 640px) {
+    /* On phones the sample cards are taller than the photo, so every slide shares one area as
+       tall as the tallest one: the slides keep rotating on their own, and the dots, the Pause
+       button and everything below them never move. Hidden slides keep their place but stay
+       invisible (hidden from screen readers too), and the photo fills the area. */
     .hero-stage {
       --stage-h: 360px;
+      display: grid;
+    }
+
+    .hero-slide {
+      grid-area: 1 / 1;
+    }
+
+    .hero-slide[hidden] {
+      display: block;
+      visibility: hidden;
+    }
+
+    /* A hidden card keeps its own flex layout, so it measures exactly as it will show. */
+    .hero-card[hidden] {
+      display: flex;
+    }
+
+    .hero-slide-photo {
+      height: auto;
+    }
+
+    .hero-slide :global(.hero-photo) {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* Slightly tighter cards keep that shared area close to the photo's own shape. */
+    .hero-card {
+      padding: 18px;
+      gap: 8px;
+    }
+
+    .hero-card-title {
+      font-size: 22px;
+    }
+
+    .hero-meals {
+      gap: 6px;
+    }
+
+    .hero-meals li {
+      padding: 8px 12px;
+    }
+
+    .hero-card-foot,
+    .hero-email,
+    .hero-bubble {
+      font-size: 14px;
+    }
+
+    .hero-email {
+      padding: 14px;
     }
 
     .hero-bars {
@@ -828,7 +897,7 @@ import photo from '../assets/marlon-grad.jpg';
     .hero-slide.hero-slide-enter,
     :global(html.motion-ok) .hero-float,
     :global(html.motion-ok) .hero-float-2,
-    .hero-bar-fill {
+    .hero-slide-enter .hero-bar-fill {
       animation: none;
     }
 

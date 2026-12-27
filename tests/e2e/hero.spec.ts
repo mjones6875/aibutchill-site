@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const WORDS = ['real life.', 'your kitchen.', 'your hustle.', 'your 9 to 5.', 'your family.'];
+const PHOTO_ALT = 'Marlon in his graduation cap and gown holding his Kennesaw State diploma';
 
 const word = (page: Page) => page.locator('[data-hero-word]');
 const dots = (page: Page) => page.locator('[data-hero-dot]');
@@ -38,6 +39,67 @@ const endlessRunning = (page: Page) =>
           (a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity,
         ).length,
   );
+
+/**
+ * A still ticker (reduced motion or no JavaScript) shows one copy of its 8 items in one row, and
+ * the row takes focus and scrolls sideways, so the keyboard alone reaches the last item.
+ */
+const expectStillTickerReachable = async (page: Page) => {
+  const ticker = page.locator('.ticker');
+  const state = await ticker.evaluate((el) => {
+    const lists = el.querySelectorAll('ul');
+    const items = Array.from(lists[0]?.querySelectorAll('li') ?? []);
+    const tops = items.map((li) => Math.round(li.getBoundingClientRect().top));
+    return {
+      repeatHidden: lists[1] !== undefined && getComputedStyle(lists[1]).display === 'none',
+      oneRow: items.length === 8 && new Set(tops).size === 1,
+      focusable: (el as HTMLElement).tabIndex === 0,
+      scrollsSideways: getComputedStyle(el).overflowX === 'auto',
+    };
+  });
+  expect(state).toEqual({
+    repeatHidden: true,
+    oneRow: true,
+    focusable: true,
+    scrollsSideways: true,
+  });
+  await ticker.focus();
+  // A visible amber ring (it sits on a dark band), drawn inside the band's edges, square corners.
+  expect(
+    await ticker.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        focusVisible: el.matches(':focus-visible'),
+        style: s.outlineStyle,
+        width: s.outlineWidth,
+        color: s.outlineColor,
+        inside: parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth) <= 0,
+        corners: s.borderTopLeftRadius,
+      };
+    }),
+  ).toEqual({
+    focusVisible: true,
+    style: 'solid',
+    width: '3px',
+    color: 'rgb(245, 184, 61)',
+    inside: true,
+    corners: '0px',
+  });
+  for (let i = 0; i < 80; i++) await page.keyboard.press('ArrowRight');
+  await expect
+    .poll(
+      () =>
+        ticker.evaluate((el) => {
+          const last = el.querySelector('ul li:last-child');
+          return (
+            last !== null &&
+            last.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1
+          );
+        }),
+      { message: 'the last ticker item comes into view by keyboard' },
+    )
+    .toBe(true);
+};
 
 const visibleSlides = (page: Page) =>
   page
@@ -261,13 +323,171 @@ test.describe('hero', () => {
   test('the photo is served as AVIF and WebP with its alt text', async ({ page }) => {
     await page.goto('/');
     const photo = page.getByRole('img', {
-      name: 'Marlon in his graduation cap and gown holding his Kennesaw State diploma',
+      name: PHOTO_ALT,
     });
     await expect(photo).toBeVisible();
     const types = await page
       .locator('[data-hero-slide] picture source')
       .evaluateAll((els) => els.map((el) => el.getAttribute('type')));
     expect(types).toEqual(['image/avif', 'image/webp']);
+  });
+
+  test('the photo file chosen is at least as wide as the photo is shown, at every layout', async ({
+    browser,
+  }) => {
+    test.skip(test.info().project.name !== 'desktop', 'sets its own screen sizes');
+    // Screen width and pixel density: phones at common densities, where the drawn photo is
+    // wider than the screen (object-fit: cover in a tall area), and the stacked and two-column
+    // layouts.
+    for (const [width, density] of [
+      [320, 1],
+      [320, 1.75],
+      [390, 2],
+      [880, 1],
+      [1000, 1],
+      [1280, 1],
+    ] as const) {
+      const p = await browser.newPage({
+        viewport: { width, height: 900 },
+        deviceScaleFactor: density,
+      });
+      await pausedClock(p);
+      await p.goto('/');
+      await expect(word(p)).toHaveText(WORDS[0] ?? '');
+      const fit = await p.locator('.hero-photo').evaluate(async (node) => {
+        const img = node as HTMLImageElement;
+        if (!img.complete)
+          await new Promise((r) => img.addEventListener('load', r, { once: true }));
+        // The width descriptor of the file the browser picked, from the picture's source lists.
+        const candidates = Array.from(img.closest('picture')?.querySelectorAll('source') ?? [])
+          .flatMap((s) => (s.getAttribute('srcset') ?? '').split(','))
+          .map((c) => c.trim().split(/\s+/));
+        const picked = candidates.find(
+          ([url]) => url !== undefined && img.currentSrc.endsWith(url),
+        );
+        // object-fit: cover fills the box, so a tall box draws the photo wider than the box.
+        const box = img.getBoundingClientRect();
+        const shape = img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 0;
+        return {
+          file: Number.parseInt(picked?.[1] ?? '0', 10),
+          shown: Math.max(box.width, box.height * shape),
+        };
+      });
+      expect(fit.shown, `the photo is drawn at a ${width}px screen`).toBeGreaterThan(0);
+      expect(
+        fit.file,
+        `photo file width at a ${width}px screen, density ${density}`,
+      ).toBeGreaterThanOrEqual(Math.min(fit.shown * density, 1200) - 1);
+      await p.close();
+    }
+  });
+
+  // Slides rotate on their own, so nothing around them may jump as they change (Codex R8-4).
+  test('as the slides rotate on their own, the controls and the ticker never move', async ({
+    browser,
+  }) => {
+    test.skip(test.info().project.name !== 'desktop', 'sets its own screen sizes');
+    for (const width of [320, 390, 640, 700, 1024, 1100, 1280]) {
+      const p = await browser.newPage({ viewport: { width, height: 900 } });
+      await pausedClock(p);
+      await p.goto('/');
+      await p.mouse.move(width - 1, 1);
+      const where = () =>
+        p.evaluate(() => {
+          const top = (s: string) =>
+            Math.round((document.querySelector(s)?.getBoundingClientRect().top ?? 0) + scrollY);
+          return `${top('[data-hero-controls]')}/${top('.ticker')}`;
+        });
+      // The shown slide must sit at the top of the stage: the slides share one area, never a
+      // tall stack of invisible ones that would only look still because it never changes.
+      // Layout position, not the painted box, so a slide caught mid-fade (it slides up 14px)
+      // still counts as in place.
+      const shownAtTop = () =>
+        p.evaluate(() => {
+          const shown = document.querySelector<HTMLElement>('[data-hero-slide]:not([hidden])');
+          return (
+            shown !== null &&
+            shown.offsetParent === document.querySelector('.hero-stage') &&
+            shown.offsetTop === 0
+          );
+        });
+      const seen = new Set<string>();
+      for (const phrase of WORDS) {
+        await expect(word(p)).toHaveText(phrase);
+        seen.add(await where());
+        expect(await shownAtTop(), `"${phrase}" slide at the top of the stage at ${width}px`).toBe(
+          true,
+        );
+        // The slides that keep their place on phones stay invisible and out of the
+        // accessibility tree: one slide shows, and the photo is gone when its slide is hidden.
+        await expect(p.locator('[data-hero-slide]:visible')).toHaveCount(1);
+        await expect(p.getByRole('img', { name: PHOTO_ALT })).toHaveCount(
+          phrase === WORDS[0] ? 1 : 0,
+        );
+        await p.clock.runFor(3600);
+      }
+      expect(seen.size, `positions of the controls and the ticker at ${width}px`).toBe(1);
+      await p.close();
+    }
+  });
+
+  // On phones hidden slides keep their place, so the bar growth must start when the slide comes
+  // in, not once at page load where nobody sees it.
+  test('the dashboard bars grow as their slide comes in', async ({ page }) => {
+    test.skip(test.info().project.name !== 'phone', 'the phone layout keeps hidden slides');
+    // The rotation timer is paused, so only the dots change slides; CSS animations still run on
+    // real time, so the wait ages anything that started at page load.
+    await pausedClock(page);
+    await page.goto('/');
+    const sinceGrowthStarted = () =>
+      page
+        .locator('[data-hero-slide]:not([hidden]) .hero-bar-fill')
+        .first()
+        .evaluate((bar) => Number(bar.getAnimations()[0]?.currentTime ?? Infinity));
+    await page.waitForTimeout(1500);
+    await dots(page).nth(2).click();
+    expect(await sinceGrowthStarted(), 'ms since the bar growth started').toBeLessThan(900);
+    // And again each time the slide comes back.
+    await dots(page).nth(3).click();
+    await page.waitForTimeout(1500);
+    await dots(page).nth(2).click();
+    expect(await sinceGrowthStarted(), 'ms since the bar growth restarted').toBeLessThan(900);
+  });
+
+  // The chart's text alternative must say what its bars show (Codex R8-7).
+  test('the chart text matches its bars: September lowest, then up every month to December', async ({
+    page,
+  }) => {
+    await pausedClock(page);
+    await page.goto('/');
+    await dots(page).nth(2).click();
+    const chart = page.locator('.hero-bars');
+    await expect(chart).toBeVisible();
+    // The bars' rendered heights in px (the growth animation scales them, which a computed
+    // height ignores), so the label is checked against what is drawn, not against class names.
+    const heights = await chart
+      .locator('.hero-bar-fill')
+      .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).height)));
+    const [, , sep = NaN, ...afterSep] = heights;
+    expect(heights.length, 'six months, July to December').toBe(6);
+    expect(sep, 'September is the lowest').toBe(Math.min(...heights));
+    expect(
+      afterSep.every((h, i) => h > (i === 0 ? sep : (afterSep[i - 1] ?? Infinity))),
+      'every month after September is higher than the one before',
+    ).toBe(true);
+    expect(afterSep.at(-1), 'December is the highest').toBe(Math.max(...heights));
+    const label = (await chart.getAttribute('aria-label')) ?? '';
+    expect(label.includes('September is the lowest month'), 'label names the low').toBe(true);
+    expect(
+      label.includes('grows every month to its highest in December'),
+      'label names the rise',
+    ).toBe(true);
+  });
+
+  test('"See my work" has a 44px tap target', async ({ page }) => {
+    await page.goto('/');
+    const box = await page.getByRole('link', { name: 'See my work →' }).boundingBox();
+    expect(box?.height ?? 0, '"See my work" tap target').toBeGreaterThanOrEqual(44);
   });
 });
 
@@ -286,13 +506,19 @@ test.describe('hero and ticker with reduced motion', () => {
       () => document.getAnimations().filter((a) => a.playState === 'running').length,
     );
     expect(running, 'running animations').toBe(0);
-    const ticker = await tickerTrack(page).evaluate((el) => {
-      const tops = Array.from(el.querySelectorAll('li')).map((li) =>
-        Math.round(li.getBoundingClientRect().top),
-      );
-      return { animation: getComputedStyle(el).animationName, oneRow: new Set(tops).size === 1 };
-    });
-    expect(ticker).toEqual({ animation: 'none', oneRow: true });
+    expect(await tickerTrack(page).evaluate((el) => getComputedStyle(el).animationName)).toBe(
+      'none',
+    );
+    await expectStillTickerReachable(page);
+  });
+
+  test('the still ticker passes the accessibility checks (axe, WCAG 2.2 AA)', async ({ page }) => {
+    await page.goto('/');
+    const results = await new AxeBuilder({ page })
+      .include('.ticker')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 });
 
@@ -310,6 +536,7 @@ test.describe('hero and ticker without JavaScript', () => {
       'none',
     );
     expect(await endlessRunning(page), 'endless animations running without JavaScript').toBe(0);
+    await expectStillTickerReachable(page);
   });
 });
 
@@ -319,5 +546,14 @@ test.describe('ticker', () => {
     const ticker = page.getByRole('region', { name: 'Things AI can help with' });
     await expect(ticker.getByRole('listitem')).toHaveCount(8);
     await expect(ticker.locator('ul').nth(1)).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('while moving, the repeat closes the loop and the row does not scroll', async ({ page }) => {
+    await page.goto('/');
+    const state = await page.locator('.ticker').evaluate((el) => ({
+      repeatShown: getComputedStyle(el.querySelectorAll('ul')[1] ?? el).display === 'flex',
+      noScroll: getComputedStyle(el).overflowX === 'hidden',
+    }));
+    expect(state).toEqual({ repeatShown: true, noScroll: true });
   });
 });
