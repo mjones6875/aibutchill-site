@@ -1229,6 +1229,21 @@ describe('agent rules and ownership', () => {
     expect(new Set(guardrails).size).toBe(guardrails.length);
   });
 
+  // The CI summary script reads the list raw (it drops only a trailing CR and skips empty and #
+  // lines), while the checks above trim. So every entry must already be a clean path: a stray
+  // space would pass these tests while CI silently stopped listing that path (Codex RC-1).
+  it('every guardrail list entry is a clean path, read the way the CI summary reads it', () => {
+    const entries = read('scripts/guardrail-paths.txt')
+      .split('\n')
+      .map((l) => l.replace(/\r$/, ''))
+      .filter((l) => l !== '' && !l.startsWith('#'));
+    expect(
+      entries.length === guardrails.length &&
+        entries.every((e, i) => e === guardrails[i] && /^[A-Za-z0-9._*/-]+$/.test(e)),
+      'every entry is a clean path with no surrounding whitespace',
+    ).toBe(true);
+  });
+
   // The guardrail list names the policy tests as one file, so no other tests/unit/policy* path
   // may exist: a companion file there could change what they prove without the guardrail
   // summary calling it out (Codex RB-1; main's summary matched that whole prefix). Adding an

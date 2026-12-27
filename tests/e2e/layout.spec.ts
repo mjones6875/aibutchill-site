@@ -348,6 +348,43 @@ test.describe('phone, 390px', () => {
     await context.close();
   });
 
+  // Codex RC-6: where the brand and the Menu button wrap onto two rows (narrow or zoomed
+  // screens), the sticky header is taller, and the skip link must still land main below it.
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [195, 422],
+  ] as const) {
+    test(`at ${width}x${height}, the skip link lands main below the sticky header`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        isMobile: true,
+        hasTouch: true,
+      });
+      const page = await context.newPage();
+      await page.goto('http://localhost:4321/about');
+      await page.evaluate(() => {
+        const spacer = document.createElement('div');
+        spacer.style.height = '3000px';
+        document.querySelector('main')?.append(spacer);
+        window.scrollTo(0, 400);
+      });
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      const main = page.locator('main');
+      await expect(main).toBeFocused();
+      const headerBottom = await page
+        .locator('.topbar')
+        .evaluate((el) => el.getBoundingClientRect().bottom);
+      const mainTop = await main.evaluate((el) => el.getBoundingClientRect().top);
+      expect(mainTop >= headerBottom - 1, 'main starts below the sticky header').toBe(true);
+      await context.close();
+    });
+  }
+
   // Codex CX-13 and RA-7: the open header never runs past the screen, even when the brand and the
   // Menu button wrap onto two rows (narrow screens, page zoom). It scrolls as one area, so the
   // last link can be reached by scrolling and by keyboard focus. 844x390 is a landscape phone;

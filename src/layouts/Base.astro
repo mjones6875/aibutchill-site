@@ -62,6 +62,15 @@ const { title, description, noindex = false } = Astro.props;
     scroll-margin-top: 96px;
   }
 
+  /* On narrow or zoomed screens the brand and the Menu button wrap onto two rows, and the
+     sticky header grows to about 145px (Codex RC-6). The wider margin starts well before the
+     wrap point, so main always lands below the header. */
+  @media (max-width: 400px) {
+    main {
+      scroll-margin-top: 160px;
+    }
+  }
+
   main:focus {
     outline: none;
   }
