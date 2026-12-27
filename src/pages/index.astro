@@ -1,17 +1,40 @@
 ---
-// Stand-in homepage. Replaced by the real homepage in Steps 5 to 8.
+// Homepage ("Learn", BUILD.md 5.1). Step 5: the hero, kente stripe and ticker. Steps 6 to 8 add
+// the 4-step overview, Step 1 and Step 2, the paths and the featured prompts.
 import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Ticker from '../components/Ticker.astro';
 ---
 
 <Base title="AI, but chill" noindex>
-  <section class="wrap stub">
-    <h1>AI, but chill.</h1>
+  <Hero />
+  <div class="kente" aria-hidden="true"></div>
+  <Ticker />
+  {/* Stand-in for Step 1 (built in Step 6), so the hero's first button lands on it. */}
+  <section id="week" class="wrap week-stub" aria-labelledby="week-title">
+    <p class="eyebrow week-eyebrow">Step 1 · 2 minutes</p>
+    <h2 id="week-title" class="week-title">
+      Try your first prompt
+    </h2>
   </section>
 </Base>
 
 <style>
-  .stub {
-    padding-top: 64px;
-    padding-bottom: 64px;
+  .week-stub {
+    padding-top: 80px;
+    padding-bottom: 80px;
+  }
+
+  .week-eyebrow {
+    color: var(--amber-ink);
+  }
+
+  .week-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: clamp(32px, 4vw, 50px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0;
   }
 </style>

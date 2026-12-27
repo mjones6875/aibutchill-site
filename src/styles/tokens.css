@@ -10,7 +10,7 @@
   --surface: #ffffff; /* cards */
   --inset: #f3eee4; /* inset boxes inside cards */
   --line: #e6ddcb; /* card borders */
-  --line-strong: #d6ccb8; /* button outlines, inactive pills */
+  --line-strong: #d6ccb8; /* button outlines and card borders (too light for a control's fill) */
   --text: #1f1d1a; /* body text, never pure black */
   --muted: #5c564c; /* secondary text */
   --accent: #1e3a5f; /* navy: every button, link, active state, focus ring */
@@ -29,6 +29,7 @@
   --success-text: #1f5e37; /* success text on success-soft (AA: #1f7a44 fails there) */
   --success-soft: #cdefd9;
   --success-icon: #2e7d4f; /* check icons and small green labels on white */
+  --live-dot: #4fc47d; /* decorative "live" dot in the hero pill (not text) */
   --warn-text: #9a3412;
   --warn-soft: #fad9d2;
   --danger-text: #b4442e; /* "Why it misses", slowest month */

@@ -580,10 +580,11 @@ describe('public docs keep private details private (CX-15)', () => {
   it.each(['SECURITY.md', 'docs/security-reviews/2026-12-22-steps-1-2.md'])(
     '%s describes the signing key only generically',
     (file) => {
+      // Booleans with fixed labels, so a failure never prints the document (Codex RD-1).
       const text = read(file);
-      expect(text).not.toMatch(/passphrase/i);
-      expect(text).not.toMatch(/\.ssh[\\/]/);
-      expect(text).not.toMatch(/aibutchill_signing|allowed_signers/);
+      expect(/passphrase/i.test(text), 'no passphrase wording').toBe(false);
+      expect(/\.ssh[\\/]/.test(text), 'no .ssh path').toBe(false);
+      expect(/aibutchill_signing|allowed_signers/.test(text), 'no key file names').toBe(false);
     },
   );
 });
@@ -1106,6 +1107,11 @@ describe('agent rules and ownership', () => {
       "doesn't merge while the review says the PR isn't safe to merge or a High or Medium finding is open",
       'never on a schedule',
       '**One open PR at a time.**',
+      // No private details in public data, comments, fixtures or PR text (Marlon, 2026-12-27).
+      '**Everything in the repo is public, data included.**',
+      'never name a real employer, private document, other person, contact detail or local machine detail beyond what the approved copy says',
+      'the private register appears only as "Marlon, private evidence register v3"',
+      'Evidence `source` fields use only the generic forms that `tests/unit/evidence.test.ts` allows',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }
@@ -1137,6 +1143,10 @@ describe('agent rules and ownership', () => {
       'Never describe an unfixed weakness',
       'Never post review findings to GitHub',
       'Any change to `overrides` in `package.json` is a guardrail change',
+      'Any real employer, private document, other person, contact detail or local machine detail in them, beyond what the approved site copy says, is at least a High finding',
+      // The truth rule and its one exception (Marlon, December 27, 2026), kept narrow.
+      'Every number shown on the site needs an approved entry in `src/content/evidence.json`.',
+      'illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry. Any other number still does.',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }

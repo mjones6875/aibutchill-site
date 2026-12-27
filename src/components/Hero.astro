@@ -1,0 +1,839 @@
+---
+// Homepage hero (BUILD.md 5.1 item 1, Step 5). Approved copy from the v2 copy deck and the
+// Main mockup. Every slide is plain markup: without JavaScript the photo slide shows and the
+// controls stay hidden. src/scripts/hero.ts rotates the slides about every 3.6s, with a visible
+// Pause button, pauses while anything in the hero is hovered or focused, and holds on the photo
+// with reduced motion (BUILD.md 4). No inline styles: the strict CSP allows only site files.
+// The intro's experience and credentials, the first button's time, the badge, the chip and the
+// sample dashboard have approved entries in src/content/evidence.json. The illustrative numbers
+// inside the other sample slides (meal times, shots, word counts) are examples and need none
+// (Marlon, 2026-12-27).
+import { Picture } from 'astro:assets';
+import photo from '../assets/marlon-grad.jpg';
+---
+
+<section id="top" class="wrap hero" data-hero aria-labelledby="hero-title">
+  <div class="hero-text">
+    <p class="eyebrow hero-pill">
+      <span class="hero-pill-dot" aria-hidden="true"></span>Free, beginner-friendly AI help
+    </p>
+    <h1 id="hero-title" class="hero-title">
+      AI for
+      <br />
+      <span class="hero-word" data-hero-word>
+        real life.
+      </span>
+    </h1>
+    <p class="hero-sub">Not just for tech people.</p>
+    <p class="hero-intro">
+      I'm Marlon. I've spent over seven years in data, technology and business, building AI tools
+      and automations that solve real problems. I'm also a certified personal trainer, co-founder of
+      CMgetFit, and a recent master's graduate in AI. Around here, I make complicated technology
+      simple enough to actually use.
+    </p>
+    <div class="hero-buttons">
+      <a href="#week" class="btn btn-primary">
+        Try AI for the first time in 2 minutes
+      </a>
+      <a href="/prompts" class="btn btn-secondary">
+        Browse copy-and-paste prompts
+      </a>
+    </div>
+    <p class="hero-work">
+      Hiring, partnering, or exploring AI for your business? <a href="/work">See my work →</a>
+    </p>
+  </div>
+
+  <div class="hero-art">
+    <div class="hero-circle" aria-hidden="true"></div>
+    <div class="hero-circle hero-circle-ring" aria-hidden="true"></div>
+    <div class="hero-stage">
+      <div
+        class="hero-slide hero-slide-photo"
+        data-hero-slide
+        data-word="real life."
+        data-label="Photo of Marlon"
+      >
+        <Picture
+          src={photo}
+          formats={['avif', 'webp']}
+          widths={[560, 1120]}
+          sizes="(max-width: 860px) 100vw, 560px"
+          alt="Marlon in his graduation cap and gown holding his Kennesaw State diploma"
+          loading="eager"
+          fetchpriority="high"
+          class="hero-photo"
+        />
+        <div class="hero-badge hero-float">
+          <span class="hero-badge-title">M.S. Artificial Intelligence</span>
+          <span class="hero-badge-sub">Kennesaw State '26 · 4.0 GPA</span>
+        </div>
+        <span class="hero-chip hero-float-2">CMgetFit · 500K+ social following</span>
+      </div>
+
+      <div
+        class="hero-slide hero-card hero-card-soft"
+        data-hero-slide
+        data-word="your kitchen."
+        data-label="Kitchen example"
+        hidden
+      >
+        <span class="hero-card-label hero-ink">Sample AI output · Kitchen</span>
+        <span class="hero-card-title">5 dinners, all 30 minutes or less</span>
+        <ul class="hero-meals">
+          <li>
+            <span class="hero-day">Mon</span>
+            <span class="hero-meal">Turkey taco bowls</span>
+            <span class="hero-time">25 min</span>
+          </li>
+          <li>
+            <span class="hero-day">Tue</span>
+            <span class="hero-meal">Sheet-pan chicken and veggies</span>
+            <span class="hero-time">30 min</span>
+          </li>
+          <li>
+            <span class="hero-day">Wed</span>
+            <span class="hero-meal">Shrimp fried rice</span>
+            <span class="hero-time">20 min</span>
+          </li>
+          <li>
+            <span class="hero-day">Thu</span>
+            <span class="hero-meal">Pesto pasta with spinach</span>
+            <span class="hero-time">15 min</span>
+          </li>
+          <li>
+            <span class="hero-day">Fri</span>
+            <span class="hero-meal">Leftover burrito night</span>
+            <span class="hero-time">10 min</span>
+          </li>
+        </ul>
+        <span class="hero-card-foot">Plus one grocery list, sorted by store aisle.</span>
+      </div>
+
+      <div
+        class="hero-slide hero-card hero-card-white"
+        data-hero-slide
+        data-word="your hustle."
+        data-label="Side hustle dashboard"
+        hidden
+      >
+        <span class="hero-card-label hero-amber-text">
+          Sample dashboard · built with AI using example sales data
+        </span>
+        <span class="hero-card-title">Your side hustle, last 6 months</span>
+        <div class="hero-stats">
+          <div>
+            <span class="hero-stat-label">Revenue</span>
+            <span class="hero-stat">$4,820</span>
+          </div>
+          <div>
+            <span class="hero-stat-label">Orders</span>
+            <span class="hero-stat">212</span>
+          </div>
+          <div>
+            <span class="hero-stat-label">Repeat buyers</span>
+            <span class="hero-stat">38%</span>
+          </div>
+        </div>
+        <div
+          class="hero-bars"
+          role="img"
+          aria-label="Bar chart of monthly revenue, September is the lowest month"
+        >
+          <span class="hero-bar">
+            <span class="hero-bar-fill hero-h62"></span>
+            <span class="hero-bar-month">Jul</span>
+          </span>
+          <span class="hero-bar">
+            <span class="hero-bar-fill hero-h74"></span>
+            <span class="hero-bar-month">Aug</span>
+          </span>
+          <span class="hero-bar">
+            <span class="hero-bar-fill hero-h40 hero-bar-low"></span>
+            <span class="hero-bar-month">Sep</span>
+          </span>
+          <span class="hero-bar">
+            <span class="hero-bar-fill hero-h70"></span>
+            <span class="hero-bar-month">Oct</span>
+          </span>
+          <span class="hero-bar">
+            <span class="hero-bar-fill hero-h86"></span>
+            <span class="hero-bar-month">Nov</span>
+          </span>
+          <span class="hero-bar">
+            <span class="hero-bar-fill hero-h100"></span>
+            <span class="hero-bar-month">Dec</span>
+          </span>
+        </div>
+        <span class="hero-card-foot hero-muted">
+          <strong class="hero-low">Slowest: Sep.</strong> Your meal plan bundle was the top seller.
+          Sample data.
+        </span>
+      </div>
+
+      <div
+        class="hero-slide hero-card hero-card-soft"
+        data-hero-slide
+        data-word="your 9 to 5."
+        data-label="Work email example"
+        hidden
+      >
+        <span class="hero-card-label hero-ink">Sample AI output · Work</span>
+        <span class="hero-card-title">The email you've been dodging, done</span>
+        <div class="hero-email">
+          <span class="hero-email-subject">
+            <strong>Subject:</strong> Re: Moving the deadline up
+          </span>
+          <p>
+            Hi Jordan, thanks for the heads up. I want to get this right, so Friday isn't realistic
+            with the current scope.
+          </p>
+          <p>
+            I can deliver the core report by Friday and the full version next Wednesday. Does that
+            work?
+          </p>
+          <p>Thanks, Marlon</p>
+        </div>
+        <div class="hero-tags">
+          <span class="hero-tag hero-tag-dark">Friendly but firm</span>
+          <span class="hero-tag">Under 120 words</span>
+          <span class="hero-tag">Casual version ready</span>
+        </div>
+      </div>
+
+      <div
+        class="hero-slide hero-card hero-card-white hero-card-line"
+        data-hero-slide
+        data-word="your family."
+        data-label="Family homework example"
+        hidden
+      >
+        <span class="hero-card-label hero-amber-text">Sample AI chat · Family</span>
+        <span class="hero-card-title">Homework help, no headache</span>
+        <p class="hero-bubble hero-bubble-me">
+          Explain fractions to my 10-year-old using basketball.
+        </p>
+        <p class="hero-bubble hero-bubble-ai">
+          Say you take 4 shots and make 3. You made 3/4 of your shots. The bottom number is how many
+          shots you took. The top is how many went in.
+        </p>
+        <p class="hero-bubble hero-bubble-ai">
+          Quick check: you make 2 out of 5. What fraction is that?
+        </p>
+      </div>
+    </div>
+
+    <div class="hero-controls" data-hero-controls hidden>
+      <div class="hero-dots" role="group" aria-label="Choose an example">
+        <button
+          type="button"
+          class="hero-dot"
+          data-hero-dot
+          aria-label="Photo of Marlon"
+          aria-pressed="true"
+        >
+          <span></span>
+        </button>
+        <button
+          type="button"
+          class="hero-dot"
+          data-hero-dot
+          aria-label="Kitchen example"
+          aria-pressed="false"
+        >
+          <span></span>
+        </button>
+        <button
+          type="button"
+          class="hero-dot"
+          data-hero-dot
+          aria-label="Side hustle dashboard"
+          aria-pressed="false"
+        >
+          <span></span>
+        </button>
+        <button
+          type="button"
+          class="hero-dot"
+          data-hero-dot
+          aria-label="Work email example"
+          aria-pressed="false"
+        >
+          <span></span>
+        </button>
+        <button
+          type="button"
+          class="hero-dot"
+          data-hero-dot
+          aria-label="Family homework example"
+          aria-pressed="false"
+        >
+          <span></span>
+        </button>
+      </div>
+      <button type="button" class="hero-pause" data-hero-pause>
+        Pause
+      </button>
+    </div>
+  </div>
+</section>
+
+<script src="../scripts/hero.ts"></script>
+
+<style>
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 56px;
+    align-items: center;
+    padding-top: 56px;
+    padding-bottom: 80px;
+  }
+
+  .hero-text {
+    flex: 1 1 520px;
+    min-width: 0;
+  }
+
+  .hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--amber-text);
+    background: var(--amber-soft);
+    padding: 10px 16px;
+    margin-bottom: 26px;
+  }
+
+  .hero-pill-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--live-dot);
+  }
+
+  .hero-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h1-hero);
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+    margin: 0 0 22px;
+  }
+
+  /* The rotating phrase never wraps (BUILD.md Step 5). */
+  .hero-word {
+    display: inline-block;
+    white-space: nowrap;
+    font-size: 0.88em;
+    background: var(--amber);
+    color: var(--text);
+    border-radius: 18px;
+    padding: 0 18px 6px;
+    margin-left: -4px;
+  }
+
+  .hero-sub {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: clamp(22px, 2.4vw, 30px);
+    margin: 0 0 18px;
+  }
+
+  .hero-intro {
+    font-size: 19px;
+    line-height: 1.6;
+    margin: 0 0 34px;
+    max-width: 560px;
+    color: var(--muted);
+  }
+
+  .hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .hero-work {
+    margin: 18px 0 0;
+    font-size: 16px;
+    color: var(--muted);
+  }
+
+  .hero-work a {
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .hero-art {
+    flex: 1 1 400px;
+    min-width: 0;
+    position: relative;
+    padding: 24px 0;
+  }
+
+  .hero-circle {
+    position: absolute;
+    right: -30px;
+    top: 0;
+    width: 76%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--amber-soft);
+    pointer-events: none;
+  }
+
+  .hero-circle-ring {
+    background: none;
+    border: 2px solid var(--amber);
+    translate: 14px 14px;
+  }
+
+  /* Only one slide shows at a time, so slides sit in normal flow: the photo keeps the mockup's
+     height, and a taller card grows the stage instead of covering the controls below it. */
+  .hero-stage {
+    --stage-h: clamp(420px, 112vw, 580px);
+    position: relative;
+  }
+
+  .hero-slide {
+    position: relative;
+    min-height: var(--stage-h);
+  }
+
+  /* Only a slide the script switches to fades in. The first slide is already settled on first
+     paint, so nothing is hidden while waiting for an animation (BUILD.md 4). */
+  .hero-slide.hero-slide-enter {
+    animation: hero-fade 0.6s ease both;
+  }
+
+  .hero-slide-photo {
+    height: var(--stage-h);
+  }
+
+  .hero-slide[hidden] {
+    display: none;
+  }
+
+  @keyframes hero-fade {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+
+  .hero-slide :global(.hero-photo) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 38%;
+    border-radius: 200px 200px 32px 32px;
+    display: block;
+    box-shadow: 0 30px 70px -30px rgba(31, 29, 26, 0.28);
+  }
+
+  .hero-badge {
+    position: absolute;
+    left: -10px;
+    bottom: 40px;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 20px;
+    padding: 14px 18px;
+    box-shadow: 0 18px 40px -16px rgba(31, 29, 26, 0.22);
+  }
+
+  .hero-badge-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 20px;
+  }
+
+  .hero-badge-sub {
+    font-size: 14px;
+    color: var(--text-3);
+  }
+
+  .hero-chip {
+    position: absolute;
+    right: 12px;
+    top: 60px;
+    background: var(--amber);
+    color: var(--text);
+    border-radius: var(--radius-pill);
+    padding: 10px 18px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  /* The badge and chip float only once the hero script runs (html.motion-ok), so the Pause button
+     can always stop them, and they never loop without JavaScript (WCAG 2.2.2). */
+  :global(html.motion-ok) .hero-float {
+    animation: hero-float 6s ease-in-out infinite;
+  }
+
+  :global(html.motion-ok) .hero-float-2 {
+    animation: hero-float 7s ease-in-out 1.5s infinite;
+  }
+
+  /* Same weight as the two rules above, so it must stay after them (the shorthand resets the
+     play state). The Pause test checks it at run time. */
+  :global(html[data-motion='paused']) .hero-float,
+  :global(html[data-motion='paused']) .hero-float-2 {
+    animation-play-state: paused;
+  }
+
+  @keyframes hero-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  .hero-card {
+    border-radius: 32px;
+    padding: clamp(22px, 4vw, 34px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 30px 70px -30px rgba(31, 29, 26, 0.28);
+  }
+
+  .hero-card-soft {
+    background: var(--accent-soft);
+    color: var(--dark-deep);
+  }
+
+  .hero-card-white {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    gap: 16px;
+  }
+
+  .hero-card-line {
+    border-color: var(--line);
+    gap: 14px;
+  }
+
+  .hero-card-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .hero-ink {
+    color: var(--amber-ink);
+  }
+
+  .hero-amber-text {
+    color: var(--amber-text);
+  }
+
+  .hero-card-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: clamp(24px, 3vw, 32px);
+    line-height: 1.1;
+  }
+
+  .hero-card-foot {
+    margin-top: auto;
+    font-size: 14px;
+    color: var(--text-3);
+  }
+
+  .hero-muted {
+    color: var(--muted);
+  }
+
+  .hero-meals {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .hero-meals li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 12px 14px;
+  }
+
+  .hero-day {
+    font-weight: 700;
+    font-size: 13px;
+    width: 36px;
+    color: var(--amber-ink);
+  }
+
+  .hero-meal {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .hero-time {
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--amber-soft);
+    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .hero-stats > div {
+    display: flex;
+    flex-direction: column;
+    background: var(--inset);
+    border-radius: 14px;
+    padding: 12px;
+  }
+
+  .hero-stat-label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .hero-stat {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: clamp(18px, 2.4vw, 26px);
+  }
+
+  /* A definite height, so the bars' percentage heights resolve (the card itself grows). */
+  .hero-bars {
+    height: 160px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding-top: 8px;
+  }
+
+  .hero-bar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .hero-bar-fill {
+    width: 100%;
+    border-radius: 10px 10px 4px 4px;
+    background: var(--accent);
+    transform-origin: bottom;
+    animation: hero-grow 0.9s ease-out both;
+  }
+
+  .hero-bar-low {
+    background: var(--coral);
+  }
+
+  .hero-h40 {
+    height: 40%;
+  }
+
+  .hero-h62 {
+    height: 62%;
+  }
+
+  .hero-h70 {
+    height: 70%;
+  }
+
+  .hero-h74 {
+    height: 74%;
+  }
+
+  .hero-h86 {
+    height: 86%;
+  }
+
+  .hero-h100 {
+    height: 100%;
+  }
+
+  @keyframes hero-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  .hero-bar-month {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .hero-low {
+    color: var(--danger-text);
+  }
+
+  .hero-email {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 15px;
+  }
+
+  .hero-email p {
+    margin: 0;
+  }
+
+  .hero-email-subject {
+    font-size: 13px;
+    color: var(--text-3);
+  }
+
+  .hero-email-subject strong {
+    color: var(--dark-deep);
+  }
+
+  .hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: auto;
+  }
+
+  .hero-tag {
+    background: var(--surface);
+    border-radius: var(--radius-pill);
+    padding: 6px 12px;
+  }
+
+  /* The mockup set dark text on this dark chip; light text on the dark background instead. */
+  .hero-tag-dark {
+    background: var(--dark-deep);
+    color: var(--surface);
+  }
+
+  .hero-bubble {
+    margin: 0;
+    font-size: 15px;
+    padding: 12px 16px;
+  }
+
+  .hero-bubble-me {
+    align-self: flex-end;
+    max-width: 85%;
+    background: var(--amber);
+    color: var(--text);
+    border-radius: 20px 20px 6px 20px;
+    font-weight: 600;
+  }
+
+  .hero-bubble-ai {
+    align-self: flex-start;
+    max-width: 88%;
+    background: var(--inset);
+    border-radius: 20px 20px 20px 6px;
+  }
+
+  .hero-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .hero-controls[hidden] {
+    display: none;
+  }
+
+  .hero-dots {
+    display: flex;
+    gap: 4px;
+  }
+
+  .hero-dot {
+    width: var(--tap);
+    height: var(--tap);
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .hero-dot span {
+    display: block;
+    height: 8px;
+    width: 8px;
+    border-radius: var(--radius-pill);
+    /* At least 3:1 on the page, so the inactive dots are visible as controls (WCAG 1.4.11). */
+    background: var(--muted);
+    transition: width 0.3s ease;
+  }
+
+  .hero-dot[aria-pressed='true'] span {
+    width: 28px;
+    background: var(--accent);
+  }
+
+  .hero-pause {
+    min-height: var(--tap);
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+    font: 600 15px var(--font-body);
+    cursor: pointer;
+  }
+
+  .hero-pause[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    .hero-stage {
+      --stage-h: 360px;
+    }
+
+    .hero-bars {
+      height: 120px;
+    }
+  }
+
+  /* Reduced motion: nothing moves, and the script holds the photo (BUILD.md 4). */
+  @media (prefers-reduced-motion: reduce) {
+    .hero-slide.hero-slide-enter,
+    :global(html.motion-ok) .hero-float,
+    :global(html.motion-ok) .hero-float-2,
+    .hero-bar-fill {
+      animation: none;
+    }
+
+    .hero-dot span {
+      transition: none;
+    }
+  }
+</style>
