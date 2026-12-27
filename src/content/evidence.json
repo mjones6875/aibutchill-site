@@ -20,6 +20,56 @@
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-23",
       "usedIn": ["src/components/SignupBand.astro"]
+    },
+    {
+      "id": "experience-7-years",
+      "claim": "I've spent over seven years in data, technology and business",
+      "source": "Marlon, private evidence register v3",
+      "scope": "Total working years across data, analytics, AI and sales leadership roles",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-20",
+      "usedIn": ["src/components/Hero.astro"]
+    },
+    {
+      "id": "ms-ai-gpa",
+      "claim": "M.S. Artificial Intelligence Kennesaw State '26 · 4.0 GPA",
+      "source": "Marlon, private evidence register v3",
+      "scope": "Degree conferred in 2026, with a 4.0 GPA for that degree",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-20",
+      "usedIn": ["src/components/Hero.astro"]
+    },
+    {
+      "id": "cmgetfit-following",
+      "claim": "CMgetFit · 500K+ social following",
+      "source": "Marlon, private evidence register v3",
+      "scope": "Combined followers across CMgetFit's social accounts; recheck before launch",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-20",
+      "usedIn": ["src/components/Hero.astro"]
+    },
+    {
+      "id": "hero-credentials",
+      "claim": "I'm also a certified personal trainer, co-founder of CMgetFit, and a recent master's graduate in AI.",
+      "source": "Marlon, private evidence register v3",
+      "scope": "Current credentials and roles, not results",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-20",
+      "usedIn": ["src/components/Hero.astro"]
+    },
+    {
+      "id": "hero-sample-dashboard",
+      "claim": "Revenue $4,820 Orders 212 Repeat buyers 38%",
+      "source": "A made-up example in the approved v2 copy, evidence register v3",
+      "scope": "Sample data only, labeled \"Sample data\" on the slide; not anyone's real sales",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-20",
+      "usedIn": ["src/components/Hero.astro"]
     }
   ]
 }

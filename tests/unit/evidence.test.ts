@@ -32,6 +32,7 @@ type Entry = {
 const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/components/Footer.astro',
   'src/components/SignupBand.astro', // the weekly-cadence heading (Codex R7-7, Marlon 2026-12-23)
+  'src/components/Hero.astro', // the hero's experience, degree, following and sample data (Step 5)
 ]);
 /** It must also be a regular file (not a link or folder) that resolves inside root (Codex R7-4). */
 const checkRegularInside = (full: string, root: string): void => {

@@ -580,10 +580,11 @@ describe('public docs keep private details private (CX-15)', () => {
   it.each(['SECURITY.md', 'docs/security-reviews/2026-12-22-steps-1-2.md'])(
     '%s describes the signing key only generically',
     (file) => {
+      // Booleans with fixed labels, so a failure never prints the document (Codex RD-1).
       const text = read(file);
-      expect(text).not.toMatch(/passphrase/i);
-      expect(text).not.toMatch(/\.ssh[\\/]/);
-      expect(text).not.toMatch(/aibutchill_signing|allowed_signers/);
+      expect(/passphrase/i.test(text), 'no passphrase wording').toBe(false);
+      expect(/\.ssh[\\/]/.test(text), 'no .ssh path').toBe(false);
+      expect(/aibutchill_signing|allowed_signers/.test(text), 'no key file names').toBe(false);
     },
   );
 });

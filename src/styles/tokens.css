@@ -29,6 +29,7 @@
   --success-text: #1f5e37; /* success text on success-soft (AA: #1f7a44 fails there) */
   --success-soft: #cdefd9;
   --success-icon: #2e7d4f; /* check icons and small green labels on white */
+  --live-dot: #4fc47d; /* decorative "live" dot in the hero pill (not text) */
   --warn-text: #9a3412;
   --warn-soft: #fad9d2;
   --danger-text: #b4442e; /* "Why it misses", slowest month */

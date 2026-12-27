@@ -1,0 +1,100 @@
+---
+// Dark ticker under the hero (BUILD.md 5.1 item 2, Step 5). The list is repeated once so the
+// scroll can loop seamlessly; the copy is hidden from screen readers. It only moves once the hero
+// script runs (html.motion-ok), so the hero's Pause button can always stop it (WCAG 2.2.2). It
+// pauses on hover, and with reduced motion it is one still row that never wraps (BUILD.md 4).
+const items = [
+  'Plan a week of dinners',
+  'Answer an awkward email',
+  'Build a budget',
+  'Help with homework',
+  'Write a caption',
+  'Prep for an interview',
+  'Plan a workout',
+  'Price your services',
+];
+---
+
+<section class="ticker" aria-label="Things AI can help with">
+  <div class="ticker-track">
+    <ul class="ticker-list">
+      {items.map((item) => (
+        <li>
+          {item}
+          <span class="ticker-dot" aria-hidden="true"></span>
+        </li>
+      ))}
+    </ul>
+    <ul class="ticker-list" aria-hidden="true">
+      {items.map((item) => (
+        <li>
+          {item}
+          <span class="ticker-dot"></span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .ticker {
+    background: var(--dark-island);
+    color: var(--paper);
+    padding: 20px 0;
+    overflow: hidden;
+  }
+
+  .ticker-track {
+    display: flex;
+    width: max-content;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 22px;
+    white-space: nowrap;
+  }
+
+  .ticker-list {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .ticker-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: 28px;
+    padding-right: 28px;
+  }
+
+  .ticker-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--amber);
+  }
+
+  :global(html.motion-ok) .ticker-track {
+    animation: ticker-slide 40s linear infinite;
+  }
+
+  .ticker:hover .ticker-track,
+  :global(html[data-motion='paused']) .ticker-track {
+    animation-play-state: paused;
+  }
+
+  @keyframes ticker-slide {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.motion-ok) .ticker-track {
+      animation: none;
+    }
+  }
+</style>
