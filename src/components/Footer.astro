@@ -1,0 +1,70 @@
+---
+// Site footer (BUILD.md 3): signup band, kente stripe, then the footer line and links.
+// The year is set at build time, never hard-coded. No Instagram link (Marlon's choice).
+import SignupBand from './SignupBand.astro';
+
+const year = new Date().getFullYear();
+
+const links = [
+  { href: 'https://www.linkedin.com/in/marlon-jones-67763088', label: 'LinkedIn' },
+  { href: 'https://github.com/mjones6875', label: 'GitHub' },
+  { href: 'https://cmgetfit.com', label: 'CMgetFit' },
+  { href: '/privacy', label: 'Privacy and fine print' },
+];
+---
+
+<SignupBand />
+<div class="kente" aria-hidden="true"></div>
+<footer class="wrap site-footer">
+  <p class="footer-line">
+    &copy; {year} AI, but chill · by Marlon Jones. Want to make AI useful for your business? I'm
+    exploring select AI and workflow consulting projects for 2027.{' '}
+    <a href="/about#contact">Let's talk.</a>
+  </p>
+  <nav class="footer-links" aria-label="Footer">
+    {links.map((link) => (
+      <a href={link.href}>{link.label}</a>
+    ))}
+  </nav>
+</footer>
+
+<style>
+  .site-footer {
+    padding-top: 28px;
+    padding-bottom: 44px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 20px;
+    font-size: 15px;
+  }
+
+  .footer-line {
+    margin: 0;
+    color: var(--muted);
+    flex: 1 1 520px;
+  }
+
+  /* A 44px tap target even though it sits in a sentence (AGENTS.md accessibility, Codex PR7-10). */
+  .footer-line a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    font-weight: 600;
+  }
+
+  .footer-links a {
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+  }
+</style>

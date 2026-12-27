@@ -116,46 +116,58 @@ export function findInjectionPhrases(text) {
   );
 }
 
+/** The 1-based line of a character offset, so findings point at a place, not at raw content. */
+function lineAt(text, index) {
+  let line = 1;
+  for (let i = 0; i < index; i++) if (text.charCodeAt(i) === 10) line++;
+  return line;
+}
+
 /**
  * Built pages must work under the strict CSP in BUILD.md 8.3: no inline styles, inline scripts
  * or inline event handlers. JSON-LD data blocks are allowed because browsers never run them.
+ * Findings give a rule ID and a line only, never the tag itself: CI logs are public (Codex CX-15).
  */
 export function findInlineCode(html) {
   const findings = [];
-  if (/<style\b/i.test(html)) findings.push({ line: 0, message: 'inline <style> block' });
-  for (const tag of html.match(/<[a-z][^>]*>/gi) ?? []) {
-    if (/\sstyle\s*=/i.test(tag))
-      findings.push({ line: 0, message: `inline style attribute: ${tag.slice(0, 80)}` });
-    if (/\son[a-z]+\s*=/i.test(tag))
-      findings.push({ line: 0, message: `inline event handler: ${tag.slice(0, 80)}` });
+  for (const m of html.matchAll(/<style\b/gi))
+    findings.push({
+      line: lineAt(html, m.index),
+      message: 'inline-style-block: inline <style> block',
+    });
+  for (const m of html.matchAll(/<[a-z][^>]*>/gi)) {
+    const line = lineAt(html, m.index);
+    if (/\sstyle\s*=/i.test(m[0]))
+      findings.push({ line, message: 'inline-style: inline style attribute' });
+    if (/\son[a-z]+\s*=/i.test(m[0]))
+      findings.push({ line, message: 'inline-handler: inline event handler attribute' });
   }
-  for (const tag of html.match(/<script\b[^>]*>/gi) ?? []) {
-    const external = /\ssrc\s*=/i.test(tag);
-    const dataBlock = /\stype\s*=\s*["']application\/ld\+json["']/i.test(tag);
-    if (!external && !dataBlock) findings.push({ line: 0, message: `inline <script>: ${tag}` });
+  for (const m of html.matchAll(/<script\b[^>]*>/gi)) {
+    const external = /\ssrc\s*=/i.test(m[0]);
+    const dataBlock = /\stype\s*=\s*["']application\/ld\+json["']/i.test(m[0]);
+    if (!external && !dataBlock)
+      findings.push({ line: lineAt(html, m.index), message: 'inline-script: inline <script>' });
   }
   return findings;
 }
 
-/** Link rules for built HTML (8.4, 8.10 #4). */
+/** Link rules for built HTML (8.4, 8.10 #4). Findings give a rule ID and a line only. */
 export function findUnsafeLinks(html) {
   const findings = [];
-  const tags = html.match(/<a\b[^>]*>/gi) ?? [];
-  for (const tag of tags) {
+  for (const m of html.matchAll(/<a\b[^>]*>/gi)) {
+    const tag = m[0];
+    const line = lineAt(html, m.index);
     const href = /\bhref\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1] ?? '';
-    if (/^\s*javascript:/i.test(href)) {
-      findings.push({ line: 0, message: `javascript: link: ${tag}` });
-    }
-    if (/^http:\/\//i.test(href)) {
-      findings.push({ line: 0, message: `insecure http link: ${href}` });
-    }
+    if (/^\s*javascript:/i.test(href))
+      findings.push({ line, message: 'javascript-link: script URL in a link' });
+    if (/^http:\/\//i.test(href)) findings.push({ line, message: 'http-link: insecure http link' });
     if (/\btarget\s*=\s*["']_blank["']/i.test(tag)) {
       const rel = /\brel\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1] ?? '';
       const words = rel.toLowerCase().split(/\s+/);
       if (!words.includes('noopener') || !words.includes('noreferrer')) {
         findings.push({
-          line: 0,
-          message: `target="_blank" without rel="noopener noreferrer": ${tag}`,
+          line,
+          message: 'blank-without-rel: new-tab link without rel="noopener noreferrer"',
         });
       }
     }

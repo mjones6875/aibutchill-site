@@ -1,0 +1,29 @@
+# The one list of guardrail paths: files that control this repo's checks, protections and
+# agent rules (Codex CX-11). scripts/list-guardrail-changes.sh reads it, and
+# tests/unit/policy.test.ts fails unless .github/CODEOWNERS, CLAUDE.md section 5 and the
+# AGENTS.md Code Review Rules list exactly these entries.
+#
+# Format: one entry per line. "dir/" means everything in that folder, a plain path means
+# that exact file, and "**/name" means a file with that name in any folder.
+.github/
+scripts/
+tests/unit/policy.test.ts
+eslint.config.js
+package.json
+package-lock.json
+.npmrc
+.gitignore
+tsconfig.json
+astro.config.mjs
+playwright.config.ts
+vitest.config.ts
+CLAUDE.md
+AGENTS.md
+LICENSE
+.claude/
+SECURITY.md
+public/_headers
+functions/
+pipeline/
+**/.gitleaks.toml
+**/.gitleaksignore

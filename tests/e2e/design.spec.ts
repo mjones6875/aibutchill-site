@@ -75,10 +75,14 @@ test('focus rings are visible: navy on light, amber on dark', async ({ page }) =
   });
 
   await page.keyboard.press('Tab');
-  expect(await ringOf('.btn')).toEqual({ style: 'solid', width: '3px', color: 'rgb(30, 58, 95)' });
+  expect(await ringOf('.sg-btn')).toEqual({
+    style: 'solid',
+    width: '3px',
+    color: 'rgb(30, 58, 95)',
+  });
 
   await page.keyboard.press('Tab');
-  expect(await ringOf('.btn-dark')).toEqual({
+  expect(await ringOf('.sg-btn-dark')).toEqual({
     style: 'solid',
     width: '3px',
     color: 'rgb(245, 184, 61)',

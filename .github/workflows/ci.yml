@@ -54,12 +54,14 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      - name: Content checks (dashes, placeholders, links)
-        run: npm run check:content
+      # The secret scan runs before the content check, so a secret in dist/ is caught before any
+      # other step could print page text to the public log (Codex CX-15).
       - name: Install gitleaks (checksum verified)
         run: bash scripts/install-gitleaks.sh
       - name: Secret scan of the built site (BUILD.md 8.10 #6)
-        run: ./gitleaks dir dist --redact --no-banner --verbose
+        run: bash scripts/gitleaks-scan.sh dir dist
+      - name: Content checks (dashes, placeholders, links)
+        run: npm run check:content
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Browser tests (desktop 1280px and phone 390px)
@@ -89,6 +91,8 @@ jobs:
         run: npm run check:code
       - name: Dependency audit (fails on high or critical)
         run: npm audit --audit-level=high
+      - name: Registry signatures of every installed package
+        run: npm audit signatures
 
   secrets:
     # Independent of npm and every other check, so nothing can skip it (Codex CX-01).
@@ -103,7 +107,7 @@ jobs:
       - name: Install gitleaks (checksum verified)
         run: bash scripts/install-gitleaks.sh
       - name: Secret scan (full git history)
-        run: ./gitleaks git . --redact --no-banner --verbose
+        run: bash scripts/gitleaks-scan.sh git .
 
   guardrails:
     # Lists every change to files that control the checks, so the owner and the

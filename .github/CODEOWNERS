@@ -22,3 +22,5 @@
 /public/_headers             @mjones6875
 /functions/                  @mjones6875
 /pipeline/                   @mjones6875
+.gitleaks.toml               @mjones6875
+.gitleaksignore              @mjones6875

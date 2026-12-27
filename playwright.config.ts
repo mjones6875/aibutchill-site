@@ -28,7 +28,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run preview -- --port 4321',
+    // One process (no npm wrapper), so Windows teardown stops the server cleanly (Codex review).
+    command: 'node ./node_modules/astro/bin/astro.mjs preview --port 4321',
     url: 'http://localhost:4321',
     reuseExistingServer: !process.env['CI'],
     timeout: 60_000,

@@ -89,6 +89,15 @@ export default defineConfig(
     },
   },
   {
+    // Browser scripts served as-is from public/ (classic scripts, no modules). The safety rules
+    // above apply to them too.
+    files: ['public/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { document: 'readonly', window: 'readonly' },
+    },
+  },
+  {
     // Node scripts (checks run in CI).
     files: ['scripts/**/*.mjs'],
     languageOptions: {

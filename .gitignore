@@ -40,3 +40,21 @@ Thumbs.db
 **/.vscode/*
 !/.vscode/extensions.json
 .idea/
+
+# Private security review material stays outside the repo (CLAUDE.md section 7).
+# Only sanitized summaries in docs/security-reviews/ are committed.
+*codex-review*.md
+CODEX-REVIEW-BRIEF*
+*settings-snapshot*.json
+*.private.md
+# Milestone review files are private (see the milestone-reviews README in the handoff folder).
+milestone-reviews/
+review-checkout/
+findings-ledger*
+milestone-handoff*
+# The private handoff documents, in case one is ever copied in (Codex CX-15).
+SESSION-HANDOFF*
+GIT-SAFETY-GUIDE*
+security-addendum*
+privacy-and-disclaimers*
+AI-but-chill-*.md

@@ -45,7 +45,7 @@ const pairings = [
 ---
 
 <Base title="Styleguide · AI, but chill" noindex>
-  <main class="sg">
+  <div class="sg">
     <h1>Design tokens</h1>
     <p class="lead">The Warm Paper palette, type and focus styles every page uses.</p>
 
@@ -88,17 +88,17 @@ const pairings = [
         <a href="#sg-focus" id="sg-link">
           A text link
         </a>
-        <button type="button" class="btn">
+        <button type="button" class="sg-btn">
           A navy button
         </button>
         <span class="dark-box on-dark">
-          <button type="button" class="btn-dark">
+          <button type="button" class="sg-btn-dark">
             A button on a dark box
           </button>
         </span>
       </div>
     </section>
-  </main>
+  </div>
 </Base>
 
 <style>
@@ -300,8 +300,8 @@ const pairings = [
     gap: 16px;
     align-items: center;
   }
-  .btn,
-  .btn-dark {
+  .sg-btn,
+  .sg-btn-dark {
     min-height: 50px;
     padding: 0 24px;
     border-radius: var(--radius-pill);
@@ -309,7 +309,7 @@ const pairings = [
     font-weight: 600;
     cursor: pointer;
   }
-  .btn {
+  .sg-btn {
     background: var(--accent);
     color: #fff;
   }
@@ -319,7 +319,7 @@ const pairings = [
     border-radius: 20px;
     padding: 16px;
   }
-  .btn-dark {
+  .sg-btn-dark {
     background: var(--amber);
     color: var(--text);
   }

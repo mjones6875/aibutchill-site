@@ -46,6 +46,9 @@ const PAIRS: [string, string, number][] = [
   ['amber-ink', 'surface', 4.5],
   ['amber-ink', 'accent-soft', 4.5],
   ['text', 'amber', 4.5],
+  // Shell states (Codex CX-17): nav link hover, and white text on the dark button.
+  ['text', 'accent-hover', 4.5],
+  ['#ffffff', 'text', 4.5],
   ['text', 'line', 4.5],
   ['text', 'success-soft', 4.5],
   ['paper', 'dark-island', 4.5],

@@ -1,0 +1,103 @@
+/* Shared layout pieces from the mockups (BUILD.md 4: shapes, depth and motion). */
+
+.wrap {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* Soft glass panel that holds each section. */
+.panel {
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(31, 29, 26, 0.08);
+  border-radius: var(--radius-panel);
+  padding: clamp(20px, 4vw, 48px);
+  box-shadow: var(--shadow-panel);
+}
+
+/* Decorations are always aria-hidden and never catch clicks (BUILD.md 4). */
+.deco {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dots {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  background-image: radial-gradient(var(--deco-dot) 1.6px, transparent 1.8px);
+  background-size: 22px 22px;
+}
+
+.kente {
+  height: 6px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--amber) 0 28px,
+    var(--paper) 28px 34px,
+    var(--kente-green) 34px 52px,
+    var(--paper) 52px 58px,
+    var(--kente-red) 58px 70px,
+    var(--paper) 70px 76px
+  );
+}
+
+.eyebrow {
+  display: inline-block;
+  font: 700 13px/1 var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  padding: 8px 14px;
+  margin: 0 0 16px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 24px;
+  border-radius: var(--radius-pill);
+  font: 600 16px/1 var(--font-body);
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-button);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+
+.btn-dark {
+  background: var(--text);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:hover {
+    transition: none;
+    transform: none;
+  }
+}
