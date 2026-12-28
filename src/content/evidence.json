@@ -1,5 +1,5 @@
 {
-  "note": "Every number shown on the site needs an approved entry here (BUILD.md section 9). The one exception (Marlon, 2026-12-27): illustrative numbers inside an example the page labels as a sample need none. Step 11 adds the proof-chip entries and the CI check that blocks unapproved ones.",
+  "note": "Every number shown on the site needs an approved entry here (BUILD.md section 9). Two exceptions (Marlon, 2026-12-27): illustrative numbers inside an example the page labels as a sample need none, and ordinals that only label an order (such as \"Step 4\", or the numbers in step circles and captions) are not claims and need none. Step 11 adds the proof-chip entries and the CI check that blocks unapproved ones.",
   "entries": [
     {
       "id": "consulting-2027",

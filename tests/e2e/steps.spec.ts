@@ -287,7 +287,7 @@ test.describe('Step 1 without JavaScript', () => {
     await expect(copyButton(page)).toBeHidden();
     await expect(toggle(page)).toBeHidden();
     await expect(phone(page)).toBeVisible();
-    await expect(page.getByText('3. Garlic chicken bowls')).toBeVisible();
+    await expect(phone(page).getByText('3. Garlic chicken bowls')).toBeVisible();
   });
 });
 
@@ -415,4 +415,57 @@ test.describe('Step 1 captions with reduced motion', () => {
     await expect(phone(page)).toHaveAttribute('data-ph', '0');
     await expect(page.locator('[data-week-caption="0"]')).toHaveAttribute('aria-pressed', 'true');
   });
+});
+
+test.describe('Step 1 transcript and copy race', () => {
+  test('screen readers get the same demo exchange as text', async ({ page }) => {
+    await page.goto('/');
+    await openDemo(page);
+    const squash = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
+    const transcript = squash(await page.locator('[data-week-transcript]').textContent());
+    // Every line the phone shows is in the transcript, so the two can never drift apart.
+    const lines = await page
+      .locator('.phone-user, .phone-answer > span')
+      .evaluateAll((els) => els.map((el) => el.textContent ?? ''));
+    expect(lines.length, 'the message and three answer lines').toBe(4);
+    for (const [i, line] of lines.entries()) {
+      expect(transcript.includes(squash(line)), `phone line ${i} in the transcript`).toBe(true);
+    }
+    const inTree = await page
+      .locator('[data-week-transcript]')
+      .evaluate((el) => el.closest('[aria-hidden="true"]') === null);
+    expect(inTree, 'the transcript is not hidden from assistive technology').toBe(true);
+  });
+
+  // The test decides when the clipboard write finishes, so the order is exact on any runner.
+  for (const edit of [false, true]) {
+    test(`a slow copy ${edit ? 'that finishes after an edit does not report the old prompt' : 'with no edit still reports'}`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        const holder = window as unknown as { finishCopy?: () => void };
+        Object.defineProperty(navigator, 'clipboard', {
+          value: {
+            writeText: () =>
+              new Promise<void>((resolve) => {
+                holder.finishCopy = resolve;
+              }),
+          },
+        });
+      });
+      await page.goto('/');
+      await fridge(page).fill('eggs');
+      await copyButton(page).click();
+      await expect.poll(() => page.evaluate(() => 'finishCopy' in window)).toBe(true);
+      if (edit) await fridge(page).fill('eggs, rice');
+      await page.evaluate(() => (window as unknown as { finishCopy: () => void }).finishCopy());
+      if (edit) {
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+        await expect(status(page)).toBeEmpty();
+        await expect(copyButton(page)).toHaveText('Copy it');
+      } else {
+        await expect(status(page)).toContainText('Your prompt is copied!');
+      }
+    });
+  }
 });

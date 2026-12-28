@@ -83,10 +83,22 @@ function initWeek(week: HTMLElement): void {
     say('Press Ctrl+C', '');
   };
 
+  // Only the latest copy, for the prompt still in the box, may report back: a slow write that
+  // finishes after the visitor edits the box must not say an old prompt was copied.
+  let attempt = 0;
   const copy = (): void => {
     const text = promptText();
+    const mine = ++attempt;
+    const current = (): boolean => mine === attempt && promptText() === text;
     try {
-      navigator.clipboard.writeText(text).then(copied, fallback);
+      navigator.clipboard.writeText(text).then(
+        () => {
+          if (current()) copied();
+        },
+        () => {
+          if (current()) fallback();
+        },
+      );
     } catch {
       fallback();
     }
