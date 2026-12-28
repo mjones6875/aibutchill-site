@@ -33,6 +33,9 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/components/Footer.astro',
   'src/components/SignupBand.astro', // the weekly-cadence heading (Codex R7-7, Marlon 2026-12-23)
   'src/components/Hero.astro', // the hero's experience, degree, following and sample data (Step 5)
+  'src/components/FourSteps.astro', // the step count and time estimates (Step 6)
+  'src/components/StepOne.astro', // Step 1's estimate, prompt and demo numbers (Step 6)
+  'src/pages/index.astro', // the Step 2 and 3 stand-in estimates (Step 6)
 ]);
 // Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,
 // word for word. None names an employer or a person, and the private register appears only under
@@ -42,6 +45,7 @@ const ALLOWED_EVIDENCE_SOURCES: ReadonlySet<string> = new Set([
   'Approved site copy (footer, every page) and the approved mockups',
   'Approved site copy (the signup band heading, approved by Marlon on 2026-12-22)',
   "Approved site copy (the hero's first button)",
+  'Approved site copy (the homepage steps)',
   'A made-up example in the approved site copy',
 ]);
 const sourceAllowed = (source: string): boolean => ALLOWED_EVIDENCE_SOURCES.has(source);
@@ -99,7 +103,14 @@ const plain = (text: string) =>
     .replace(/\s+/g, ' ');
 
 // A failure names the entry and the usedIn position only, never the file's text (Codex CX-30).
-const claimFound = (file: string, claim: string) => plain(readSource(file)).includes(claim);
+/**
+ * The claim as a whole phrase: no letter or digit right before or after it, so a claim of "2 min"
+ * never passes on "12 min" or "2 mins".
+ */
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const containsClaim = (text: string, claim: string): boolean =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(claim)}(?![\\p{L}\\p{N}])`, 'u').test(text);
+const claimFound = (file: string, claim: string) => containsClaim(plain(readSource(file)), claim);
 const expectClaimFound = (id: string, index: number, file: string, claim: string) =>
   expect(claimFound(file, claim), `${id} usedIn[${index}]: claim not found word for word`).toBe(
     true,
@@ -267,6 +278,15 @@ describe('evidence register guard', () => {
     }
     expect(message).toBe('the evidence register is not valid JSON');
     expect(message.includes(canaryToken)).toBe(false);
+  });
+
+  it('a claim must match as a whole phrase, not inside a longer number or word', () => {
+    expect(containsClaim('Step 1 takes 2 min.', '2 min')).toBe(true);
+    expect(containsClaim('(2 min)', '2 min')).toBe(true);
+    expect(containsClaim('Step 1 takes 12 min.', '2 min')).toBe(false);
+    expect(containsClaim('Step 1 takes 2 mins.', '2 min')).toBe(false);
+    expect(containsClaim('Revenue $4,820 total', 'Revenue $4,820')).toBe(true);
+    expect(containsClaim('a.b', '.')).toBe(false);
   });
 
   it('a failed claim match never prints the file text', () => {

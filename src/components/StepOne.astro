@@ -1,0 +1,699 @@
+---
+// Step 1 · "Try your first prompt" (BUILD.md 5.1 item 4, Step 6). Approved copy from the v2 copy
+// deck and the Main mockup. src/scripts/step-one.ts keeps the prompt in step with the fridge box
+// (typed text is set with textContent only, never as HTML; BUILD.md 8.4), builds the ChatGPT
+// link with encodeURIComponent, copies the prompt when a button is tapped (write only, never
+// read), shows a device-aware status, runs the phone demo, and collapses the demo on phones.
+// Without JavaScript the links still work with the starter prompt, the demo shows its finished
+// answer, and the Copy button and the phone toggle stay hidden.
+const before = "I've got these ingredients in my kitchen: ";
+const after =
+  ". Give me 3 dinner ideas I can make in 30 minutes or less, using as many of these as possible. For each one, tell me what I'm missing (if anything) and the steps in plain language. Start with the easiest.";
+const starter = `${before}[LIST WHAT YOU HAVE]${after}`;
+const chatgpt = `https://chatgpt.com/?q=${encodeURIComponent(starter)}`;
+const demoSteps = [
+  'Open a free AI app',
+  'Tap the message box and paste',
+  'Tap send',
+  'Read your answer',
+];
+---
+
+<section
+  id="week"
+  class="wrap week"
+  aria-labelledby="week-title"
+  data-week
+  data-before={before}
+  data-after={after}
+  data-empty="[LIST WHAT YOU HAVE]"
+>
+  <div class="week-box">
+    <div class="week-main">
+      <div>
+        <p class="eyebrow week-eyebrow">Step 1 · 2 minutes</p>
+        <h2 id="week-title" class="week-title">
+          Try your first prompt
+        </h2>
+        <p class="week-lead">
+          Get 3 dinner ideas from what's already in your fridge. You don't need to know anything
+          about AI.
+        </p>
+      </div>
+
+      <div class="week-part">
+        <label for="fridge" class="week-step">
+          <span class="week-num" aria-hidden="true">
+            1
+          </span>
+          What's in your fridge?
+        </label>
+        <textarea
+          id="fridge"
+          class="week-input"
+          rows="2"
+          maxlength="300"
+          placeholder="Start typing your answer here: chicken, rice, eggs, etc."
+          aria-describedby="fridge-hint"
+          data-week-input
+        ></textarea>
+        <span id="fridge-hint" class="week-hint">
+          Just list a few things, separated by commas.
+        </span>
+      </div>
+
+      <div class="week-part">
+        <p class="week-step">
+          <span class="week-num" aria-hidden="true">
+            2
+          </span>
+          Your prompt is ready
+        </p>
+        <p class="week-prompt" data-week-prompt>
+          {before}
+          <span class="week-typed" data-week-typed>
+            [type above]
+          </span>
+          {after}
+        </p>
+      </div>
+
+      <div class="week-part">
+        <p class="week-step">
+          <span class="week-num" aria-hidden="true">
+            3
+          </span>
+          Send it to AI
+        </p>
+        <div class="week-buttons">
+          <a
+            href={chatgpt}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary week-btn"
+            data-week-copy
+            data-week-chatgpt
+          >
+            Open in ChatGPT
+          </a>
+          <a
+            href="https://gemini.google.com/app"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary week-btn"
+            data-week-copy
+          >
+            Open in Gemini
+          </a>
+          <button
+            type="button"
+            class="btn week-btn week-copy"
+            data-week-copy
+            data-week-copy-btn
+            hidden
+          >
+            Copy it
+          </button>
+        </div>
+        <div class="week-status" role="status" data-week-status></div>
+        <p class="week-hint">
+          ChatGPT and Gemini both offer free ways to get started. Some features may require a paid
+          plan.
+        </p>
+        <p class="week-tip">
+          <svg
+            class="week-lock"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+          <span>
+            <strong>Quick privacy tip:</strong> Don't share passwords, account numbers, or private
+            info about other people with an AI chatbot. For work documents, check your company's AI
+            rules first. Made-up names and sample numbers work fine.
+          </span>
+        </p>
+      </div>
+    </div>
+
+    <div class="week-demo" data-week-demo>
+      <h3 class="week-demo-title">Never used AI? Here's what it looks like.</h3>
+      <button
+        type="button"
+        class="btn week-demo-toggle"
+        aria-expanded="true"
+        aria-controls="week-demo-body"
+        data-week-demo-toggle
+        hidden
+      >
+        Never used AI? See what it looks like
+      </button>
+      <div id="week-demo-body" class="week-demo-body" data-week-demo-body>
+        <div class="phone" aria-hidden="true" data-ph="6" data-week-phone>
+          <div class="phone-screen">
+            <div class="phone-head">
+              <span class="phone-logo"></span>
+              <span class="phone-app">Your AI app</span>
+            </div>
+            <div class="phone-chat">
+              <p class="phone-greet">How can I help you today?</p>
+              <p class="phone-user">
+                I've got chicken, rice, spinach and eggs. Give me 3 dinner ideas in 30 minutes or
+                less...
+              </p>
+              <p class="phone-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+              </p>
+              <div class="phone-answer">
+                <span>
+                  <strong>1. Chicken fried rice</strong> · 20 min. You have everything.
+                </span>
+                <span>
+                  <strong>2. Spinach egg bites + rice</strong> · 25 min. Grab cheese.
+                </span>
+                <span>
+                  <strong>3. Garlic chicken bowls</strong> · 30 min. Grab garlic.
+                </span>
+              </div>
+            </div>
+            <div class="phone-bar">
+              <span class="phone-box">
+                <span class="phone-box-empty">Message</span>
+                <span class="phone-box-typed">I've got chicken, rice, spinach...</span>
+              </span>
+              <span class="phone-send"></span>
+            </div>
+          </div>
+        </div>
+        <!-- The phone is a picture for sighted visitors; this is the same exchange as text. -->
+        <p class="visually-hidden" data-week-transcript>
+          Example chat. You: I've got chicken, rice, spinach and eggs. Give me 3 dinner ideas in 30
+          minutes or less... The AI app answers: 1. Chicken fried rice · 20 min. You have
+          everything. 2. Spinach egg bites + rice · 25 min. Grab cheese. 3. Garlic chicken bowls ·
+          30 min. Grab garlic.
+        </p>
+        <ol class="week-captions" aria-label="How to use an AI app">
+          {demoSteps.map((text, i) => (
+            <li>
+              <button
+                type="button"
+                class="week-caption"
+                data-week-caption={String(i)}
+                aria-pressed={i === 3 ? 'true' : 'false'}
+              >
+                <span class="week-caption-n" aria-hidden="true">
+                  {i + 1}
+                </span>
+                {text}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="../scripts/step-one.ts"></script>
+
+<style>
+  /* Lands below the sticky header when a step card or the hero button jumps here. */
+  .week {
+    padding-top: 80px;
+    padding-bottom: 96px;
+    scroll-margin-top: 96px;
+  }
+
+  @media (max-width: 400px) {
+    .week {
+      scroll-margin-top: 160px;
+    }
+  }
+
+  .week-box {
+    background: var(--accent-soft);
+    color: var(--dark-deep);
+    border-radius: var(--radius-panel);
+    padding: clamp(22px, 4vw, 52px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(28px, 4vw, 48px);
+    align-items: flex-start;
+  }
+
+  .week-main {
+    flex: 1 1 420px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .week-eyebrow {
+    background: var(--dark-deep);
+    color: var(--amber);
+  }
+
+  .week-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+  }
+
+  .week-lead {
+    margin: 0;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .week-part {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .week-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 20px;
+  }
+
+  .week-num {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--dark-deep);
+    color: var(--amber);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .week-input {
+    min-height: 58px;
+    border-radius: 16px;
+    border: 2px solid var(--dark-deep);
+    padding: 14px 18px;
+    font: 17px/1.4 var(--font-body);
+    background: var(--surface);
+    color: var(--dark-deep);
+    width: 100%;
+    resize: none;
+  }
+
+  /* An explicit placeholder colour: some browsers default to a faint one below AA. */
+  .week-input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  .week-hint {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-3);
+  }
+
+  .week-prompt {
+    margin: 0;
+    background: var(--dark-island);
+    color: var(--paper);
+    border-radius: 18px;
+    padding: 18px;
+    font-family: var(--font-mono);
+    font-size: var(--size-prompt);
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  .week-typed {
+    background: var(--highlight-bg);
+    color: var(--highlight-text);
+    border-radius: 6px;
+    padding: 1px 6px;
+  }
+
+  .week-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .week-btn {
+    flex: 1 1 170px;
+  }
+
+  .week-copy {
+    flex-basis: 130px;
+    background: var(--surface);
+    color: var(--dark-deep);
+    box-shadow: inset 0 0 0 2px var(--dark-deep);
+  }
+
+  .week-copy[hidden] {
+    display: none;
+  }
+
+  /* The status region is always present (so screen readers hear it), and draws a box only once
+     the script puts a message in it. */
+  .week-status:not(:empty) {
+    background: var(--surface);
+    border: 2px solid var(--success-icon);
+    border-radius: 16px;
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+
+  .week-tip {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 14px;
+    color: var(--text-2);
+  }
+
+  .week-lock {
+    flex: none;
+    margin-top: 2px;
+    color: var(--text);
+  }
+
+  .week-demo {
+    flex: 1 1 320px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .week-demo-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 22px;
+    text-align: center;
+  }
+
+  .week-demo-toggle {
+    width: 100%;
+    background: var(--surface);
+    color: var(--dark-deep);
+    box-shadow: inset 0 0 0 2px var(--dark-deep);
+  }
+
+  .week-demo-toggle[hidden],
+  .week-demo-body[hidden] {
+    display: none;
+  }
+
+  .week-demo-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+  }
+
+  /* The phone demo. The script sets data-ph (0 to 8); without it the finished answer shows. */
+  .phone {
+    width: min(300px, 100%);
+    height: 560px;
+    background: var(--dark-deep);
+    border-radius: 44px;
+    padding: 12px;
+    box-shadow: 0 30px 60px -28px rgba(0, 0, 0, 0.55);
+  }
+
+  .phone-screen {
+    height: 100%;
+    background: var(--phone-screen);
+    border-radius: 34px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    color: var(--paper);
+  }
+
+  .phone-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 22px 18px 14px;
+    border-bottom: 1px solid var(--phone-surface);
+  }
+
+  .phone-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--seg-want);
+  }
+
+  .phone-app {
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .phone-chat {
+    flex: 1;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: flex-end;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+
+  .phone-chat p {
+    margin: 0;
+  }
+
+  .phone-chat .phone-greet {
+    align-self: center;
+    text-align: center;
+    color: var(--phone-hint);
+    font-size: 14px;
+    margin: auto 0;
+  }
+
+  .phone-user {
+    align-self: flex-end;
+    max-width: 88%;
+    background: var(--seg-want);
+    color: var(--phone-screen);
+    border-radius: 16px 16px 4px 16px;
+    padding: 9px 12px;
+  }
+
+  .phone-dots {
+    align-self: flex-start;
+    display: flex;
+    gap: 5px;
+    background: var(--phone-surface);
+    border-radius: var(--radius-pill);
+    padding: 10px 14px;
+  }
+
+  .phone-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--island-muted);
+    animation: phone-blink 1.2s infinite;
+  }
+
+  .phone-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .phone-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  /* The page-wide Pause button (in the hero) stops the typing dots too. */
+  :global(html[data-motion='paused']) .phone-dots span {
+    animation-play-state: paused;
+  }
+
+  @keyframes phone-blink {
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  .phone-answer {
+    align-self: flex-start;
+    max-width: 92%;
+    background: var(--phone-surface);
+    border-radius: 16px 16px 16px 4px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .phone-answer strong {
+    color: var(--seg-want);
+  }
+
+  .phone-bar {
+    padding: 12px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .phone-box {
+    flex: 1;
+    min-height: 40px;
+    border-radius: var(--radius-pill);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    overflow: hidden;
+    white-space: nowrap;
+    background: var(--phone-surface);
+    color: var(--phone-placeholder);
+    box-shadow: 0 0 0 2px transparent;
+    transition: box-shadow 0.3s ease;
+  }
+
+  .phone-send {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--line-strong);
+    transition:
+      transform 0.2s ease,
+      background 0.2s ease;
+  }
+
+  /* What each frame shows: the greeting, the message being typed, the sent message, the typing
+     dots, then the answer. */
+  .phone:not([data-ph='0'], [data-ph='1'], [data-ph='2']) .phone-greet,
+  .phone:is([data-ph='0'], [data-ph='1'], [data-ph='2']) .phone-user,
+  .phone:not([data-ph='4']) .phone-dots,
+  .phone:is([data-ph='0'], [data-ph='1'], [data-ph='2'], [data-ph='3'], [data-ph='4'])
+    .phone-answer,
+  .phone:not([data-ph='2']) .phone-box-typed,
+  .phone[data-ph='2'] .phone-box-empty {
+    display: none;
+  }
+
+  .phone:is([data-ph='1'], [data-ph='2']) .phone-box {
+    box-shadow: 0 0 0 2px var(--amber);
+  }
+
+  .phone[data-ph='2'] .phone-box {
+    color: var(--paper);
+  }
+
+  .phone:is([data-ph='2'], [data-ph='3']) .phone-send {
+    background: var(--amber);
+  }
+
+  .phone[data-ph='3'] .phone-send {
+    transform: scale(0.85);
+  }
+
+  .week-captions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(340px, 100%);
+  }
+
+  .week-caption {
+    width: 100%;
+    min-height: var(--tap);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    border: 0;
+    border-radius: 14px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font: 600 15px var(--font-body);
+    background: transparent;
+    color: var(--dark-deep);
+    transition: background 0.3s ease;
+  }
+
+  .week-caption[aria-pressed='true'] {
+    background: var(--amber-soft);
+  }
+
+  .week-caption-n {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    background: var(--line);
+    color: var(--dark-deep);
+  }
+
+  .week-caption[aria-pressed='true'] .week-caption-n {
+    background: var(--dark-deep);
+    color: var(--amber);
+  }
+
+  /* Phones: the demo title gives way to the full-width toggle. */
+  @media (max-width: 640px) {
+    .week {
+      padding-top: 56px;
+      padding-bottom: 56px;
+    }
+
+    :global(html.week-js) .week-demo-title {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .phone-dots span {
+      animation: none;
+    }
+
+    .phone-box,
+    .phone-send,
+    .week-caption {
+      transition: none;
+    }
+  }
+</style>

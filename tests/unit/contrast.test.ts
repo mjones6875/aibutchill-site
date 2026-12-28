@@ -53,6 +53,13 @@ const PAIRS: [string, string, number][] = [
   ['text', 'success-soft', 4.5],
   ['paper', 'dark-island', 4.5],
   ['island-muted', 'dark-island', 4.5],
+  // The phone demo's typed message (Step 6, frame 2), light text on the dark message box.
+  ['paper', 'phone-surface', 4.5],
+  // More Step 6 pairs: card times, the pressed caption, the demo message and answer titles.
+  ['amber-text', 'surface', 4.5],
+  ['dark-deep', 'amber-soft', 4.5],
+  ['phone-screen', 'seg-want', 4.5],
+  ['seg-want', 'phone-surface', 4.5],
   ['amber', 'dark-deep', 4.5],
   ['amber', 'dark-chip', 4.5],
   ['highlight-text', 'highlight-bg', 4.5],
