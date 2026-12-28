@@ -22,7 +22,7 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 | Step | What                                           | Status | Done       | PR  |
 | ---- | ---------------------------------------------- | ------ | ---------- | --- |
 | 5    | Hero and ticker, pause button, reduced motion  | ✅     | 2026-12-27 | #8  |
-| 6    | 4 steps and Step 1 (fridge prompt, copy, demo) | ⬜     |            |     |
+| 6    | 4 steps and Step 1 (fridge prompt, copy, demo) | ✅     | 2026-12-27 | #10 |
 | 7    | Step 2 (prompt examples, dashboard)            | ⬜     |            |     |
 | 8    | Pick your path and featured prompts            | ⬜     |            |     |
 

@@ -1,38 +1,59 @@
 ---
-// Homepage ("Learn", BUILD.md 5.1). Step 5: the hero, kente stripe and ticker. Steps 6 to 8 add
-// the 4-step overview, Step 1 and Step 2, the paths and the featured prompts.
+// Homepage ("Learn", BUILD.md 5.1). Step 5: the hero, kente stripe and ticker. Step 6: the
+// 4-step overview and Step 1. Steps 7 and 8 replace the stand-ins for Steps 2 to 4, which exist
+// now so every step card lands on its section.
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import Ticker from '../components/Ticker.astro';
+import FourSteps from '../components/FourSteps.astro';
+import StepOne from '../components/StepOne.astro';
+
+const standIns = [
+  { id: 'talk', eyebrow: 'Step 2 · 5 minutes', title: "Here's why the prompt matters" },
+  { id: 'start', eyebrow: 'Step 3 · 10 minutes to explore', title: 'Pick your path' },
+  { id: 'prompts', eyebrow: 'Step 4 · Anytime', title: 'Copy-and-paste prompts' },
+];
 ---
 
 <Base title="AI, but chill" noindex>
   <Hero />
   <div class="kente" aria-hidden="true"></div>
   <Ticker />
-  {/* Stand-in for Step 1 (built in Step 6), so the hero's first button lands on it. */}
-  <section id="week" class="wrap week-stub" aria-labelledby="week-title">
-    <p class="eyebrow week-eyebrow">Step 1 · 2 minutes</p>
-    <h2 id="week-title" class="week-title">
-      Try your first prompt
-    </h2>
-  </section>
+  <FourSteps />
+  <StepOne />
+  {standIns.map((s) => (
+    <section id={s.id} class="wrap stand-in" aria-labelledby={`${s.id}-title`}>
+      <p class="eyebrow stand-in-eyebrow">{s.eyebrow}</p>
+      <h2 id={`${s.id}-title`} class="stand-in-title">
+        {s.title}
+      </h2>
+    </section>
+  ))}
 </Base>
 
 <style>
-  .week-stub {
-    padding-top: 80px;
-    padding-bottom: 80px;
+  /* Lands below the sticky header when a step card jumps here. */
+  .stand-in {
+    padding-top: 56px;
+    padding-bottom: 56px;
+    scroll-margin-top: 96px;
   }
 
-  .week-eyebrow {
-    color: var(--amber-ink);
+  @media (max-width: 400px) {
+    .stand-in {
+      scroll-margin-top: 160px;
+    }
   }
 
-  .week-title {
+  .stand-in-eyebrow {
+    background: var(--amber);
+    color: var(--text);
+  }
+
+  .stand-in-title {
     font-family: var(--font-heading);
     font-weight: 800;
-    font-size: clamp(32px, 4vw, 50px);
+    font-size: var(--size-h2);
     line-height: 1.05;
     letter-spacing: -0.02em;
     margin: 0;

@@ -1,0 +1,246 @@
+---
+// "New to AI? Start with these 4 steps." (BUILD.md 5.1 item 3, Step 6). Approved copy from the
+// v2 copy deck and the Main mockup. Four linked cards jump to each step. On phones (640px and
+// narrower) the cards become a sideways swipe row with a hint (BUILD.md 5.1 phone layout rules):
+// the cards stay in the tab order and the page itself never scrolls sideways. The times are
+// approved estimates with an entry in src/content/evidence.json.
+const steps = [
+  {
+    n: '1',
+    time: '2 min',
+    title: 'Try your first prompt',
+    get: 'Type what is in your fridge. AI plans dinner.',
+    href: '#week',
+  },
+  {
+    n: '2',
+    time: '5 min',
+    title: 'See why the prompt matters',
+    get: 'The 4 things to tell AI so it actually helps.',
+    href: '#talk',
+  },
+  {
+    n: '3',
+    time: '10 min',
+    title: 'Pick your path',
+    get: 'Kitchen, side hustle, or your first week.',
+    href: '#start',
+  },
+  {
+    n: '4',
+    time: 'Anytime',
+    title: 'Grab more prompts',
+    get: 'Ready to use for money, work, family and more.',
+    href: '#prompts',
+  },
+];
+---
+
+<section class="wrap steps" aria-labelledby="steps-title">
+  <div class="deco steps-circle-a" aria-hidden="true"></div>
+  <div class="deco steps-circle-b" aria-hidden="true"></div>
+  <div class="dots steps-dots" aria-hidden="true"></div>
+  <div class="panel">
+    <h2 id="steps-title" class="steps-title">
+      New to AI? Start with these 4 steps.
+    </h2>
+    <p class="steps-intro">Four simple steps to get started. About 20 minutes total.</p>
+    <p class="steps-hint">Swipe for all 4 steps →</p>
+    <ul class="steps-row">
+      {steps.map((s) => (
+        <li>
+          <a class="steps-card" href={s.href}>
+            <span class="steps-top">
+              <span class="steps-n" aria-hidden="true">
+                {s.n}
+              </span>
+              <span class="steps-time">{s.time}</span>
+            </span>
+            <span class="steps-card-title">{s.title}</span>
+            <span class="steps-get">{s.get}</span>
+            <span class="steps-go">Go →</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script src="../scripts/steps.ts"></script>
+
+<style>
+  .steps {
+    position: relative;
+    padding-top: 80px;
+    padding-bottom: 40px;
+  }
+
+  .steps-circle-a {
+    width: 380px;
+    height: 380px;
+    left: -120px;
+    top: 20px;
+    background: var(--amber-soft);
+  }
+
+  .steps-circle-b {
+    width: 300px;
+    height: 300px;
+    right: -90px;
+    bottom: -70px;
+    border: 2px solid var(--accent);
+    opacity: 0.45;
+  }
+
+  .steps-dots {
+    width: 220px;
+    height: 150px;
+    left: 46%;
+    bottom: -40px;
+  }
+
+  .steps-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+
+  .steps-intro {
+    margin: 0 0 24px;
+    font-size: 18px;
+    color: var(--muted);
+  }
+
+  .steps-hint {
+    display: none;
+  }
+
+  .steps-row {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+  }
+
+  .steps-row li {
+    display: flex;
+  }
+
+  .steps-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 22px;
+    text-decoration: none;
+    color: var(--text);
+    transition:
+      transform 0.3s ease,
+      box-shadow 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  .steps-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-lift);
+    border-color: var(--line-strong);
+  }
+
+  .steps-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .steps-n {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--amber);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 22px;
+  }
+
+  .steps-time {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--amber-text);
+  }
+
+  .steps-card-title {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 21px;
+    line-height: 1.2;
+  }
+
+  .steps-get {
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .steps-go {
+    font-weight: 600;
+    color: var(--accent);
+    margin-top: auto;
+  }
+
+  /* Phones: a sideways swipe row inside the panel; the page itself never scrolls sideways. */
+  @media (max-width: 640px) {
+    .steps {
+      padding-top: 56px;
+    }
+
+    .steps-hint {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: -12px 0 8px;
+    }
+
+    .steps-row {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      /* Proximity, not mandatory: mandatory snapping pulled the row back off a card that keyboard
+         focus had just scrolled to. */
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      /* Room for the 3px focus ring and its 3px gap, which the scroll edge would clip. */
+      padding: 8px 8px 14px;
+      scroll-padding-inline: 8px;
+    }
+
+    .steps-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .steps-row li {
+      flex: 0 0 84%;
+      scroll-snap-align: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .steps-card,
+    .steps-card:hover {
+      transition: none;
+      transform: none;
+    }
+  }
+</style>

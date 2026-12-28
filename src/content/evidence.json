@@ -80,6 +80,146 @@
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-20",
       "usedIn": ["src/components/Hero.astro"]
+    },
+    {
+      "id": "four-steps-count",
+      "claim": "New to AI? Start with these 4 steps.",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "The number of steps the homepage walks through, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/FourSteps.astro"]
+    },
+    {
+      "id": "four-steps-hint",
+      "claim": "Swipe for all 4 steps →",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "The number of steps in the phone swipe hint, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/FourSteps.astro"]
+    },
+    {
+      "id": "four-steps-total",
+      "claim": "About 20 minutes total.",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "An estimate of the time for all four steps together, not a measured result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/FourSteps.astro"]
+    },
+    {
+      "id": "step-1-card-time",
+      "claim": "2 min",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "An estimate of the time for Step 1, not a measured result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/FourSteps.astro"]
+    },
+    {
+      "id": "step-2-card-time",
+      "claim": "5 min",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "An estimate of the time for Step 2, not a measured result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/FourSteps.astro"]
+    },
+    {
+      "id": "step-3-card-time",
+      "claim": "10 min",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "An estimate of the time for Step 3, not a measured result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/FourSteps.astro"]
+    },
+    {
+      "id": "step-2-four-things",
+      "claim": "The 4 things to tell AI so it actually helps.",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "The number of prompt parts Step 2 teaches, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/FourSteps.astro"]
+    },
+    {
+      "id": "step-1-eyebrow",
+      "claim": "Step 1 · 2 minutes",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "An estimate of the time for Step 1, not a measured result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/StepOne.astro"]
+    },
+    {
+      "id": "step-1-lead",
+      "claim": "Get 3 dinner ideas from what's already in your fridge.",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "What the example prompt asks the AI for, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/StepOne.astro"]
+    },
+    {
+      "id": "step-1-prompt",
+      "claim": "Give me 3 dinner ideas I can make in 30 minutes or less",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "Part of the example prompt the visitor sends, an instruction to the AI, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/StepOne.astro"]
+    },
+    {
+      "id": "step-1-demo-message",
+      "claim": "Give me 3 dinner ideas in 30 minutes or less...",
+      "source": "A made-up example in the approved site copy",
+      "scope": "The example message in the phone demo, an instruction to the AI, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/StepOne.astro"]
+    },
+    {
+      "id": "step-1-demo-answer",
+      "claim": "1. Chicken fried rice · 20 min. You have everything. 2. Spinach egg bites + rice · 25 min. Grab cheese. 3. Garlic chicken bowls · 30 min. Grab garlic.",
+      "source": "A made-up example in the approved site copy",
+      "scope": "A made-up AI answer in the phone demo, not a real result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/components/StepOne.astro"]
+    },
+    {
+      "id": "step-2-eyebrow",
+      "claim": "Step 2 · 5 minutes",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "An estimate of the time for Step 2, not a measured result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/pages/index.astro"]
+    },
+    {
+      "id": "step-3-eyebrow",
+      "claim": "Step 3 · 10 minutes to explore",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "An estimate of the time for Step 3, not a measured result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-27",
+      "usedIn": ["src/pages/index.astro"]
     }
   ]
 }
