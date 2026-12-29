@@ -1,19 +1,25 @@
 // Step 4 tests: header, mobile menu, footer (BUILD.md 3 and Section 10, Step 4).
 import { expect, test, type Page } from '@playwright/test';
+import { escapeRegExp, footer, header, signup } from './site-copy';
 
+// Each route, and the nav label marked current there (from src/content/header.json).
+const navLabel = (href: string): string => header.nav.find((l) => l.href === href)?.label ?? href;
 const ROUTES: [string, string | null][] = [
-  ['/', 'Learn'],
-  ['/prompts', 'Prompts'],
-  ['/news', 'News'],
-  ['/work', 'My work'],
-  ['/about', 'About'],
+  ['/', navLabel('/')],
+  ['/prompts', navLabel('/prompts')],
+  ['/news', navLabel('/news')],
+  ['/work', navLabel('/work')],
+  ['/about', navLabel('/about')],
   ['/privacy', null],
   ['/styleguide', null],
 ];
-const NAV_ORDER = ['Learn', 'Prompts', 'News', 'My work', 'About', 'Browse prompts'];
+const NAV_ORDER = [...header.nav.map((l) => l.label), header.cta.label];
 
-const menuButton = (page: Page) => page.getByRole('button', { name: /^(Menu|Close)$/ });
-const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const menuButton = (page: Page) =>
+  page.getByRole('button', {
+    name: new RegExp(`^(${escapeRegExp(header.menuLabel)}|${escapeRegExp(header.closeLabel)})$`),
+  });
+const mainNav = (page: Page) => page.getByRole('navigation', { name: header.navLabel });
 
 /** Makes the page tall enough to scroll, without touching markup the site ships. */
 async function makeScrollable(page: Page) {
@@ -83,7 +89,11 @@ test.describe('desktop, 1280px', () => {
 
   test('every nav link is reachable by keyboard, in order', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: /AI, but chill.*by Marlon Jones.*home/ }).focus();
+    // The brand link's name is the logo text, the byline and the hidden ", home" (header.json).
+    const brand = [header.brandName, header.brandBy, header.homeSuffix]
+      .map(escapeRegExp)
+      .join('.*');
+    await page.getByRole('link', { name: new RegExp(brand) }).focus();
     for (const name of NAV_ORDER) {
       await page.keyboard.press('Tab');
       await expect(mainNav(page).getByRole('link', { name, exact: true })).toBeFocused();
@@ -92,27 +102,21 @@ test.describe('desktop, 1280px', () => {
 
   test('footer: dynamic year, approved links, privacy link, no Instagram', async ({ page }) => {
     await page.goto('/');
-    const footer = page.getByRole('contentinfo');
-    await expect(footer).toContainText(
-      `© ${new Date().getFullYear()} AI, but chill · by Marlon Jones.`,
-    );
-    await expect(footer.getByRole('link', { name: "Let's talk." })).toHaveAttribute(
-      'href',
-      '/about#contact',
-    );
-    const links = page.getByRole('navigation', { name: 'Footer' });
-    await expect(links.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
-      'href',
-      'https://www.linkedin.com/in/marlon-jones-67763088',
-    );
-    await expect(links.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
-      'href',
-      'https://github.com/mjones6875',
-    );
-    await expect(links.getByRole('link', { name: 'Privacy and fine print' })).toHaveAttribute(
-      'href',
-      '/privacy',
-    );
+    const footerEl = page.getByRole('contentinfo');
+    await expect(footerEl).toContainText(`© ${new Date().getFullYear()} ${footer.owner}`);
+    await expect(
+      footerEl.getByRole('link', { name: footer.contact.label, exact: true }),
+    ).toHaveAttribute('href', footer.contact.href);
+    const links = page.getByRole('navigation', { name: footer.navLabel });
+    await expect(links.getByRole('link')).toHaveCount(footer.links.length);
+    for (const link of footer.links) {
+      await expect(links.getByRole('link', { name: link.label, exact: true })).toHaveAttribute(
+        'href',
+        link.href,
+      );
+    }
+    // The privacy page stays linked from every footer.
+    await expect(links.locator('a[href="/privacy"]')).toHaveCount(1);
     expect((await page.content()).toLowerCase()).not.toContain('instagram');
   });
 
@@ -120,7 +124,9 @@ test.describe('desktop, 1280px', () => {
     page,
   }) => {
     await page.goto('/');
-    const talk = page.getByRole('contentinfo').getByRole('link', { name: "Let's talk." });
+    const talk = page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: footer.contact.label, exact: true });
     expect((await talk.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await talk.click();
     await expect(page).toHaveURL(/\/about#contact$/);
@@ -130,7 +136,7 @@ test.describe('desktop, 1280px', () => {
   test('the signup band collects nothing yet', async ({ page }) => {
     await page.goto('/');
     const band = page.locator('#signup');
-    await expect(band).toContainText('Coming soon');
+    await expect(band).toContainText(signup.heading);
     await expect(band.locator('input, form, textarea')).toHaveCount(0);
     expect(await page.locator('input[type="email"], form').count()).toBe(0);
   });
@@ -138,7 +144,7 @@ test.describe('desktop, 1280px', () => {
   test('the skip link jumps to the main content', async ({ page }) => {
     await page.goto('/');
     await page.keyboard.press('Tab');
-    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    const skip = page.getByRole('link', { name: header.skipLink });
     await expect(skip).toBeFocused();
     await expect(skip).toBeVisible();
     await page.keyboard.press('Enter');
@@ -178,7 +184,7 @@ test.describe('phone, 390px', () => {
     await page.goto('/');
     await menuButton(page).click();
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
-    await expect(menuButton(page)).toHaveText('Close');
+    await expect(menuButton(page)).toHaveText(header.closeLabel);
     for (const name of NAV_ORDER) {
       const link = mainNav(page).getByRole('link', { name, exact: true });
       await expect(link).toBeVisible();
@@ -187,7 +193,7 @@ test.describe('phone, 390px', () => {
     }
     await menuButton(page).click();
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
-    await expect(menuButton(page)).toHaveText('Menu');
+    await expect(menuButton(page)).toHaveText(header.menuLabel);
     await expect(mainNav(page)).toBeHidden();
     await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'closed');
   });
@@ -195,7 +201,9 @@ test.describe('phone, 390px', () => {
   test('Escape closes the menu and returns focus to the Menu button', async ({ page }) => {
     await page.goto('/');
     await menuButton(page).click();
-    await mainNav(page).getByRole('link', { name: 'News', exact: true }).focus();
+    await mainNav(page)
+      .getByRole('link', { name: navLabel('/news'), exact: true })
+      .focus();
     await page.keyboard.press('Escape');
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(menuButton(page)).toBeFocused();
@@ -220,10 +228,10 @@ test.describe('phone, 390px', () => {
       window.addEventListener('click', (e) => e.preventDefault(), { capture: true }),
     );
     await menuButton(page).click();
-    await mainNav(page).getByRole('link', { name: 'Browse prompts', exact: true }).click();
+    await mainNav(page).getByRole('link', { name: header.cta.label, exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
-    await expect(menuButton(page)).toHaveText('Menu');
+    await expect(menuButton(page)).toHaveText(header.menuLabel);
     await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'closed');
   });
 
@@ -235,7 +243,9 @@ test.describe('phone, 390px', () => {
     await expect(page.locator('.menubtn')).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.site-header')).toHaveAttribute('data-menu', 'closed');
     await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'closed');
-    await expect(mainNav(page).getByRole('link', { name: 'Learn', exact: true })).toBeVisible();
+    await expect(
+      mainNav(page).getByRole('link', { name: navLabel('/'), exact: true }),
+    ).toBeVisible();
   });
 
   test('the header stays stuck to the top while scrolling', async ({ page }) => {
@@ -282,7 +292,9 @@ test.describe('phone, 390px', () => {
         name,
       ).toBe(true);
     }
-    await mainNav(page).getByRole('link', { name: 'Prompts', exact: true }).click();
+    await mainNav(page)
+      .getByRole('link', { name: navLabel('/prompts'), exact: true })
+      .click();
     await expect(page).toHaveURL(/\/prompts$/);
   });
 
@@ -305,7 +317,7 @@ test.describe('phone, 390px', () => {
       await expect(link).toBeInViewport();
       expect((await link.boundingBox())?.height ?? 0, name).toBeGreaterThanOrEqual(44);
     }
-    await mainNav(page).getByRole('link', { name: 'Browse prompts', exact: true }).click();
+    await mainNav(page).getByRole('link', { name: header.cta.label, exact: true }).click();
     await expect(page).toHaveURL(/\/prompts$/);
     await context.close();
   });
@@ -372,7 +384,7 @@ test.describe('phone, 390px', () => {
         window.scrollTo(0, 400);
       });
       await page.keyboard.press('Tab');
-      await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+      await expect(page.getByRole('link', { name: header.skipLink })).toBeFocused();
       await page.keyboard.press('Enter');
       const main = page.locator('main');
       await expect(main).toBeFocused();
@@ -418,7 +430,7 @@ test.describe('phone, 390px', () => {
         expect(fit.bottom <= height, 'the open header ends inside the screen').toBe(true);
         expect(fit.overflow === 'auto', 'the open header is a scroll area').toBe(true);
         if (mustScroll) expect(fit.scrolls, 'the open header scrolls at this size').toBe(true);
-        const last = mainNav(page).getByRole('link', { name: 'Browse prompts', exact: true });
+        const last = mainNav(page).getByRole('link', { name: header.cta.label, exact: true });
         if (how === 'scrolling') {
           await last.scrollIntoViewIfNeeded();
         } else {
