@@ -16,6 +16,7 @@ import { dirname, join, resolve } from 'node:path';
 import { ESLint } from 'eslint';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parse, parseAllDocuments } from 'yaml';
+import { APPROVED_OUTSIDE_HOSTS } from '../../src/lib/content-schema';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
@@ -1085,6 +1086,16 @@ describe('accepted exceptions stay safe', () => {
   });
 });
 
+// AGENTS.md rule 6, word for word. Marlon decided both exceptions on December 27, 2026 (the
+// date the rule cites), and approved adding the second (ordinals) to this file in the live
+// conversation on December 28, 2026. Changing this text is a guardrail change.
+const APPROVED_RULE_6 = [
+  '6. **Truth rules.**',
+  '   - No invented metrics, statuses, dates, testimonials or clients.',
+  '   - Every number shown on the site needs an approved entry in `src/content/evidence.json`.',
+  '   - The two exceptions (Marlon, December 27, 2026): illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, and ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry. Any other number still does.',
+].join('\n');
+
 describe('agent rules and ownership', () => {
   it('CLAUDE.md keeps the core agent rules', () => {
     const rules = read('CLAUDE.md');
@@ -1144,12 +1155,37 @@ describe('agent rules and ownership', () => {
       'Never post review findings to GitHub',
       'Any change to `overrides` in `package.json` is a guardrail change',
       'Any real employer, private document, other person, contact detail or local machine detail in them, beyond what the approved site copy says, is at least a High finding',
-      // The truth rule and its one exception (Marlon, December 27, 2026), kept narrow.
+      // The truth rule and its two exceptions (Marlon, December 27, 2026), kept narrow.
       'Every number shown on the site needs an approved entry in `src/content/evidence.json`.',
-      'illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry. Any other number still does.',
+      'illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, and ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry. Any other number still does.',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }
+  });
+
+  // The outside sites content may link to (CLAUDE.md section 3: a new outside domain needs
+  // Marlon's approval). Pinned here, so adding a site is always a visible guardrail change.
+  it('content links may go only to the approved outside sites', () => {
+    expect([...APPROVED_OUTSIDE_HOSTS].sort()).toEqual([
+      'cmgetfit.com',
+      'github.com',
+      'www.linkedin.com',
+    ]);
+  });
+
+  // The limit stays locked: rule 6 is exactly the rule and its two exceptions, so a third
+  // exception, a wider one or a dropped "Any other number still does." fails here.
+  it('AGENTS.md rule 6 holds exactly the truth rule and its two exceptions', () => {
+    const rules = read('AGENTS.md').replace(/\r\n/g, '\n');
+    const start = rules.indexOf('6. **Truth rules.**');
+    const end = rules.indexOf('7. **Copy.**');
+    expect(start, 'rule 6 found').toBeGreaterThan(-1);
+    expect(end, 'rule 7 found after rule 6').toBeGreaterThan(start);
+    const rule6 = rules.slice(start, end).trim();
+    expect(rule6 === APPROVED_RULE_6, 'rule 6 matches the approved text exactly').toBe(true);
+    expect(rules.includes('The one exception'), 'the old one-exception wording is gone').toBe(
+      false,
+    );
   });
 
   // Codex CX-12: the same command families are covered for Bash and PowerShell, including the

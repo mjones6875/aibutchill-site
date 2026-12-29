@@ -1,0 +1,89 @@
+{
+  "pill": "Free, beginner-friendly AI help",
+  "titleStart": "AI for",
+  "sub": "Not just for tech people.",
+  "intro": "I'm Marlon. I've spent over seven years in data, technology and business, building AI tools and automations that solve real problems. I'm also a certified personal trainer, co-founder of CMgetFit, and a recent master's graduate in AI. Around here, I make complicated technology simple enough to actually use.",
+  "primaryButton": { "label": "Try AI for the first time in 2 minutes", "href": "#week" },
+  "secondaryButton": { "label": "Browse copy-and-paste prompts", "href": "/prompts" },
+  "workText": "Hiring, partnering, or exploring AI for your business?",
+  "workLink": { "label": "See my work →", "href": "/work" },
+  "dotsLabel": "Choose an example",
+  "pauseLabel": "Pause",
+  "playLabel": "Play",
+  "photo": {
+    "word": "real life.",
+    "label": "Photo of Marlon",
+    "alt": "Marlon in his graduation cap and gown holding his Kennesaw State diploma",
+    "badgeTitle": "M.S. Artificial Intelligence",
+    "badgeSub": "Kennesaw State '26 · 4.0 GPA",
+    "chip": "CMgetFit · 500K+ social following"
+  },
+  "kitchen": {
+    "word": "your kitchen.",
+    "label": "Kitchen example",
+    "tag": "Sample AI output · Kitchen",
+    "title": "5 dinners, all 30 minutes or less",
+    "meals": [
+      { "day": "Mon", "meal": "Turkey taco bowls", "time": "25 min" },
+      { "day": "Tue", "meal": "Sheet-pan chicken and veggies", "time": "30 min" },
+      { "day": "Wed", "meal": "Shrimp fried rice", "time": "20 min" },
+      { "day": "Thu", "meal": "Pesto pasta with spinach", "time": "15 min" },
+      { "day": "Fri", "meal": "Leftover burrito night", "time": "10 min" }
+    ],
+    "foot": "Plus one grocery list, sorted by store aisle."
+  },
+  "dashboard": {
+    "word": "your hustle.",
+    "label": "Side hustle dashboard",
+    "tag": "Sample dashboard · built with AI using example sales data",
+    "title": "Your side hustle, last 6 months",
+    "stats": [
+      { "label": "Revenue", "value": "$4,820" },
+      { "label": "Orders", "value": "212" },
+      { "label": "Repeat buyers", "value": "38%" }
+    ],
+    "chartLabel": "Bar chart of monthly revenue from July to December: September is the lowest month, then revenue grows every month to its highest in December",
+    "bars": [
+      { "month": "Jul", "height": 62, "low": false },
+      { "month": "Aug", "height": 74, "low": false },
+      { "month": "Sep", "height": 40, "low": true },
+      { "month": "Oct", "height": 70, "low": false },
+      { "month": "Nov", "height": 86, "low": false },
+      { "month": "Dec", "height": 100, "low": false }
+    ],
+    "footStrong": "Slowest: Sep.",
+    "foot": "Your meal plan bundle was the top seller. Sample data."
+  },
+  "email": {
+    "word": "your 9 to 5.",
+    "label": "Work email example",
+    "tag": "Sample AI output · Work",
+    "title": "The email you've been dodging, done",
+    "subjectLabel": "Subject:",
+    "subject": "Re: Moving the deadline up",
+    "paragraphs": [
+      "Hi Jordan, thanks for the heads up. I want to get this right, so Friday isn't realistic with the current scope.",
+      "I can deliver the core report by Friday and the full version next Wednesday. Does that work?",
+      "Thanks, Marlon"
+    ],
+    "tags": [
+      { "text": "Friendly but firm", "dark": true },
+      { "text": "Under 120 words", "dark": false },
+      { "text": "Casual version ready", "dark": false }
+    ]
+  },
+  "family": {
+    "word": "your family.",
+    "label": "Family homework example",
+    "tag": "Sample AI chat · Family",
+    "title": "Homework help, no headache",
+    "messages": [
+      { "from": "me", "text": "Explain fractions to my 10-year-old using basketball." },
+      {
+        "from": "ai",
+        "text": "Say you take 4 shots and make 3. You made 3/4 of your shots. The bottom number is how many shots you took. The top is how many went in."
+      },
+      { "from": "ai", "text": "Quick check: you make 2 out of 5. What fraction is that?" }
+    ]
+  }
+}

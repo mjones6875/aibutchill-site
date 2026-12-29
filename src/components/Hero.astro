@@ -1,46 +1,48 @@
 ---
 // Homepage hero (BUILD.md 5.1 item 1, Step 5). Approved copy from the v2 copy deck and the
-// Main mockup. Every slide is plain markup: without JavaScript the photo slide shows and the
-// controls stay hidden. src/scripts/hero.ts rotates the slides about every 3.6s, with a visible
-// Pause button, pauses while anything in the hero is hovered or focused, and holds on the photo
-// with reduced motion (BUILD.md 4). No inline styles: the strict CSP allows only site files.
-// The intro's experience and credentials, the first button's time, the badge, the chip and the
-// sample dashboard have approved entries in src/content/evidence.json. The illustrative numbers
-// inside the other sample slides (meal times, shots, word counts) are examples and need none
-// (Marlon, 2026-12-27).
+// Main mockup, kept in src/content/hero.json. Every slide is plain markup: without JavaScript the
+// photo slide shows and the controls stay hidden. src/scripts/hero.ts rotates the slides about
+// every 3.6s, with a visible Pause button, pauses while anything in the hero is hovered or
+// focused, and holds on the photo with reduced motion (BUILD.md 4). No inline styles: the strict
+// CSP allows only site files, so the chart's bar heights are classes (src/lib/content-schema.ts
+// lists the heights there is a class for). The intro's experience and credentials, the first
+// button's time, the badge, the chip and the sample dashboard have approved entries in
+// src/content/evidence.json. The illustrative numbers inside the other sample slides (meal times,
+// shots, word counts) are examples and need none (Marlon, 2026-12-27).
 import { Picture } from 'astro:assets';
 import photo from '../assets/marlon-grad.jpg';
+import { hero } from '../lib/content';
+
+const { photo: photoSlide, kitchen, dashboard, email, family } = hero;
+// The order the slides and their dots appear in.
+const slideLabels = [photoSlide, kitchen, dashboard, email, family].map((s) => s.label);
 ---
 
 <section id="top" class="wrap hero" data-hero aria-labelledby="hero-title">
   <div class="hero-text">
     <p class="eyebrow hero-pill">
-      <span class="hero-pill-dot" aria-hidden="true"></span>Free, beginner-friendly AI help
+      <span class="hero-pill-dot" aria-hidden="true"></span>
+      {hero.pill}
     </p>
     <h1 id="hero-title" class="hero-title">
-      AI for
+      {hero.titleStart}
       <br />
       <span class="hero-word" data-hero-word>
-        real life.
+        {photoSlide.word}
       </span>
     </h1>
-    <p class="hero-sub">Not just for tech people.</p>
-    <p class="hero-intro">
-      I'm Marlon. I've spent over seven years in data, technology and business, building AI tools
-      and automations that solve real problems. I'm also a certified personal trainer, co-founder of
-      CMgetFit, and a recent master's graduate in AI. Around here, I make complicated technology
-      simple enough to actually use.
-    </p>
+    <p class="hero-sub">{hero.sub}</p>
+    <p class="hero-intro">{hero.intro}</p>
     <div class="hero-buttons">
-      <a href="#week" class="btn btn-primary">
-        Try AI for the first time in 2 minutes
+      <a href={hero.primaryButton.href} class="btn btn-primary">
+        {hero.primaryButton.label}
       </a>
-      <a href="/prompts" class="btn btn-secondary">
-        Browse copy-and-paste prompts
+      <a href={hero.secondaryButton.href} class="btn btn-secondary">
+        {hero.secondaryButton.label}
       </a>
     </div>
     <p class="hero-work">
-      Hiring, partnering, or exploring AI for your business? <a href="/work">See my work →</a>
+      {hero.workText} <a href={hero.workLink.href}>{hero.workLink.label}</a>
     </p>
   </div>
 
@@ -51,228 +53,142 @@ import photo from '../assets/marlon-grad.jpg';
       <div
         class="hero-slide hero-slide-photo"
         data-hero-slide
-        data-word="real life."
-        data-label="Photo of Marlon"
+        data-word={photoSlide.word}
+        data-label={photoSlide.label}
       >
         <Picture
           src={photo}
           formats={['avif', 'webp']}
           widths={[600, 1200]}
           sizes="(max-width: 640px) 130vw, (max-width: 1060px) 100vw, 580px"
-          alt="Marlon in his graduation cap and gown holding his Kennesaw State diploma"
+          alt={photoSlide.alt}
           loading="eager"
           fetchpriority="high"
           class="hero-photo"
         />
         <div class="hero-badge hero-float">
-          <span class="hero-badge-title">M.S. Artificial Intelligence</span>
-          <span class="hero-badge-sub">Kennesaw State '26 · 4.0 GPA</span>
+          <span class="hero-badge-title">{photoSlide.badgeTitle}</span>
+          <span class="hero-badge-sub">{photoSlide.badgeSub}</span>
         </div>
-        <span class="hero-chip hero-float-2">CMgetFit · 500K+ social following</span>
+        <span class="hero-chip hero-float-2">{photoSlide.chip}</span>
       </div>
 
       <div
         class="hero-slide hero-card hero-card-soft"
         data-hero-slide
-        data-word="your kitchen."
-        data-label="Kitchen example"
+        data-word={kitchen.word}
+        data-label={kitchen.label}
         hidden
       >
-        <span class="hero-card-label hero-ink">Sample AI output · Kitchen</span>
-        <span class="hero-card-title">5 dinners, all 30 minutes or less</span>
+        <span class="hero-card-label hero-ink">{kitchen.tag}</span>
+        <span class="hero-card-title">{kitchen.title}</span>
         <ul class="hero-meals">
-          <li>
-            <span class="hero-day">Mon</span>
-            <span class="hero-meal">Turkey taco bowls</span>
-            <span class="hero-time">25 min</span>
-          </li>
-          <li>
-            <span class="hero-day">Tue</span>
-            <span class="hero-meal">Sheet-pan chicken and veggies</span>
-            <span class="hero-time">30 min</span>
-          </li>
-          <li>
-            <span class="hero-day">Wed</span>
-            <span class="hero-meal">Shrimp fried rice</span>
-            <span class="hero-time">20 min</span>
-          </li>
-          <li>
-            <span class="hero-day">Thu</span>
-            <span class="hero-meal">Pesto pasta with spinach</span>
-            <span class="hero-time">15 min</span>
-          </li>
-          <li>
-            <span class="hero-day">Fri</span>
-            <span class="hero-meal">Leftover burrito night</span>
-            <span class="hero-time">10 min</span>
-          </li>
+          {kitchen.meals.map((m) => (
+            <li>
+              <span class="hero-day">{m.day}</span>
+              <span class="hero-meal">{m.meal}</span>
+              <span class="hero-time">{m.time}</span>
+            </li>
+          ))}
         </ul>
-        <span class="hero-card-foot">Plus one grocery list, sorted by store aisle.</span>
+        <span class="hero-card-foot">{kitchen.foot}</span>
       </div>
 
       <div
         class="hero-slide hero-card hero-card-white"
         data-hero-slide
-        data-word="your hustle."
-        data-label="Side hustle dashboard"
+        data-word={dashboard.word}
+        data-label={dashboard.label}
         hidden
       >
-        <span class="hero-card-label hero-amber-text">
-          Sample dashboard · built with AI using example sales data
-        </span>
-        <span class="hero-card-title">Your side hustle, last 6 months</span>
+        <span class="hero-card-label hero-amber-text">{dashboard.tag}</span>
+        <span class="hero-card-title">{dashboard.title}</span>
         <div class="hero-stats">
-          <div>
-            <span class="hero-stat-label">Revenue</span>
-            <span class="hero-stat">$4,820</span>
-          </div>
-          <div>
-            <span class="hero-stat-label">Orders</span>
-            <span class="hero-stat">212</span>
-          </div>
-          <div>
-            <span class="hero-stat-label">Repeat buyers</span>
-            <span class="hero-stat">38%</span>
-          </div>
+          {dashboard.stats.map((s) => (
+            <div>
+              <span class="hero-stat-label">{s.label}</span>
+              <span class="hero-stat">{s.value}</span>
+            </div>
+          ))}
         </div>
-        <div
-          class="hero-bars"
-          role="img"
-          aria-label="Bar chart of monthly revenue from July to December: September is the lowest month, then revenue grows every month to its highest in December"
-        >
-          <span class="hero-bar">
-            <span class="hero-bar-fill hero-h62"></span>
-            <span class="hero-bar-month">Jul</span>
-          </span>
-          <span class="hero-bar">
-            <span class="hero-bar-fill hero-h74"></span>
-            <span class="hero-bar-month">Aug</span>
-          </span>
-          <span class="hero-bar">
-            <span class="hero-bar-fill hero-h40 hero-bar-low"></span>
-            <span class="hero-bar-month">Sep</span>
-          </span>
-          <span class="hero-bar">
-            <span class="hero-bar-fill hero-h70"></span>
-            <span class="hero-bar-month">Oct</span>
-          </span>
-          <span class="hero-bar">
-            <span class="hero-bar-fill hero-h86"></span>
-            <span class="hero-bar-month">Nov</span>
-          </span>
-          <span class="hero-bar">
-            <span class="hero-bar-fill hero-h100"></span>
-            <span class="hero-bar-month">Dec</span>
-          </span>
+        <div class="hero-bars" role="img" aria-label={dashboard.chartLabel}>
+          {dashboard.bars.map((b) => (
+            <span class="hero-bar">
+              <span
+                class:list={['hero-bar-fill', `hero-h${b.height}`, { 'hero-bar-low': b.low }]}
+              />
+              <span class="hero-bar-month">{b.month}</span>
+            </span>
+          ))}
         </div>
         <span class="hero-card-foot hero-muted">
-          <strong class="hero-low">Slowest: Sep.</strong> Your meal plan bundle was the top seller.
-          Sample data.
+          <strong class="hero-low">{dashboard.footStrong}</strong> {dashboard.foot}
         </span>
       </div>
 
       <div
         class="hero-slide hero-card hero-card-soft"
         data-hero-slide
-        data-word="your 9 to 5."
-        data-label="Work email example"
+        data-word={email.word}
+        data-label={email.label}
         hidden
       >
-        <span class="hero-card-label hero-ink">Sample AI output · Work</span>
-        <span class="hero-card-title">The email you've been dodging, done</span>
+        <span class="hero-card-label hero-ink">{email.tag}</span>
+        <span class="hero-card-title">{email.title}</span>
         <div class="hero-email">
           <span class="hero-email-subject">
-            <strong>Subject:</strong> Re: Moving the deadline up
+            <strong>{email.subjectLabel}</strong> {email.subject}
           </span>
-          <p>
-            Hi Jordan, thanks for the heads up. I want to get this right, so Friday isn't realistic
-            with the current scope.
-          </p>
-          <p>
-            I can deliver the core report by Friday and the full version next Wednesday. Does that
-            work?
-          </p>
-          <p>Thanks, Marlon</p>
+          {email.paragraphs.map((p) => (
+            <p>{p}</p>
+          ))}
         </div>
         <div class="hero-tags">
-          <span class="hero-tag hero-tag-dark">Friendly but firm</span>
-          <span class="hero-tag">Under 120 words</span>
-          <span class="hero-tag">Casual version ready</span>
+          {email.tags.map((t) => (
+            <span class:list={['hero-tag', { 'hero-tag-dark': t.dark }]}>{t.text}</span>
+          ))}
         </div>
       </div>
 
       <div
         class="hero-slide hero-card hero-card-white hero-card-line"
         data-hero-slide
-        data-word="your family."
-        data-label="Family homework example"
+        data-word={family.word}
+        data-label={family.label}
         hidden
       >
-        <span class="hero-card-label hero-amber-text">Sample AI chat · Family</span>
-        <span class="hero-card-title">Homework help, no headache</span>
-        <p class="hero-bubble hero-bubble-me">
-          Explain fractions to my 10-year-old using basketball.
-        </p>
-        <p class="hero-bubble hero-bubble-ai">
-          Say you take 4 shots and make 3. You made 3/4 of your shots. The bottom number is how many
-          shots you took. The top is how many went in.
-        </p>
-        <p class="hero-bubble hero-bubble-ai">
-          Quick check: you make 2 out of 5. What fraction is that?
-        </p>
+        <span class="hero-card-label hero-amber-text">{family.tag}</span>
+        <span class="hero-card-title">{family.title}</span>
+        {family.messages.map((m) => (
+          <p class:list={['hero-bubble', m.from === 'me' ? 'hero-bubble-me' : 'hero-bubble-ai']}>
+            {m.text}
+          </p>
+        ))}
       </div>
     </div>
 
     <div class="hero-controls" data-hero-controls hidden>
-      <div class="hero-dots" role="group" aria-label="Choose an example">
-        <button
-          type="button"
-          class="hero-dot"
-          data-hero-dot
-          aria-label="Photo of Marlon"
-          aria-pressed="true"
-        >
-          <span></span>
-        </button>
-        <button
-          type="button"
-          class="hero-dot"
-          data-hero-dot
-          aria-label="Kitchen example"
-          aria-pressed="false"
-        >
-          <span></span>
-        </button>
-        <button
-          type="button"
-          class="hero-dot"
-          data-hero-dot
-          aria-label="Side hustle dashboard"
-          aria-pressed="false"
-        >
-          <span></span>
-        </button>
-        <button
-          type="button"
-          class="hero-dot"
-          data-hero-dot
-          aria-label="Work email example"
-          aria-pressed="false"
-        >
-          <span></span>
-        </button>
-        <button
-          type="button"
-          class="hero-dot"
-          data-hero-dot
-          aria-label="Family homework example"
-          aria-pressed="false"
-        >
-          <span></span>
-        </button>
+      <div class="hero-dots" role="group" aria-label={hero.dotsLabel}>
+        {slideLabels.map((label, i) => (
+          <button
+            type="button"
+            class="hero-dot"
+            data-hero-dot
+            aria-label={label}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+          >
+            <span></span>
+          </button>
+        ))}
       </div>
-      <button type="button" class="hero-pause" data-hero-pause>
-        Pause
+      <button
+        type="button"
+        class="hero-pause"
+        data-hero-pause
+        data-pause-label={hero.pauseLabel}
+        data-play-label={hero.playLabel}
+      >
+        {hero.pauseLabel}
       </button>
     </div>
   </div>

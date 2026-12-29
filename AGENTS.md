@@ -34,7 +34,7 @@ Review every pull request for these, most important first:
 6. **Truth rules.**
    - No invented metrics, statuses, dates, testimonials or clients.
    - Every number shown on the site needs an approved entry in `src/content/evidence.json`.
-   - The one exception (Marlon, December 27, 2026): illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry. Any other number still does.
+   - The two exceptions (Marlon, December 27, 2026): illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, and ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry. Any other number still does.
 7. **Copy.**
    - No em dashes in site copy.
    - No placeholders such as `[DATE]`, `[ADD` or `[CONFIRM` on rendered pages. Fill-in slots inside prompts are fine.

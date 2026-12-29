@@ -1,0 +1,211 @@
+// The shape of every content file in src/content/ (the site's copy and numbers). Each file must
+// match its schema exactly: an unknown field, a missing field, an empty or padded text, or a link
+// that isn't https to an approved site, a site path or an anchor on the page fails the build and
+// the tests.
+// docs/editing-content.md explains which file holds which text.
+import { z } from 'astro/zod';
+
+/**
+ * One piece of visible text: never empty, no spaces at either end, on one line, and no control
+ * characters (line and paragraph separators included).
+ */
+export const text = z
+  .string()
+  .min(1, 'must not be empty')
+  .refine((s) => s === s.trim(), 'must not start or end with a space')
+  .refine(
+    (s) => !/[\p{Cc}\u2028\u2029]/u.test(s),
+    'must be on one line, with no control characters',
+  );
+
+// Links: an outside page over https on an approved site, a path on this site, or an anchor on the
+// same page. Nothing else (no http:, javascript:, data:, //host or backslashes) gets through.
+const EXTERNAL = /^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?:\/[A-Za-z0-9._~%-]+)*\/?$/;
+const SITE_PATH = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*)?(?:#[a-z][a-z0-9-]*)?$/;
+const ANCHOR = /^#[a-z][a-z0-9-]*$/;
+// The outside sites the content may link to, by exact host name (CLAUDE.md section 3: a new
+// outside domain needs Marlon's approval, so adding one here is a reviewed code change).
+export const APPROVED_OUTSIDE_HOSTS: ReadonlySet<string> = new Set([
+  'www.linkedin.com',
+  'github.com',
+  'cmgetfit.com',
+]);
+const approvedHost = (href: string): boolean => {
+  const host = EXTERNAL.exec(href)?.[1];
+  return host !== undefined && APPROVED_OUTSIDE_HOSTS.has(host);
+};
+export const siteHref = z.string().regex(SITE_PATH, 'must be a path on this site, like /prompts');
+export const anchorHref = z.string().regex(ANCHOR, 'must be an anchor on this page, like #week');
+// One check covers every kind of link, so a mistake gets one plain message naming what is allowed.
+export const anyHref = z
+  .string()
+  .refine(
+    (h) => approvedHost(h) || SITE_PATH.test(h) || ANCHOR.test(h),
+    'must be an https:// link to an approved outside site, a path on this site like /prompts, or an anchor like #week',
+  );
+const localHref = z
+  .string()
+  .refine(
+    (h) => SITE_PATH.test(h) || ANCHOR.test(h),
+    'must be a path on this site like /prompts, or an anchor like #week',
+  );
+
+const link = z.strictObject({ label: text, href: anyHref });
+const siteLink = z.strictObject({ label: text, href: siteHref });
+const localLink = z.strictObject({ label: text, href: localHref });
+
+export const headerSchema = z.strictObject({
+  skipLink: text,
+  brandMark: text,
+  brandName: text,
+  brandBy: text,
+  homeSuffix: text,
+  menuLabel: text,
+  closeLabel: text,
+  navLabel: text,
+  nav: z.array(siteLink).min(1),
+  cta: siteLink,
+});
+
+export const footerSchema = z.strictObject({
+  owner: text,
+  pitch: text,
+  contact: siteLink,
+  navLabel: text,
+  links: z.array(link).min(1),
+});
+
+export const signupSchema = z.strictObject({
+  heading: text,
+  body: text,
+  button: siteLink,
+});
+
+const slide = { word: text, label: text };
+// The chart's bar heights are CSS classes (the strict CSP allows no inline styles), so a bar can
+// use only the heights Hero.astro has a class for.
+export const BAR_HEIGHTS = [40, 62, 70, 74, 86, 100] as const;
+const barHeight = z.literal(BAR_HEIGHTS, 'must be one of 40, 62, 70, 74, 86 or 100');
+
+export const heroSchema = z.strictObject({
+  pill: text,
+  titleStart: text,
+  sub: text,
+  intro: text,
+  primaryButton: localLink,
+  secondaryButton: localLink,
+  workText: text,
+  workLink: localLink,
+  dotsLabel: text,
+  pauseLabel: text,
+  playLabel: text,
+  photo: z.strictObject({ ...slide, alt: text, badgeTitle: text, badgeSub: text, chip: text }),
+  kitchen: z.strictObject({
+    ...slide,
+    tag: text,
+    title: text,
+    meals: z.array(z.strictObject({ day: text, meal: text, time: text })).min(1),
+    foot: text,
+  }),
+  dashboard: z.strictObject({
+    ...slide,
+    tag: text,
+    title: text,
+    stats: z.array(z.strictObject({ label: text, value: text })).min(1),
+    chartLabel: text,
+    bars: z.array(z.strictObject({ month: text, height: barHeight, low: z.boolean() })).min(1),
+    footStrong: text,
+    foot: text,
+  }),
+  email: z.strictObject({
+    ...slide,
+    tag: text,
+    title: text,
+    subjectLabel: text,
+    subject: text,
+    paragraphs: z.array(text).min(1),
+    tags: z.array(z.strictObject({ text, dark: z.boolean() })).min(1),
+  }),
+  family: z.strictObject({
+    ...slide,
+    tag: text,
+    title: text,
+    messages: z.array(z.strictObject({ from: z.enum(['me', 'ai']), text })).min(1),
+  }),
+});
+
+export const tickerSchema = z.strictObject({
+  label: text,
+  items: z.array(text).min(1),
+});
+
+export const stepsSchema = z.strictObject({
+  title: text,
+  intro: text,
+  hint: text,
+  goLabel: text,
+  cards: z
+    .array(z.strictObject({ time: text, title: text, get: text, href: anchorHref }))
+    .length(4),
+});
+
+export const stepOneSchema = z.strictObject({
+  eyebrow: text,
+  title: text,
+  lead: text,
+  fridgeLabel: text,
+  fridgePlaceholder: text,
+  fridgeHint: text,
+  promptLabel: text,
+  promptBefore: text,
+  promptEmpty: text,
+  promptAfter: text,
+  typedEmpty: text,
+  sendLabel: text,
+  chatgptLabel: text,
+  geminiLabel: text,
+  copyLabel: text,
+  copiedLabel: text,
+  copiedTitle: text,
+  copiedText: text,
+  pasteTipTouch: text,
+  pasteTipKeys: text,
+  fallbackKeys: text,
+  fallbackTouch: text,
+  freeTier: text,
+  privacyTitle: text,
+  privacyText: text,
+  demo: z.strictObject({
+    title: text,
+    showLabel: text,
+    hideLabel: text,
+    app: text,
+    greeting: text,
+    message: text,
+    answer: z.array(z.strictObject({ title: text, rest: text })).length(3),
+    boxEmpty: text,
+    boxTyped: text,
+    transcriptYou: text,
+    transcriptAi: text,
+    captionsLabel: text,
+    captions: z.array(text).length(4),
+  }),
+});
+
+const standIn = z.strictObject({ eyebrow: text, title: text });
+export const homeSchema = z.strictObject({
+  pageTitle: text,
+  standIns: z.strictObject({ talk: standIn, start: standIn, prompts: standIn }),
+});
+
+/** Every content file and its schema. The tests read this list, so a new file must join it. */
+export const CONTENT_FILES = {
+  'src/content/header.json': headerSchema,
+  'src/content/footer.json': footerSchema,
+  'src/content/signup.json': signupSchema,
+  'src/content/hero.json': heroSchema,
+  'src/content/ticker.json': tickerSchema,
+  'src/content/steps.json': stepsSchema,
+  'src/content/step-one.json': stepOneSchema,
+  'src/content/home.json': homeSchema,
+} as const;

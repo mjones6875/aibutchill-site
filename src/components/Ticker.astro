@@ -5,19 +5,13 @@
 // pauses on hover, and with reduced motion it is one still row that never wraps (BUILD.md 4).
 // When still (reduced motion or no JavaScript) the repeat is hidden and the row scrolls
 // sideways, by touch, mouse or keyboard (it takes focus), so every item can be reached.
-const items = [
-  'Plan a week of dinners',
-  'Answer an awkward email',
-  'Build a budget',
-  'Help with homework',
-  'Write a caption',
-  'Prep for an interview',
-  'Plan a workout',
-  'Price your services',
-];
+// The copy is in src/content/ticker.json.
+import { ticker } from '../lib/content';
+
+const items = ticker.items;
 ---
 
-<section class="ticker on-dark" aria-label="Things AI can help with" tabindex="0">
+<section class="ticker on-dark" aria-label={ticker.label} tabindex="0">
   <div class="ticker-track">
     <ul class="ticker-list">
       {items.map((item) => (

@@ -1,0 +1,51 @@
+{
+  "eyebrow": "Step 1 · 2 minutes",
+  "title": "Try your first prompt",
+  "lead": "Get 3 dinner ideas from what's already in your fridge. You don't need to know anything about AI.",
+  "fridgeLabel": "What's in your fridge?",
+  "fridgePlaceholder": "Start typing your answer here: chicken, rice, eggs, etc.",
+  "fridgeHint": "Just list a few things, separated by commas.",
+  "promptLabel": "Your prompt is ready",
+  "promptBefore": "I've got these ingredients in my kitchen:",
+  "promptEmpty": "[LIST WHAT YOU HAVE]",
+  "promptAfter": ". Give me 3 dinner ideas I can make in 30 minutes or less, using as many of these as possible. For each one, tell me what I'm missing (if anything) and the steps in plain language. Start with the easiest.",
+  "typedEmpty": "[type above]",
+  "sendLabel": "Send it to AI",
+  "chatgptLabel": "Open in ChatGPT",
+  "geminiLabel": "Open in Gemini",
+  "copyLabel": "Copy it",
+  "copiedLabel": "Copied!",
+  "copiedTitle": "Your prompt is copied!",
+  "copiedText": "When ChatGPT or Gemini opens, paste it into the message box if it isn't already there. Check it over, then press Send.",
+  "pasteTipTouch": "To paste, press and hold in the message box and tap Paste.",
+  "pasteTipKeys": "To paste, click the message box and press Ctrl + V (Cmd + V on a Mac).",
+  "fallbackKeys": "Press Ctrl+C",
+  "fallbackTouch": "Press and hold the prompt, then tap Copy.",
+  "freeTier": "ChatGPT and Gemini both offer free ways to get started. Some features may require a paid plan.",
+  "privacyTitle": "Quick privacy tip:",
+  "privacyText": "Don't share passwords, account numbers, or private info about other people with an AI chatbot. For work documents, check your company's AI rules first. Made-up names and sample numbers work fine.",
+  "demo": {
+    "title": "Never used AI? Here's what it looks like.",
+    "showLabel": "Never used AI? See what it looks like",
+    "hideLabel": "Hide the demo",
+    "app": "Your AI app",
+    "greeting": "How can I help you today?",
+    "message": "I've got chicken, rice, spinach and eggs. Give me 3 dinner ideas in 30 minutes or less...",
+    "answer": [
+      { "title": "1. Chicken fried rice", "rest": "· 20 min. You have everything." },
+      { "title": "2. Spinach egg bites + rice", "rest": "· 25 min. Grab cheese." },
+      { "title": "3. Garlic chicken bowls", "rest": "· 30 min. Grab garlic." }
+    ],
+    "boxEmpty": "Message",
+    "boxTyped": "I've got chicken, rice, spinach...",
+    "transcriptYou": "Example chat. You:",
+    "transcriptAi": "The AI app answers:",
+    "captionsLabel": "How to use an AI app",
+    "captions": [
+      "Open a free AI app",
+      "Tap the message box and paste",
+      "Tap send",
+      "Read your answer"
+    ]
+  }
+}

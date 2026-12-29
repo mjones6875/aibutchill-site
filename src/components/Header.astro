@@ -3,14 +3,11 @@
 // mobile menu at 860px and narrower. The menu script (public/js/menu.js, loaded in <head> by
 // Base.astro) adds html.js-menu before the body renders; only then is the phone nav collapsed
 // behind the Menu button. Without that class (no JavaScript, or the script failed), the links
-// show stacked (Codex CX-13).
-const links = [
-  { href: '/', label: 'Learn' },
-  { href: '/prompts', label: 'Prompts' },
-  { href: '/news', label: 'News' },
-  { href: '/work', label: 'My work' },
-  { href: '/about', label: 'About' },
-];
+// show stacked (Codex CX-13). The copy is in src/content/header.json; the menu script reads the
+// button's two labels from its data attributes.
+import { header } from '../lib/content';
+
+const links = header.nav;
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isActive = (href: string) =>
@@ -21,16 +18,23 @@ const isActive = (href: string) =>
   <header class="wrap site-header" data-menu="closed">
     <a href="/" class="brand">
       <span class="brand-mark" aria-hidden="true">
-        MJ
+        {header.brandMark}
       </span>
       <span class="brand-text">
-        <span class="brand-name">AI, but chill</span>
-        <span class="brand-by">by Marlon Jones</span>
-        <span class="visually-hidden">, home</span>
+        <span class="brand-name">{header.brandName}</span>
+        <span class="brand-by">{header.brandBy}</span>
+        <span class="visually-hidden">{header.homeSuffix}</span>
       </span>
     </a>
 
-    <button type="button" class="menubtn" aria-expanded="false" aria-controls="mainnav">
+    <button
+      type="button"
+      class="menubtn"
+      aria-expanded="false"
+      aria-controls="mainnav"
+      data-menu-label={header.menuLabel}
+      data-close-label={header.closeLabel}
+    >
       <svg
         class="icon-open"
         width="18"
@@ -57,10 +61,10 @@ const isActive = (href: string) =>
       >
         <path d="M6 6l12 12M18 6L6 18"></path>
       </svg>
-      <span class="menubtn-label">Menu</span>
+      <span class="menubtn-label">{header.menuLabel}</span>
     </button>
 
-    <nav id="mainnav" class="mainnav" aria-label="Main">
+    <nav id="mainnav" class="mainnav" aria-label={header.navLabel}>
       {links.map((link) => (
         <a
           href={link.href}
@@ -71,8 +75,8 @@ const isActive = (href: string) =>
         </a>
       ))}
       {/* Until signup opens in Phase 2, the header button points to the prompt library. */}
-      <a href="/prompts" class="btn btn-primary nav-cta">
-        Browse prompts
+      <a href={header.cta.href} class="btn btn-primary nav-cta">
+        {header.cta.label}
       </a>
     </nav>
   </header>

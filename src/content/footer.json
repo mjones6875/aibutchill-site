@@ -1,0 +1,12 @@
+{
+  "owner": "AI, but chill · by Marlon Jones.",
+  "pitch": "Want to make AI useful for your business? I'm exploring select AI and workflow consulting projects for 2027.",
+  "contact": { "label": "Let's talk.", "href": "/about#contact" },
+  "navLabel": "Footer",
+  "links": [
+    { "label": "LinkedIn", "href": "https://www.linkedin.com/in/marlon-jones-67763088" },
+    { "label": "GitHub", "href": "https://github.com/mjones6875" },
+    { "label": "CMgetFit", "href": "https://cmgetfit.com" },
+    { "label": "Privacy and fine print", "href": "/privacy" }
+  ]
+}

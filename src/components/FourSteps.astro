@@ -3,37 +3,9 @@
 // v2 copy deck and the Main mockup. Four linked cards jump to each step. On phones (640px and
 // narrower) the cards become a sideways swipe row with a hint (BUILD.md 5.1 phone layout rules):
 // the cards stay in the tab order and the page itself never scrolls sideways. The times are
-// approved estimates with an entry in src/content/evidence.json.
-const steps = [
-  {
-    n: '1',
-    time: '2 min',
-    title: 'Try your first prompt',
-    get: 'Type what is in your fridge. AI plans dinner.',
-    href: '#week',
-  },
-  {
-    n: '2',
-    time: '5 min',
-    title: 'See why the prompt matters',
-    get: 'The 4 things to tell AI so it actually helps.',
-    href: '#talk',
-  },
-  {
-    n: '3',
-    time: '10 min',
-    title: 'Pick your path',
-    get: 'Kitchen, side hustle, or your first week.',
-    href: '#start',
-  },
-  {
-    n: '4',
-    time: 'Anytime',
-    title: 'Grab more prompts',
-    get: 'Ready to use for money, work, family and more.',
-    href: '#prompts',
-  },
-];
+// approved estimates with an entry in src/content/evidence.json. The copy is in
+// src/content/steps.json; each card's circle number is its place in the list (an ordinal).
+import { steps } from '../lib/content';
 ---
 
 <section class="wrap steps" aria-labelledby="steps-title">
@@ -42,23 +14,23 @@ const steps = [
   <div class="dots steps-dots" aria-hidden="true"></div>
   <div class="panel">
     <h2 id="steps-title" class="steps-title">
-      New to AI? Start with these 4 steps.
+      {steps.title}
     </h2>
-    <p class="steps-intro">Four simple steps to get started. About 20 minutes total.</p>
-    <p class="steps-hint">Swipe for all 4 steps →</p>
+    <p class="steps-intro">{steps.intro}</p>
+    <p class="steps-hint">{steps.hint}</p>
     <ul class="steps-row">
-      {steps.map((s) => (
+      {steps.cards.map((s, i) => (
         <li>
           <a class="steps-card" href={s.href}>
             <span class="steps-top">
               <span class="steps-n" aria-hidden="true">
-                {s.n}
+                {i + 1}
               </span>
               <span class="steps-time">{s.time}</span>
             </span>
             <span class="steps-card-title">{s.title}</span>
             <span class="steps-get">{s.get}</span>
-            <span class="steps-go">Go →</span>
+            <span class="steps-go">{steps.goLabel}</span>
           </a>
         </li>
       ))}

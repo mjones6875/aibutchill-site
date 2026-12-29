@@ -76,6 +76,7 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 - Phase 1 ends with the Section 8.12 security review (Step 13).
 - Step 13: on the Cloudflare preview, assert the real response headers, and run the browser tests under the enforcing CSP, including with the mobile menu open (Codex CX-18).
 - What the automated checks cover, and what they don't: [scanner-limits.md](scanner-limits.md) (Codex CX-14).
+- The homepage, header and footer copy and numbers live in content files: [editing-content.md](editing-content.md). Steps 7 to 12 are built content-first.
 - Phases 2 to 4 don't start until Marlon says so.
 - Merge policy (CLAUDE.md section 5): the agent merges step PRs for Steps 3 to 12 after every required check passes and the local review of the final head is reported to Marlon. One open PR at a time. Codex reviews each milestone as a whole, and the next milestone starts only after Marlon approves the previous one. From Step 13, Marlon merges any PR that changes guardrail files.
 - Decide at Step 12 whether the `/styleguide` token page ships (it's noindex and not linked).

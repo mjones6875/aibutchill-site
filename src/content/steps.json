@@ -1,0 +1,32 @@
+{
+  "title": "New to AI? Start with these 4 steps.",
+  "intro": "Four simple steps to get started. About 20 minutes total.",
+  "hint": "Swipe for all 4 steps →",
+  "goLabel": "Go →",
+  "cards": [
+    {
+      "time": "2 min",
+      "title": "Try your first prompt",
+      "get": "Type what is in your fridge. AI plans dinner.",
+      "href": "#week"
+    },
+    {
+      "time": "5 min",
+      "title": "See why the prompt matters",
+      "get": "The 4 things to tell AI so it actually helps.",
+      "href": "#talk"
+    },
+    {
+      "time": "10 min",
+      "title": "Pick your path",
+      "get": "Kitchen, side hustle, or your first week.",
+      "href": "#start"
+    },
+    {
+      "time": "Anytime",
+      "title": "Grab more prompts",
+      "get": "Ready to use for money, work, family and more.",
+      "href": "#prompts"
+    }
+  ]
+}

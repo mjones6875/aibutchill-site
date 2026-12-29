@@ -18,6 +18,10 @@ function initHero(hero: HTMLElement): void {
   if (!word || !controls || !pause || slides.length === 0 || dots.length !== slides.length) {
     return;
   }
+  // The button's two labels come from the page (src/content/hero.json).
+  const pauseLabel = pause.dataset['pauseLabel'];
+  const playLabel = pause.dataset['playLabel'];
+  if (!pauseLabel || !playLabel) return;
 
   const root = document.documentElement;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,7 +64,7 @@ function initHero(hero: HTMLElement): void {
 
   pause.addEventListener('click', () => {
     userPaused = !userPaused;
-    pause.textContent = userPaused ? 'Play' : 'Pause';
+    pause.textContent = userPaused ? playLabel : pauseLabel;
     if (userPaused) root.dataset['motion'] = 'paused';
     else delete root.dataset['motion'];
     sync();
