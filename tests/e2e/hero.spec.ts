@@ -667,3 +667,62 @@ test.describe('the hero chart in forced-colours mode', () => {
     expect(drawn.low[0], 'the low bar against the others').not.toBe(drawn.bars[0]);
   });
 });
+
+// The same mode drew the slide dots in the page's own colour on borderless buttons, so the controls
+// vanished; each must stay visible, and the shown slide's dot must look different.
+test.describe('the hero dots in forced-colours mode', () => {
+  test('every dot stays visible, and the shown slide is marked', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await pausedClock(page);
+    await page.goto('/');
+    expect(
+      await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+      'forced colours on',
+    ).toBe(true);
+    await expect(dots(page).first()).toBeVisible();
+    const drawn = () =>
+      dots(page).evaluateAll((els) =>
+        els.map((dot) => {
+          // What shows behind the dot: the first non-transparent background from its button up.
+          let behind = '';
+          for (let e: Element | null = dot; e && !behind; e = e.parentElement) {
+            const c = getComputedStyle(e).backgroundColor;
+            if (!/^rgba\(.*,\s*0\)$/.test(c)) behind = c;
+          }
+          const mark = dot.querySelector('span');
+          return {
+            pressed: dot.getAttribute('aria-pressed') === 'true',
+            behind,
+            mark: mark ? getComputedStyle(mark).backgroundColor : '',
+          };
+        }),
+      );
+    const before = await drawn();
+    expect(before.length, 'one dot per slide').toBe(heroSlides.length);
+    for (const [i, d] of before.entries()) {
+      expect(d.behind, `dot ${i}: a real colour behind it`).toMatch(/^rgb/);
+      expect(d.mark, `dot ${i} against what is behind it`).not.toBe(d.behind);
+    }
+    // The dots must use the user's own system colours (an opt-out from forced colours could let
+    // the site's colours through): the text colour, and the highlight for the shown slide.
+    const system = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      probe.style.backgroundColor = 'CanvasText';
+      const text = getComputedStyle(probe).backgroundColor;
+      probe.style.backgroundColor = 'Highlight';
+      const highlight = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { text, highlight };
+    });
+    const shownMark = before.find((d) => d.pressed)?.mark;
+    expect(shownMark, 'the shown slide dot in the highlight colour').toBe(system.highlight);
+    for (const [i, d] of before.entries()) {
+      if (!d.pressed) expect(d.mark, `dot ${i} in the system text colour`).toBe(system.text);
+    }
+    await dots(page).nth(3).click();
+    const after = await drawn();
+    expect(after[3]?.mark, 'the newly shown slide dot').toBe(shownMark);
+    expect(after[0]?.mark, 'the first dot, no longer shown').not.toBe(shownMark);
+  });
+});

@@ -671,6 +671,12 @@ const transcript = `${demo.transcriptYou} ${demo.message} ${demo.transcriptAi} $
      colour for every caption, so the shown step is drawn in the system highlight colours, and its
      focus ring (no longer forced) in the system text colour. */
   @media (forced-colors: active) {
+    /* The text colour switches at once, so the background must too: a fade would briefly draw the
+       new text colour on the old background. */
+    .week-caption {
+      transition: none;
+    }
+
     .week-caption[aria-pressed='true'] {
       forced-color-adjust: none;
       background: Highlight;

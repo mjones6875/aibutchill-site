@@ -439,23 +439,28 @@ test.describe('Step 1 captions in forced-colours mode', () => {
     ).toBe(true);
     await openDemo(page);
     const captions = page.locator('[data-week-caption]');
-    // Each caption fades its background (0.3s), so it is read once that has finished. A caption
-    // with a transparent background shows what is behind it, so the colour compared is the first
-    // non-transparent background from the caption up: what is drawn, not the caption's setting.
+    // Read right after each click, with nothing allowed to fade: the text colour switches at once,
+    // so the background must too. A caption with a transparent background shows what is behind
+    // it, so the colour compared is the first non-transparent background from the caption up:
+    // what is drawn, not the caption's setting.
     const look = (i: number) =>
-      captions.nth(i).evaluate(async (el) => {
-        await Promise.all(el.getAnimations().map((a) => a.finished));
+      captions.nth(i).evaluate((el) => {
         let shown = '';
         for (let e: Element | null = el; e && !shown; e = e.parentElement) {
           const c = getComputedStyle(e).backgroundColor;
           if (!/^rgba\(.*,\s*0\)$/.test(c)) shown = c;
         }
-        return { background: shown || 'page', color: getComputedStyle(el).color };
+        return {
+          background: shown || 'page',
+          color: getComputedStyle(el).color,
+          fading: el.getAnimations().length,
+        };
       });
     await captions.nth(1).click();
     await expect(captions.nth(1)).toHaveAttribute('aria-pressed', 'true');
     const shown = await look(1);
     const other = await look(0);
+    expect(shown.fading, 'the shown step is not fading').toBe(0);
     // Both must be real drawn colours, or the comparison proves nothing.
     expect(shown.background, 'the shown step background').toMatch(/^rgb/);
     expect(other.background, 'another step background').toMatch(/^rgb/);

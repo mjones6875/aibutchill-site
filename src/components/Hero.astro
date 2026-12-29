@@ -741,6 +741,20 @@ const slideLabels = [photoSlide, kitchen, dashboard, email, family].map((s) => s
     background: var(--accent);
   }
 
+  /* Forced-colour modes (Windows High Contrast) replace background colours, which drew the dots
+     in the page's own colour, so the controls vanished. Here they use the system text colour, and
+     the shown slide's dot the highlight colour (it is also wider). */
+  @media (forced-colors: active) {
+    .hero-dot span {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    .hero-dot[aria-pressed='true'] span {
+      background: Highlight;
+    }
+  }
+
   .hero-pause {
     min-height: var(--tap);
     padding: 0 16px;
