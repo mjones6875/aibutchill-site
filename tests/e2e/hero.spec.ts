@@ -2,9 +2,14 @@
 // Timers run on Playwright's fake clock, so rotation is checked exactly, without real waiting.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { hero, heroSlides, stepOne, ticker as tickerCopy } from './site-copy';
 
-const WORDS = ['real life.', 'your kitchen.', 'your hustle.', 'your 9 to 5.', 'your family.'];
-const PHOTO_ALT = 'Marlon in his graduation cap and gown holding his Kennesaw State diploma';
+const WORDS = heroSlides.map((s) => s.word);
+// The rotation tests tell slides apart by their word, so the words must all differ.
+test('the hero slide words are all different', () => {
+  expect(new Set(WORDS).size, 'distinct hero words').toBe(WORDS.length);
+});
+const PHOTO_ALT = hero.photo.alt;
 
 const word = (page: Page) => page.locator('[data-hero-word]');
 const dots = (page: Page) => page.locator('[data-hero-dot]');
@@ -41,22 +46,23 @@ const endlessRunning = (page: Page) =>
   );
 
 /**
- * A still ticker (reduced motion or no JavaScript) shows one copy of its 8 items in one row, and
+ * A still ticker (reduced motion or no JavaScript) shows one copy of its items in one row, and
  * the row takes focus and scrolls sideways, so the keyboard alone reaches the last item.
  */
 const expectStillTickerReachable = async (page: Page) => {
   const ticker = page.locator('.ticker');
-  const state = await ticker.evaluate((el) => {
+  const count = tickerCopy.items.length;
+  const state = await ticker.evaluate((el, count) => {
     const lists = el.querySelectorAll('ul');
     const items = Array.from(lists[0]?.querySelectorAll('li') ?? []);
     const tops = items.map((li) => Math.round(li.getBoundingClientRect().top));
     return {
       repeatHidden: lists[1] !== undefined && getComputedStyle(lists[1]).display === 'none',
-      oneRow: items.length === 8 && new Set(tops).size === 1,
+      oneRow: items.length === count && new Set(tops).size === 1,
       focusable: (el as HTMLElement).tabIndex === 0,
       scrollsSideways: getComputedStyle(el).overflowX === 'auto',
     };
-  });
+  }, count);
   expect(state).toEqual({
     repeatHidden: true,
     oneRow: true,
@@ -150,7 +156,7 @@ test.describe('hero', () => {
   test('the Pause button stops all motion, and Play starts it again', async ({ page }) => {
     await pausedClock(page);
     await page.goto('/');
-    await expect(pauseButton(page)).toHaveText('Pause');
+    await expect(pauseButton(page)).toHaveText(hero.pauseLabel);
     await leaveHero(page);
     const floating = await page
       .locator('.hero-float, .hero-float-2')
@@ -166,7 +172,7 @@ test.describe('hero', () => {
       );
     expect(floating, 'the badge and the chip float before Pause').toEqual([true, true]);
     await pauseButton(page).click();
-    await expect(pauseButton(page)).toHaveText('Play');
+    await expect(pauseButton(page)).toHaveText(hero.playLabel);
     await leaveHero(page);
     await page.clock.runFor(12000);
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
@@ -176,7 +182,7 @@ test.describe('hero', () => {
     );
     expect(await endlessRunning(page), 'endless animations running after Pause').toBe(0);
     await pauseButton(page).click();
-    await expect(pauseButton(page)).toHaveText('Pause');
+    await expect(pauseButton(page)).toHaveText(hero.pauseLabel);
     await leaveHero(page);
     await page.clock.runFor(3600);
     await expect(word(page)).toHaveText(WORDS[1] ?? '');
@@ -185,7 +191,7 @@ test.describe('hero', () => {
   test('focusing anything in the hero pauses it', async ({ page }) => {
     await pausedClock(page);
     await page.goto('/');
-    await page.getByRole('link', { name: 'See my work →' }).focus();
+    await page.getByRole('link', { name: hero.workLink.label }).focus();
     await page.clock.runFor(12000);
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
     await leaveHero(page);
@@ -284,14 +290,15 @@ test.describe('hero', () => {
 
   test('the first button lands on Step 1, the second goes to the prompts', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Try AI for the first time in 2 minutes' }).click();
+    await page.getByRole('link', { name: hero.primaryButton.label }).click();
     await expect(page).toHaveURL(/#week$/);
-    await expect(page.getByRole('heading', { name: 'Try your first prompt' })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: stepOne.title })).toBeInViewport();
     await page.goto('/');
-    await expect(page.getByRole('link', { name: 'Browse copy-and-paste prompts' })).toHaveAttribute(
-      'href',
-      '/prompts',
-    );
+    await expect(
+      page
+        .locator('[data-hero]')
+        .getByRole('link', { name: hero.secondaryButton.label, exact: true }),
+    ).toHaveAttribute('href', '/prompts');
   });
 
   // axe only checks what is shown, and four slides start hidden, so check each one in turn,
@@ -454,8 +461,10 @@ test.describe('hero', () => {
     expect(await sinceGrowthStarted(), 'ms since the bar growth restarted').toBeLessThan(900);
   });
 
-  // The chart's text alternative must say what its bars show (Codex R8-7).
-  test('the chart text matches its bars: September lowest, then up every month to December', async ({
+  // The chart's text must say what its bars show (Codex R8-7, R13-5). The data, the drawn bars,
+  // the label and the "Slowest" note are checked against each other, so an edit to one that the
+  // others don't follow fails here.
+  test('the chart text matches its bars: the low and high months are named, as drawn', async ({
     page,
   }) => {
     await pausedClock(page);
@@ -468,25 +477,61 @@ test.describe('hero', () => {
     const heights = await chart
       .locator('.hero-bar-fill')
       .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).height)));
-    const [, , sep = NaN, ...afterSep] = heights;
-    expect(heights.length, 'six months, July to December').toBe(6);
-    expect(sep, 'September is the lowest').toBe(Math.min(...heights));
-    expect(
-      afterSep.every((h, i) => h > (i === 0 ? sep : (afterSep[i - 1] ?? Infinity))),
-      'every month after September is higher than the one before',
-    ).toBe(true);
-    expect(afterSep.at(-1), 'December is the highest').toBe(Math.max(...heights));
+    const { bars, chartLabel, footStrong } = hero.dashboard;
+    expect(heights.length, 'one drawn bar per month').toBe(bars.length);
+    // Drawn in the same order as the data: a taller value is a taller bar, equal is equal.
+    for (let i = 0; i < bars.length; i++) {
+      for (let j = 0; j < bars.length; j++) {
+        const want = Math.sign((bars[i]?.height ?? 0) - (bars[j]?.height ?? 0));
+        const got = Math.sign((heights[i] ?? 0) - (heights[j] ?? 0));
+        expect(got, `bar ${i} against bar ${j}`).toBe(want);
+      }
+    }
+    const lowIndex = bars.findIndex((b) => b.low);
+    const highIndex = heights.indexOf(Math.max(...heights));
+    expect(bars.filter((b) => b.low).length, 'exactly one bar is marked low').toBe(1);
+    const lowest = Math.min(...heights);
+    expect(heights[lowIndex], 'the bar marked low is drawn lowest').toBe(lowest);
+    expect(heights.filter((h) => h === lowest).length, 'no other bar is as short').toBe(1);
+    const lowMonth = bars[lowIndex]?.month ?? '?';
+    const highMonth = bars[highIndex]?.month ?? '?';
+    // The label must say "<month> is the lowest" and "highest in <month>". Each short month is the
+    // start of its full name (Sep, September), so the named word must start with it.
     const label = (await chart.getAttribute('aria-label')) ?? '';
-    expect(label.includes('September is the lowest month'), 'label names the low').toBe(true);
-    expect(
-      label.includes('grows every month to its highest in December'),
-      'label names the rise',
-    ).toBe(true);
+    expect(label, 'the label is the content file chart label').toBe(chartLabel);
+    const namedLow = /(\p{L}+) is the lowest/u.exec(label)?.[1] ?? '';
+    const namedHigh = /highest in (\p{L}+)/u.exec(label)?.[1] ?? '';
+    expect(namedLow.startsWith(lowMonth), 'the label names the lowest month').toBe(true);
+    expect(namedHigh.startsWith(highMonth), 'the label names the highest month').toBe(true);
+    // A label that gives the range ("from July to December") must start and end with the first and
+    // last bars' months.
+    const range = /from (\p{L}+) to (\p{L}+)/u.exec(label);
+    if (range) {
+      expect(range[1]?.startsWith(bars[0]?.month ?? '?'), 'the range starts at the first bar').toBe(
+        true,
+      );
+      expect(
+        range[2]?.startsWith(bars.at(-1)?.month ?? '?'),
+        'the range ends at the last bar',
+      ).toBe(true);
+    }
+    // A label that says the revenue grows every month must be true of every bar after the low.
+    if (/grows every month/.test(label)) {
+      const after = heights.slice(lowIndex);
+      expect(
+        after.every((h, i) => i === 0 || h > (after[i - 1] ?? Infinity)),
+        'every month after the low is higher than the one before',
+      ).toBe(true);
+    }
+    // The "Slowest" note as drawn on the slide.
+    const note = page.locator('.hero-slide:has(.hero-bars) .hero-low');
+    await expect(note).toHaveText(footStrong);
+    expect(footStrong.includes(lowMonth), 'the Slowest note names the lowest month').toBe(true);
   });
 
   test('"See my work" has a 44px tap target', async ({ page }) => {
     await page.goto('/');
-    const box = await page.getByRole('link', { name: 'See my work →' }).boundingBox();
+    const box = await page.getByRole('link', { name: hero.workLink.label }).boundingBox();
     expect(box?.height ?? 0, '"See my work" tap target').toBeGreaterThanOrEqual(44);
   });
 });
@@ -541,10 +586,11 @@ test.describe('hero and ticker without JavaScript', () => {
 });
 
 test.describe('ticker', () => {
-  test('lists the 8 approved items once for screen readers', async ({ page }) => {
+  test('lists the approved items once for screen readers', async ({ page }) => {
     await page.goto('/');
-    const ticker = page.getByRole('region', { name: 'Things AI can help with' });
-    await expect(ticker.getByRole('listitem')).toHaveCount(8);
+    const ticker = page.getByRole('region', { name: tickerCopy.label });
+    await expect(ticker.getByRole('listitem')).toHaveCount(tickerCopy.items.length);
+    await expect(ticker.locator('ul').first().getByRole('listitem')).toHaveText(tickerCopy.items);
     await expect(ticker.locator('ul').nth(1)).toHaveAttribute('aria-hidden', 'true');
   });
 

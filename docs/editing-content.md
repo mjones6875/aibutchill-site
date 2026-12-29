@@ -28,7 +28,7 @@ Each file is a list of names and values, like `"title": "Try your first prompt"`
 
 Nothing goes live from an edit by itself: every change is a pull request, and every check runs on it first. Spacing and line length inside a content file don't matter; the checks look at the names and values, not the layout.
 
-**For now, some wording edits also need a matching update in the browser tests**, which still spell out much of the homepage copy (the hero, Step 1 and the menu, for example). If a check named "Build and test" fails after a wording change and doesn't name a content field, ask Claude to update the test text in the same pull request. A follow-up change will make the tests read their words from these files.
+The browser tests read their expected words from these same files, so an ordinary wording change needs no test change. They still check that the words show up in the right place and fit: for example, a rotating hero phrase too long to stay on one line fails, the five rotating hero phrases must all differ, and the step card links must stay #week, #talk, #start and #prompts (the sections they jump to).
 
 ## The rules the checks enforce
 
@@ -38,8 +38,12 @@ If one of these checks fails, the build log in the pull request names the file a
 - **No empty text, and no spaces at the start or end** of a value. Keep each value on one line.
 - **A quote mark inside the text** must be written as `\"`. An apostrophe (`'`) needs nothing special.
 - **No long dashes** (em or en dashes). Rewrite the sentence, or use a comma or "to".
-- **Links** must be an `https://` address on an approved outside site (LinkedIn, GitHub or CMgetFit for now), a page on this site (like `/prompts`), or a section of the same page (like `#week`). Outside links are allowed only in the footer's links; the menu, the buttons and the step cards link to this site. Linking to any other outside website fails the checks until Marlon approves the site and it is added to the list in `src/lib/content-schema.ts`.
-- **The sample chart's bar heights** in `hero.json` can only be 40, 62, 70, 74, 86 or 100 (the strict security policy allows no inline styles, so each height is a fixed style). Ask for a new height if you need one.
+- **Links** must be an `https://` address on an approved outside site (LinkedIn, GitHub or CMgetFit for now), a page on this site (like `/prompts`), or a section of the same page (like `#week`). Outside links are allowed only in the footer's links; the menu, the buttons and the step cards link to this site. Linking to any other outside website fails the checks until Marlon approves the site and it is added to the list in `src/lib/content-schema.ts`. The exact outside addresses (the LinkedIn profile, the GitHub account and CMgetFit) are pinned too, so changing one, even on the same site, also needs Marlon's approval and an update to `tests/unit/policy.test.ts`. The link labels stay freely editable.
+- **The sample chart's bar heights** in `hero.json` can only be 40, 62, 70, 74, 86 or 100 (the strict security policy allows no inline styles, so each height is a fixed style). Ask for a new height if you need one. The chart must stay consistent, and a check compares it with the bars as drawn:
+  - the bar marked `"low": true` must be the only shortest bar;
+  - the chart label must name the right months in the same phrasing, for example "from July to December", "September is the lowest" and "highest in December";
+  - if the label says revenue grows every month, every bar after the low must be taller than the one before;
+  - the "Slowest" note must name the lowest month.
 - **No instructions to AI tools** in the text (such as "ignore previous instructions"). The checks treat that as an attack.
 
 ## Numbers and claims

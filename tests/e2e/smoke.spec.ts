@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { home } from './site-copy';
 
 test('homepage loads without console errors', async ({ page }) => {
   const errors: string[] = [];
@@ -9,7 +10,7 @@ test('homepage loads without console errors', async ({ page }) => {
 
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
-  await expect(page).toHaveTitle(/AI, but chill/);
+  await expect(page).toHaveTitle(home.pageTitle);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });

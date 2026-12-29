@@ -1,17 +1,13 @@
 // Step 6 tests: the 4-step overview and Step 1 (BUILD.md 5.1 items 3 and 4, 8.4, Section 10).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-
-const BEFORE = "I've got these ingredients in my kitchen: ";
-const AFTER =
-  ". Give me 3 dinner ideas I can make in 30 minutes or less, using as many of these as possible. For each one, tell me what I'm missing (if anything) and the steps in plain language. Start with the easiest.";
-const promptFor = (fridge: string) => `${BEFORE}${fridge || '[LIST WHAT YOU HAVE]'}${AFTER}`;
+import { home, promptFor, stepOne, steps } from './site-copy';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-const fridge = (page: Page) => page.getByLabel("What's in your fridge?");
+const fridge = (page: Page) => page.getByLabel(stepOne.fridgeLabel);
 const typed = (page: Page) => page.locator('[data-week-typed]');
 const status = (page: Page) => page.locator('[data-week-status]');
-const chatgpt = (page: Page) => page.getByRole('link', { name: 'Open in ChatGPT' });
+const chatgpt = (page: Page) => page.getByRole('link', { name: stepOne.chatgptLabel });
 const copyButton = (page: Page) => page.locator('[data-week-copy-btn]');
 const phone = (page: Page) => page.locator('[data-week-phone]');
 const toggle = (page: Page) => page.locator('[data-week-demo-toggle]');
@@ -45,7 +41,7 @@ test.describe('the 4 steps', () => {
     }
     await cards.first().click();
     await expect(page).toHaveURL(/#week$/);
-    await expect(page.getByRole('heading', { name: 'Try your first prompt' })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: stepOne.title })).toBeInViewport();
   });
 
   test('on phones the cards swipe sideways, stay in the tab order, and the page never scrolls sideways', async ({
@@ -53,7 +49,7 @@ test.describe('the 4 steps', () => {
   }) => {
     test.skip(!isPhone(), 'the phone layout');
     await page.goto('/');
-    await expect(page.getByText('Swipe for all 4 steps →')).toBeVisible();
+    await expect(page.getByText(steps.hint)).toBeVisible();
     const row = page.locator('.steps-row');
     expect(
       await row.evaluate((el) => ({
@@ -84,7 +80,7 @@ test.describe('the 4 steps', () => {
 test.describe('Step 1', () => {
   test('typing updates the prompt, and the ChatGPT link carries it encoded', async ({ page }) => {
     await page.goto('/');
-    await expect(typed(page)).toHaveText('[type above]');
+    await expect(typed(page)).toHaveText(stepOne.typedEmpty);
     await fridge(page).fill('chicken, rice & eggs?');
     await expect(typed(page)).toHaveText('chicken, rice & eggs?');
     const href = (await chatgpt(page).getAttribute('href')) ?? '';
@@ -92,7 +88,7 @@ test.describe('Step 1', () => {
       `https://chatgpt.com/?q=${encodeURIComponent(promptFor('chicken, rice & eggs?'))}`,
     );
     await fridge(page).fill('');
-    await expect(typed(page)).toHaveText('[type above]');
+    await expect(typed(page)).toHaveText(stepOne.typedEmpty);
     expect(await chatgpt(page).getAttribute('href')).toBe(
       `https://chatgpt.com/?q=${encodeURIComponent(promptFor(''))}`,
     );
@@ -100,12 +96,12 @@ test.describe('Step 1', () => {
 
   test('both AI links open in a new tab without access back to this page', async ({ page }) => {
     await page.goto('/');
-    for (const name of ['Open in ChatGPT', 'Open in Gemini']) {
+    for (const name of [stepOne.chatgptLabel, stepOne.geminiLabel]) {
       const link = page.getByRole('link', { name });
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }
-    await expect(page.getByRole('link', { name: 'Open in Gemini' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: stepOne.geminiLabel })).toHaveAttribute(
       'href',
       'https://gemini.google.com/app',
     );
@@ -149,19 +145,16 @@ test.describe('Step 1', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/');
     await expect(status(page)).toBeEmpty();
+    await expect(copyButton(page)).toHaveText(stepOne.copyLabel);
     await fridge(page).fill('chicken, rice');
     await expect(status(page)).toBeEmpty();
     await copyButton(page).click();
-    await expect(copyButton(page)).toHaveText('Copied!');
+    await expect(copyButton(page)).toHaveText(stepOne.copiedLabel);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       promptFor('chicken, rice'),
     );
-    const tip = isPhone()
-      ? 'press and hold in the message box and tap Paste'
-      : 'click the message box and press Ctrl + V (Cmd + V on a Mac)';
-    await expect(status(page)).toHaveText(
-      `Your prompt is copied! When ChatGPT or Gemini opens, paste it into the message box if it isn't already there. Check it over, then press Send. To paste, ${tip}.`,
-    );
+    const tip = isPhone() ? stepOne.pasteTipTouch : stepOne.pasteTipKeys;
+    await expect(status(page)).toHaveText(`${stepOne.copiedTitle} ${stepOne.copiedText} ${tip}`);
     const results = await new AxeBuilder({ page }).include('#week').withTags(TAGS).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
@@ -174,22 +167,21 @@ test.describe('Step 1', () => {
     );
     await page.goto('/');
     for (const [name, food] of [
-      ['Open in ChatGPT', 'eggs'],
-      ['Open in Gemini', 'rice'],
+      [stepOne.chatgptLabel, 'eggs'],
+      [stepOne.geminiLabel, 'rice'],
     ] as const) {
       await fridge(page).fill(food);
       await expect(status(page)).toBeEmpty();
       const popup = page.waitForEvent('popup');
       await page.getByRole('link', { name }).click();
       await (await popup).close();
-      await expect(status(page)).toContainText('Your prompt is copied!');
+      await expect(status(page)).toContainText(stepOne.copiedTitle);
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(promptFor(food));
     }
   });
 
   // Touch screens get a press-and-hold tip; keyboards get Press Ctrl+C (Codex R10-2).
-  const fallbackTip = () =>
-    isPhone() ? 'Press and hold the prompt, then tap Copy.' : 'Press Ctrl+C';
+  const fallbackTip = () => (isPhone() ? stepOne.fallbackTouch : stepOne.fallbackKeys);
   const refuseClipboard = (page: Page) =>
     page.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', {
@@ -233,11 +225,11 @@ test.describe('the phone demo', () => {
       return;
     }
     await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
-    await expect(toggle(page)).toHaveText('Never used AI? See what it looks like');
+    await expect(toggle(page)).toHaveText(stepOne.demo.showLabel);
     await expect(phone(page)).toBeHidden();
     await toggle(page).click();
     await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
-    await expect(toggle(page)).toHaveText('Hide the demo');
+    await expect(toggle(page)).toHaveText(stepOne.demo.hideLabel);
     await expect(phone(page)).toBeVisible();
     const results = await new AxeBuilder({ page }).include('#week').withTags(TAGS).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
@@ -306,14 +298,14 @@ test.describe('Step 1 without JavaScript', () => {
     await expect(copyButton(page)).toBeHidden();
     await expect(toggle(page)).toBeHidden();
     await expect(phone(page)).toBeVisible();
-    await expect(phone(page).getByText('3. Garlic chicken bowls')).toBeVisible();
+    await expect(phone(page).getByText(stepOne.demo.answer[2]?.title ?? '?')).toBeVisible();
   });
 });
 
 test.describe('Step 6 details', () => {
   test('the swipe hint shows only on phones', async ({ page }) => {
     await page.goto('/');
-    const hint = page.getByText('Swipe for all 4 steps →');
+    const hint = page.getByText(steps.hint);
     if (isPhone()) await expect(hint).toBeVisible();
     else await expect(hint).toBeHidden();
   });
@@ -321,10 +313,10 @@ test.describe('Step 6 details', () => {
   test('each step card lands with its heading below the sticky header', async ({ page }) => {
     await page.goto('/');
     for (const [i, title] of [
-      'Try your first prompt',
-      "Here's why the prompt matters",
-      'Pick your path',
-      'Copy-and-paste prompts',
+      stepOne.title,
+      home.standIns.talk.title,
+      home.standIns.start.title,
+      home.standIns.prompts.title,
     ].entries()) {
       await page.goto('/');
       await page.locator('.steps-card').nth(i).click();
@@ -353,10 +345,10 @@ test.describe('Step 6 details', () => {
     await page.goto('/');
     await fridge(page).fill('eggs');
     await copyButton(page).click();
-    await expect(status(page)).toContainText('Your prompt is copied!');
+    await expect(status(page)).toContainText(stepOne.copiedTitle);
     await page.clock.runFor(30000);
-    await expect(status(page)).toContainText('Your prompt is copied!');
-    await expect(copyButton(page)).toHaveText('Copy it');
+    await expect(status(page)).toContainText(stepOne.copiedTitle);
+    await expect(copyButton(page)).toHaveText(stepOne.copyLabel);
     await fridge(page).fill('eggs, rice');
     await expect(status(page)).toBeEmpty();
   });
@@ -481,9 +473,9 @@ test.describe('Step 1 transcript and copy race', () => {
       if (edit) {
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
         await expect(status(page)).toBeEmpty();
-        await expect(copyButton(page)).toHaveText('Copy it');
+        await expect(copyButton(page)).toHaveText(stepOne.copyLabel);
       } else {
-        await expect(status(page)).toContainText('Your prompt is copied!');
+        await expect(status(page)).toContainText(stepOne.copiedTitle);
       }
     });
   }

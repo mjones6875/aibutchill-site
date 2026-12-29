@@ -3,16 +3,20 @@
 // edit to this file too, which the "Guardrail changes" CI job lists on every PR.
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  closeSync,
   existsSync,
+  fstatSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { ESLint } from 'eslint';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parse, parseAllDocuments } from 'yaml';
@@ -1171,6 +1175,56 @@ describe('agent rules and ownership', () => {
       'github.com',
       'www.linkedin.com',
     ]);
+  });
+
+  // Where the site's outside links point, address by address (Marlon, December 28, 2026): the
+  // content files are freely editable, but changing, adding or removing an outside address (such
+  // as Marlon's LinkedIn profile) is a visible guardrail change. A failure names counts, not URLs.
+  it('the content files link only to the approved outside addresses, exactly', () => {
+    const approved = [
+      'https://cmgetfit.com',
+      'https://github.com/mjones6875',
+      'https://www.linkedin.com/in/marlon-jones-67763088',
+    ];
+    const hrefs = (value: unknown): string[] => {
+      if (Array.isArray(value)) return value.flatMap(hrefs);
+      if (value && typeof value === 'object') {
+        return Object.entries(value).flatMap(([k, v]) =>
+          k === 'href' && typeof v === 'string' ? [v] : hrefs(v),
+        );
+      }
+      return [];
+    };
+    // Read like the content tests do (Codex CX-35): one handle, a regular file inside the repo,
+    // and a fixed error that never echoes the file's text into the public CI log.
+    const readContentJson = (file: string): unknown => {
+      const full = join(ROOT, file);
+      const fd = openSync(full, 'r');
+      let raw: string;
+      try {
+        if (!fstatSync(fd).isFile()) throw new Error('content path is not a regular file');
+        if (!realpathSync(full).startsWith(realpathSync(ROOT) + sep)) {
+          throw new Error('content path resolves outside the repo');
+        }
+        raw = readFileSync(fd, 'utf8');
+      } finally {
+        closeSync(fd);
+      }
+      try {
+        return JSON.parse(raw);
+      } catch {
+        throw new Error('a content file is not valid JSON');
+      }
+    };
+    const outside = readdirSync(join(ROOT, 'src/content'))
+      .filter((n) => n.endsWith('.json') && n !== 'evidence.json')
+      .flatMap((n) => hrefs(readContentJson(`src/content/${n}`)))
+      .filter((h) => !h.startsWith('/') && !h.startsWith('#'));
+    const unapproved = outside.filter((h) => !approved.includes(h)).length;
+    const missing = approved.filter((h) => !outside.includes(h)).length;
+    expect(unapproved, 'outside links that are not an approved address').toBe(0);
+    expect(missing, 'approved outside addresses no longer linked').toBe(0);
+    expect(outside.length, 'each approved address linked once').toBe(approved.length);
   });
 
   // The limit stays locked: rule 6 is exactly the rule and its two exceptions, so a third
