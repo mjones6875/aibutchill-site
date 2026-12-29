@@ -1,7 +1,6 @@
 {
   "pageTitle": "AI, but chill",
   "standIns": {
-    "talk": { "eyebrow": "Step 2 · 5 minutes", "title": "Here's why the prompt matters" },
     "start": { "eyebrow": "Step 3 · 10 minutes to explore", "title": "Pick your path" },
     "prompts": { "eyebrow": "Step 4 · Anytime", "title": "Copy-and-paste prompts" }
   }

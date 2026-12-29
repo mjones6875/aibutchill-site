@@ -1,17 +1,18 @@
 ---
 // Homepage ("Learn", BUILD.md 5.1). Step 5: the hero, kente stripe and ticker. Step 6: the
-// 4-step overview and Step 1. Steps 7 and 8 replace the stand-ins for Steps 2 to 4, which exist
-// now so every step card lands on its section.
+// 4-step overview and Step 1. Step 7: Step 2. Step 8 replaces the stand-ins for Steps 3 and 4,
+// which exist now so every step card lands on its section.
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import Ticker from '../components/Ticker.astro';
 import FourSteps from '../components/FourSteps.astro';
 import StepOne from '../components/StepOne.astro';
+import StepTwo from '../components/StepTwo.astro';
 import { home } from '../lib/content';
 
 // The section ids are page structure (the step cards link to them); the copy is in
 // src/content/home.json.
-const standIns = (['talk', 'start', 'prompts'] as const).map((id) => ({
+const standIns = (['start', 'prompts'] as const).map((id) => ({
   id,
   ...home.standIns[id],
 }));
@@ -23,6 +24,7 @@ const standIns = (['talk', 'start', 'prompts'] as const).map((id) => ({
   <Ticker />
   <FourSteps />
   <StepOne />
+  <StepTwo />
   {standIns.map((s) => (
     <section id={s.id} class="wrap stand-in" aria-labelledby={`${s.id}-title`}>
       <p class="eyebrow stand-in-eyebrow">{s.eyebrow}</p>

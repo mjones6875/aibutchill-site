@@ -36,7 +36,8 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/content/hero.json', // the hero's experience, degree, following and sample data (Step 5)
   'src/content/steps.json', // the step count and time estimates (Step 6)
   'src/content/step-one.json', // Step 1's estimate, prompt and demo numbers (Step 6)
-  'src/content/home.json', // the Step 2 and 3 stand-in estimates (Step 6)
+  'src/content/step-two.json', // Step 2's estimate and the prompts' and legend's numbers (Step 7)
+  'src/content/home.json', // the Step 3 stand-in estimate (Step 6)
 ]);
 // Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,
 // word for word. None names an employer or a person, and the private register appears only under
