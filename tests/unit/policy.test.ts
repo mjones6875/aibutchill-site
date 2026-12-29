@@ -1173,6 +1173,35 @@ describe('agent rules and ownership', () => {
     ]);
   });
 
+  // Where the site's outside links point, address by address (Marlon, December 28, 2026): the
+  // content files are freely editable, but changing, adding or removing an outside address (such
+  // as Marlon's LinkedIn profile) is a visible guardrail change. A failure names counts, not URLs.
+  it('the content files link only to the approved outside addresses, exactly', () => {
+    const approved = [
+      'https://cmgetfit.com',
+      'https://github.com/mjones6875',
+      'https://www.linkedin.com/in/marlon-jones-67763088',
+    ];
+    const hrefs = (value: unknown): string[] => {
+      if (Array.isArray(value)) return value.flatMap(hrefs);
+      if (value && typeof value === 'object') {
+        return Object.entries(value).flatMap(([k, v]) =>
+          k === 'href' && typeof v === 'string' ? [v] : hrefs(v),
+        );
+      }
+      return [];
+    };
+    const outside = readdirSync(join(ROOT, 'src/content'))
+      .filter((n) => n.endsWith('.json') && n !== 'evidence.json')
+      .flatMap((n) => hrefs(JSON.parse(read(`src/content/${n}`))))
+      .filter((h) => !h.startsWith('/') && !h.startsWith('#'));
+    const unapproved = outside.filter((h) => !approved.includes(h)).length;
+    const missing = approved.filter((h) => !outside.includes(h)).length;
+    expect(unapproved, 'outside links that are not an approved address').toBe(0);
+    expect(missing, 'approved outside addresses no longer linked').toBe(0);
+    expect(outside.length, 'each approved address linked once').toBe(approved.length);
+  });
+
   // The limit stays locked: rule 6 is exactly the rule and its two exceptions, so a third
   // exception, a wider one or a dropped "Any other number still does." fails here.
   it('AGENTS.md rule 6 holds exactly the truth rule and its two exceptions', () => {
