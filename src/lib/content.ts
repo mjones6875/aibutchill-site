@@ -1,0 +1,38 @@
+// Loads the site's copy and numbers from src/content/ and checks each file against its schema
+// (src/lib/content-schema.ts) when the site builds. A missing file fails its import, and a mistyped
+// field or a bad link stops the build with the file and field named, so a broken edit never
+// reaches a page.
+// Components only render these values, with Astro's escaping or textContent.
+import type { z } from 'astro/zod';
+import footerData from '../content/footer.json';
+import headerData from '../content/header.json';
+import heroData from '../content/hero.json';
+import homeData from '../content/home.json';
+import signupData from '../content/signup.json';
+import stepOneData from '../content/step-one.json';
+import stepsData from '../content/steps.json';
+import tickerData from '../content/ticker.json';
+import { CONTENT_FILES } from './content-schema';
+
+const load = <F extends keyof typeof CONTENT_FILES>(
+  file: F,
+  data: unknown,
+): z.infer<(typeof CONTENT_FILES)[F]> => {
+  const result = CONTENT_FILES[file].safeParse(data);
+  if (!result.success) {
+    const where = result.error.issues
+      .map((issue) => `${issue.path.join('.') || '(top level)'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`${file} does not match its schema: ${where}`);
+  }
+  return result.data as z.infer<(typeof CONTENT_FILES)[F]>;
+};
+
+export const header = load('src/content/header.json', headerData);
+export const footer = load('src/content/footer.json', footerData);
+export const signup = load('src/content/signup.json', signupData);
+export const hero = load('src/content/hero.json', heroData);
+export const ticker = load('src/content/ticker.json', tickerData);
+export const steps = load('src/content/steps.json', stepsData);
+export const stepOne = load('src/content/step-one.json', stepOneData);
+export const home = load('src/content/home.json', homeData);

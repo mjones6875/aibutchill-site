@@ -3,7 +3,8 @@
 //   HTML, and the ChatGPT link is a fixed base plus encodeURIComponent, so typed text can never
 //   change where a link points
 // - every button and link copies the prompt to the clipboard on a tap (write only, never read);
-//   if that fails, the prompt is selected and the status says "Press Ctrl+C"
+//   if that fails, the prompt is selected and the status says how to copy it, for a touch screen
+//   or a keyboard
 // - the status after copying gives a paste tip for touch screens or for keyboards
 // - the phone demo plays its steps, pauses while hovered, focused or paused by the hero's Pause
 //   button, stops on a caption tap, and holds on the answer with reduced motion
@@ -20,6 +21,23 @@ const ANSWER_FRAME = 6;
 const CAPTION_FRAME = [0, 2, 3, ANSWER_FRAME];
 const captionOf = (frame: number): number => (frame <= 0 ? 0 : frame <= 2 ? 1 : frame <= 4 ? 2 : 3);
 
+/**
+ * Reads the named data attributes (camelCase dataset keys) from the element. Returns undefined if
+ * any is missing or empty, so the caller can change nothing instead of showing a blank label.
+ */
+function textsFrom<K extends string>(
+  el: HTMLElement,
+  keys: readonly K[],
+): Record<K, string> | undefined {
+  const out: Partial<Record<K, string>> = {};
+  for (const key of keys) {
+    const value = el.dataset[key];
+    if (!value) return undefined;
+    out[key] = value;
+  }
+  return out as Record<K, string>;
+}
+
 function initWeek(week: HTMLElement): void {
   const input = week.querySelector<HTMLTextAreaElement>('[data-week-input]');
   const typed = week.querySelector<HTMLElement>('[data-week-typed]');
@@ -28,18 +46,31 @@ function initWeek(week: HTMLElement): void {
   const copyButton = week.querySelector<HTMLButtonElement>('[data-week-copy-btn]');
   const status = week.querySelector<HTMLElement>('[data-week-status]');
   const copiers = Array.from(week.querySelectorAll<HTMLElement>('[data-week-copy]'));
-  // The prompt's wording comes from the page (StepOne.astro), so it lives in one place.
-  const before = week.dataset['before'];
-  const after = week.dataset['after'];
-  const empty = week.dataset['empty'];
-  if (!input || !typed || !promptBox || !chatgpt || !copyButton || !status) return;
-  if (before === undefined || after === undefined || empty === undefined) return;
+  // Every word this script shows comes from the page (src/content/step-one.json, rendered by
+  // StepOne.astro), so the copy lives in one place.
+  const words = textsFrom(week, [
+    'before',
+    'after',
+    'empty',
+    'typedEmpty',
+    'copyLabel',
+    'copiedLabel',
+    'copiedTitle',
+    'copiedText',
+    'tipTouch',
+    'tipKeys',
+    'fallbackKeys',
+    'fallbackTouch',
+  ]);
+  if (!input || !typed || !promptBox || !chatgpt || !copyButton || !status || !words) return;
+  const { before, after, empty } = words;
 
   const fridge = (): string => input.value.slice(0, MAX_LENGTH).trim();
-  const promptText = (): string => `${before}${fridge() || empty}${after}`;
+  // promptBefore, a space, the fridge list (or the empty slot), then promptAfter.
+  const promptText = (): string => `${before} ${fridge() || empty}${after}`;
 
   const update = (): void => {
-    typed.textContent = fridge() || '[type above]';
+    typed.textContent = fridge() || words.typedEmpty;
     chatgpt.href = CHATGPT + encodeURIComponent(promptText());
   };
   update();
@@ -53,34 +84,33 @@ function initWeek(week: HTMLElement): void {
     strong.textContent = bold;
     status.replaceChildren(strong, document.createTextNode(rest));
     labelTimer = window.setTimeout(() => {
-      copyButton.textContent = 'Copy it';
+      copyButton.textContent = words.copyLabel;
     }, LABEL_MS);
   };
   input.addEventListener('input', () => {
     update();
     status.replaceChildren();
-    copyButton.textContent = 'Copy it';
+    copyButton.textContent = words.copyLabel;
   });
 
   const touch = window.matchMedia('(pointer: coarse)');
   const copied = (): void => {
-    const pasteHow = touch.matches
-      ? 'press and hold in the message box and tap Paste'
-      : 'click the message box and press Ctrl + V (Cmd + V on a Mac)';
-    copyButton.textContent = 'Copied!';
-    say(
-      'Your prompt is copied!',
-      ` When ChatGPT or Gemini opens, paste it into the message box if it isn't already there. Check it over, then press Send. To paste, ${pasteHow}.`,
-    );
+    const pasteTip = touch.matches ? words.tipTouch : words.tipKeys;
+    copyButton.textContent = words.copiedLabel;
+    say(words.copiedTitle, ` ${words.copiedText} ${pasteTip}`);
   };
+  // The clipboard refused: select the prompt so the visitor can copy it themselves. With an empty
+  // box the prompt first shows the same fill-in slot the AI links send, so the selected text is
+  // exactly that prompt (until the next edit). The tip suits a touch screen or a keyboard.
   const fallback = (): void => {
+    if (!fridge()) typed.textContent = empty;
     const range = document.createRange();
     range.selectNodeContents(promptBox);
     const selection = window.getSelection();
     selection?.removeAllRanges();
     selection?.addRange(range);
-    copyButton.textContent = 'Copy it';
-    say('Press Ctrl+C', '');
+    copyButton.textContent = words.copyLabel;
+    say(touch.matches ? words.fallbackTouch : words.fallbackKeys, '');
   };
 
   // Only the latest copy, for the prompt still in the box, may report back: a slow write that
@@ -115,7 +145,9 @@ function initDemo(week: HTMLElement): void {
   const toggle = week.querySelector<HTMLButtonElement>('[data-week-demo-toggle]');
   const phone = week.querySelector<HTMLElement>('[data-week-phone]');
   const captions = Array.from(week.querySelectorAll<HTMLButtonElement>('[data-week-caption]'));
+  const labels = textsFrom(week, ['demoShow', 'demoHide']);
   if (!demo || !body || !toggle || !phone || captions.length !== CAPTION_FRAME.length) return;
+  if (!labels) return;
 
   const root = document.documentElement;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -177,7 +209,7 @@ function initDemo(week: HTMLElement): void {
   const setOpen = (open: boolean): void => {
     body.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
-    toggle.textContent = open ? 'Hide the demo' : 'Never used AI? See what it looks like';
+    toggle.textContent = open ? labels.demoHide : labels.demoShow;
     sync();
   };
   toggle.addEventListener('click', () => {

@@ -187,19 +187,38 @@ test.describe('Step 1', () => {
     }
   });
 
-  test('if the clipboard refuses, the prompt is selected and the status says Press Ctrl+C', async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
+  // Touch screens get a press-and-hold tip; keyboards get Press Ctrl+C (Codex R10-2).
+  const fallbackTip = () =>
+    isPhone() ? 'Press and hold the prompt, then tap Copy.' : 'Press Ctrl+C';
+  const refuseClipboard = (page: Page) =>
+    page.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', {
         value: { writeText: () => Promise.reject(new Error('refused')) },
       });
     });
+
+  test('if the clipboard refuses, the prompt is selected and the status says how to copy it', async ({
+    page,
+  }) => {
+    await refuseClipboard(page);
     await page.goto('/');
     await fridge(page).fill('rice');
     await copyButton(page).click();
-    await expect(status(page)).toHaveText('Press Ctrl+C');
+    await expect(status(page)).toHaveText(fallbackTip());
     expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(promptFor('rice'));
+  });
+
+  test('with an empty box, the fallback selects the same prompt the AI links send (SA-143)', async ({
+    page,
+  }) => {
+    await refuseClipboard(page);
+    await page.goto('/');
+    await copyButton(page).click();
+    await expect(status(page)).toHaveText(fallbackTip());
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(promptFor(''));
+    // Typing again puts the live prompt back.
+    await fridge(page).fill('eggs');
+    await expect(typed(page)).toHaveText('eggs');
   });
 });
 

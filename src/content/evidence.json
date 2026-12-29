@@ -9,7 +9,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-22",
-      "usedIn": ["src/components/Footer.astro"]
+      "usedIn": ["src/content/footer.json"]
     },
     {
       "id": "monday-prompt",
@@ -19,7 +19,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-23",
-      "usedIn": ["src/components/SignupBand.astro"]
+      "usedIn": ["src/content/signup.json"]
     },
     {
       "id": "experience-7-years",
@@ -29,7 +29,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-20",
-      "usedIn": ["src/components/Hero.astro"]
+      "usedIn": ["src/content/hero.json"]
     },
     {
       "id": "ms-ai-gpa",
@@ -39,7 +39,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-20",
-      "usedIn": ["src/components/Hero.astro"]
+      "usedIn": ["src/content/hero.json"]
     },
     {
       "id": "cmgetfit-following",
@@ -49,7 +49,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-20",
-      "usedIn": ["src/components/Hero.astro"]
+      "usedIn": ["src/content/hero.json"]
     },
     {
       "id": "hero-credentials",
@@ -59,7 +59,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-20",
-      "usedIn": ["src/components/Hero.astro"]
+      "usedIn": ["src/content/hero.json"]
     },
     {
       "id": "first-prompt-2-minutes",
@@ -69,7 +69,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/Hero.astro"]
+      "usedIn": ["src/content/hero.json"]
     },
     {
       "id": "hero-sample-dashboard",
@@ -79,7 +79,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-20",
-      "usedIn": ["src/components/Hero.astro"]
+      "usedIn": ["src/content/hero.json"]
     },
     {
       "id": "four-steps-count",
@@ -89,7 +89,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/FourSteps.astro"]
+      "usedIn": ["src/content/steps.json"]
     },
     {
       "id": "four-steps-hint",
@@ -99,7 +99,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/FourSteps.astro"]
+      "usedIn": ["src/content/steps.json"]
     },
     {
       "id": "four-steps-total",
@@ -109,7 +109,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/FourSteps.astro"]
+      "usedIn": ["src/content/steps.json"]
     },
     {
       "id": "step-1-card-time",
@@ -119,7 +119,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/FourSteps.astro"]
+      "usedIn": ["src/content/steps.json"]
     },
     {
       "id": "step-2-card-time",
@@ -129,7 +129,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/FourSteps.astro"]
+      "usedIn": ["src/content/steps.json"]
     },
     {
       "id": "step-3-card-time",
@@ -139,7 +139,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/FourSteps.astro"]
+      "usedIn": ["src/content/steps.json"]
     },
     {
       "id": "step-2-four-things",
@@ -149,7 +149,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/FourSteps.astro"]
+      "usedIn": ["src/content/steps.json"]
     },
     {
       "id": "step-1-eyebrow",
@@ -159,7 +159,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/StepOne.astro"]
+      "usedIn": ["src/content/step-one.json"]
     },
     {
       "id": "step-1-lead",
@@ -169,7 +169,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/StepOne.astro"]
+      "usedIn": ["src/content/step-one.json"]
     },
     {
       "id": "step-1-prompt",
@@ -179,7 +179,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/StepOne.astro"]
+      "usedIn": ["src/content/step-one.json"]
     },
     {
       "id": "step-1-demo-message",
@@ -189,7 +189,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/StepOne.astro"]
+      "usedIn": ["src/content/step-one.json"]
     },
     {
       "id": "step-1-demo-answer",
@@ -199,7 +199,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/components/StepOne.astro"]
+      "usedIn": ["src/content/step-one.json"]
     },
     {
       "id": "step-2-eyebrow",
@@ -209,7 +209,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/pages/index.astro"]
+      "usedIn": ["src/content/home.json"]
     },
     {
       "id": "step-3-eyebrow",
@@ -219,7 +219,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/pages/index.astro"]
+      "usedIn": ["src/content/home.json"]
     }
   ]
 }

@@ -1,0 +1,58 @@
+# Editing the site's words and numbers
+
+Every heading, sentence, button label and number (apart from the order numbers listed at the end) on the homepage and in the header and footer lives in a small text file in `src/content/`. You can change them without touching any code. The pages are built from these files, so a change shows up everywhere that text appears.
+
+## Which file holds which text
+
+| File                        | What it holds                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/content/header.json`   | The logo text, the menu links, the "Browse prompts" button, the phone menu's Menu and Close labels, and the "Skip to main content" link                       |
+| `src/content/footer.json`   | The footer sentence, the "Let's talk." link and the footer links                                                                                              |
+| `src/content/signup.json`   | The yellow "Coming soon" band above the footer                                                                                                                |
+| `src/content/hero.json`     | The top of the homepage: the headline, the intro, the two buttons, the photo's description and badges, the Pause and Play labels, and the four example slides |
+| `src/content/ticker.json`   | The dark scrolling band under the hero                                                                                                                        |
+| `src/content/steps.json`    | "New to AI? Start with these 4 steps." and the four step cards                                                                                                |
+| `src/content/step-one.json` | Step 1, "Try your first prompt": the fridge box, the prompt, the buttons, the messages after copying, the privacy tip and the phone demo                      |
+| `src/content/home.json`     | The page title and the headings of Steps 2 to 4, until those steps are built                                                                                  |
+| `src/content/evidence.json` | Not page text: the approved source for every number and claim (see "Numbers and claims" below)                                                                |
+
+Each file is a list of names and values, like `"title": "Try your first prompt"`. Change only the words inside the quotes on the right.
+
+## How to make a change in GitHub's web editor
+
+1. On github.com, open the repository, then open the file (for example `src/content/hero.json`).
+2. Click the pencil icon ("Edit this file").
+3. Change the words inside the quotes. Keep the quotes, the commas and the brackets exactly as they are.
+4. Click **Commit changes**, choose **Create a new branch for this commit and start a pull request**, and give it a short name.
+5. Open the pull request. The site's checks run on it automatically. When they pass, it can be merged.
+
+Nothing goes live from an edit by itself: every change is a pull request, and every check runs on it first. Spacing and line length inside a content file don't matter; the checks look at the names and values, not the layout.
+
+**For now, some wording edits also need a matching update in the browser tests**, which still spell out much of the homepage copy (the hero, Step 1 and the menu, for example). If a check named "Build and test" fails after a wording change and doesn't name a content field, ask Claude to update the test text in the same pull request. A follow-up change will make the tests read their words from these files.
+
+## The rules the checks enforce
+
+If one of these checks fails, the build log in the pull request names the file and the field to fix.
+
+- **Keep every field.** Don't rename, add or remove a name on the left. Three lists have a fixed length: always 4 step cards, 4 demo captions and 3 demo answers. Other lists (the ticker, the menu, the meals and so on) can grow or shrink, but never to zero.
+- **No empty text, and no spaces at the start or end** of a value. Keep each value on one line.
+- **A quote mark inside the text** must be written as `\"`. An apostrophe (`'`) needs nothing special.
+- **No long dashes** (em or en dashes). Rewrite the sentence, or use a comma or "to".
+- **Links** must be an `https://` address on an approved outside site (LinkedIn, GitHub or CMgetFit for now), a page on this site (like `/prompts`), or a section of the same page (like `#week`). Outside links are allowed only in the footer's links; the menu, the buttons and the step cards link to this site. Linking to any other outside website fails the checks until Marlon approves the site and it is added to the list in `src/lib/content-schema.ts`.
+- **The sample chart's bar heights** in `hero.json` can only be 40, 62, 70, 74, 86 or 100 (the strict security policy allows no inline styles, so each height is a fixed style). Ask for a new height if you need one.
+- **No instructions to AI tools** in the text (such as "ignore previous instructions"). The checks treat that as an attack.
+
+## Numbers and claims
+
+Every number on the site needs an approved entry in `src/content/evidence.json`, so nothing is ever made up. There are two exceptions: numbers inside an example the page labels as a sample, and numbers that only show an order (like "Step 4").
+
+If you change a number or a claim that has an entry (for example "2 minutes", "4.0 GPA" or "500K+"), the checks fail until the entry's `claim` matches the new wording word for word. Update the entry in the same pull request, and only with Marlon's approval of the new number.
+
+A brand-new number with no entry isn't caught automatically yet (that check comes with the My work page). Until then, Marlon approves every new number when he reviews the pull request.
+
+## What isn't in these files
+
+- The layout, colors and spacing (in the components and `src/styles/`).
+- The order numbers in the step circles, on Step 1's three parts and on the demo captions. They are part of the page layout, not copy.
+- The addresses of the ChatGPT and Gemini buttons, the fridge box's 300-character limit, and the timing of the slides and the demo. These are fixed in the code on purpose, for security and accessibility.
+- The other pages (prompts, news, my work, about, privacy). Each moves to its own content file when that page is built.

@@ -26,16 +26,17 @@ type Entry = {
   approvedOn: string;
   usedIn: string[];
 };
-// The only files this test may read for usedIn (Codex CX-30). A path in the content file is
-// never read unless it is listed here exactly, so content can't point the test anywhere else.
-// Adding a page here is a reviewed change to this test.
+// The only files this test may read for usedIn (Codex CX-30). A path in the register is never
+// read unless it is listed here exactly, so the register can't point the test anywhere else.
+// The site's copy and numbers live in these content files (docs/editing-content.md), so each claim
+// is checked against the words the pages are built from. Adding a file here is a reviewed change.
 const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
-  'src/components/Footer.astro',
-  'src/components/SignupBand.astro', // the weekly-cadence heading (Codex R7-7, Marlon 2026-12-23)
-  'src/components/Hero.astro', // the hero's experience, degree, following and sample data (Step 5)
-  'src/components/FourSteps.astro', // the step count and time estimates (Step 6)
-  'src/components/StepOne.astro', // Step 1's estimate, prompt and demo numbers (Step 6)
-  'src/pages/index.astro', // the Step 2 and 3 stand-in estimates (Step 6)
+  'src/content/footer.json', // the consulting year
+  'src/content/signup.json', // the weekly-cadence heading (Codex R7-7, Marlon 2026-12-23)
+  'src/content/hero.json', // the hero's experience, degree, following and sample data (Step 5)
+  'src/content/steps.json', // the step count and time estimates (Step 6)
+  'src/content/step-one.json', // Step 1's estimate, prompt and demo numbers (Step 6)
+  'src/content/home.json', // the Step 2 and 3 stand-in estimates (Step 6)
 ]);
 // Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,
 // word for word. None names an employer or a person, and the private register appears only under
@@ -88,19 +89,33 @@ const readRegister = (full: string, root: string): { entries: Entry[] } => {
 };
 const register = readRegister(join(ROOT, 'src/content/evidence.json'), ROOT);
 
+/** Every text value in a parsed content file, in file order (the order the page shows them). */
+const textsOf = (value: unknown): string[] => {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(textsOf);
+  if (value && typeof value === 'object') return Object.values(value).flatMap(textsOf);
+  return [];
+};
+
+/**
+ * The words of one allowlisted content file, joined with single spaces. The path is checked
+ * before anything is read, and invalid JSON gives a fixed error with no excerpt (Codex CX-35).
+ */
 const readSource = (file: string): string => {
   if (!ALLOWED_SOURCES.has(file)) throw new Error('usedIn path is not on the allowlist');
   const full = join(ROOT, file);
   checkRegularInside(full, ROOT);
-  return readFileSync(full, 'utf8');
+  let data: unknown;
+  try {
+    data = JSON.parse(readFileSync(full, 'utf8'));
+  } catch {
+    throw new Error('a content file is not valid JSON');
+  }
+  return textsOf(data).join(' ');
 };
 
-/** Source text with tags, Astro expressions and extra whitespace removed, for matching copy. */
-const plain = (text: string) =>
-  text
-    .replace(/\{'\s*'\}/g, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ');
+/** Text with runs of whitespace made single spaces, for matching copy. */
+const plain = (text: string) => text.replace(/\s+/g, ' ');
 
 // A failure names the entry and the usedIn position only, never the file's text (Codex CX-30).
 /**
@@ -164,11 +179,12 @@ describe('evidence register', () => {
   );
 
   it('the footer year line has its approved entry', () => {
-    const footer = plain(readSource('src/components/Footer.astro'));
-    for (const year of footer.match(/\b20\d\d\b/g) ?? []) {
+    const footer = plain(readSource('src/content/footer.json'));
+    const years = footer.match(/\b20\d\d\b/g) ?? [];
+    expect(years.length, 'the footer copy names a year').toBeGreaterThan(0);
+    for (const year of years) {
       const covered = register.entries.some(
-        (e) =>
-          e.approved && e.usedIn.includes('src/components/Footer.astro') && e.claim.includes(year),
+        (e) => e.approved && e.usedIn.includes('src/content/footer.json') && e.claim.includes(year),
       );
       expect(covered, `footer year ${year}`).toBe(true);
     }
@@ -187,9 +203,9 @@ describe('evidence register guard', () => {
     ['a readable file outside the repo', canary],
     ['a relative path that climbs out', '../../outside.txt'],
     ['an existing repo file not on the list', 'package.json'],
-    ['a traversal through an allowed path', 'src/components/Footer.astro/../../../package.json'],
-    ['a backslash spelling', 'src\\components\\Footer.astro'],
-    ['a different case', 'SRC/components/Footer.astro'],
+    ['a traversal through an allowed path', 'src/content/footer.json/../../../package.json'],
+    ['a backslash spelling', 'src\\content\\footer.json'],
+    ['a different case', 'SRC/content/footer.json'],
   ])('refuses %s before reading it', (_label, file) => {
     expect(ALLOWED_SOURCES.has(file)).toBe(false);
     let message = '';
@@ -290,10 +306,10 @@ describe('evidence register guard', () => {
   });
 
   it('a failed claim match never prints the file text', () => {
-    const footerText = plain(readSource('src/components/Footer.astro')).trim();
+    const footerText = plain(readSource('src/content/footer.json')).trim();
     let failure: unknown;
     try {
-      expectClaimFound('synthetic-entry', 0, 'src/components/Footer.astro', canaryToken);
+      expectClaimFound('synthetic-entry', 0, 'src/content/footer.json', canaryToken);
     } catch (e) {
       failure = e;
     }

@@ -24,7 +24,10 @@
       var button = header && header.querySelector('.menubtn');
       var label = button && button.querySelector('.menubtn-label');
       var nav = header && header.querySelector('#mainnav');
-      if (!header || !bar || !button || !label || !nav) {
+      // The button's two labels come from the page (src/content/header.json).
+      var menuLabel = button && button.getAttribute('data-menu-label');
+      var closeLabel = button && button.getAttribute('data-close-label');
+      if (!header || !bar || !button || !label || !nav || !menuLabel || !closeLabel) {
         root.classList.remove('js-menu');
         return;
       }
@@ -36,7 +39,7 @@
         header.setAttribute('data-menu', state);
         bar.setAttribute('data-menu', state);
         button.setAttribute('aria-expanded', String(isOpen));
-        label.textContent = isOpen ? 'Close' : 'Menu';
+        label.textContent = isOpen ? closeLabel : menuLabel;
       };
 
       button.addEventListener('click', function () {

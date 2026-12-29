@@ -2,3 +2,6 @@ dist/
 .astro/
 node_modules/
 package-lock.json
+# The content files are edited by hand, often in GitHub's web editor. Their shape is checked by
+# the content schemas when the site builds, so spacing alone never fails a content edit.
+src/content/*.json

@@ -3,18 +3,20 @@
 // an email until Phase 2 ships the protected /api/subscribe endpoint.
 // Copy approved by Marlon on 2026-12-22. The body line and button replace the mockup's
 // "Join the early list" form, because nothing may look like it collects emails yet. The
-// heading's weekly cadence has an approved entry in src/content/evidence.json.
+// heading's weekly cadence has an approved entry in src/content/evidence.json. The copy is in
+// src/content/signup.json.
+import { signup } from '../lib/content';
 ---
 
 <section id="signup" class="wrap signup-wrap" aria-labelledby="signup-title">
   <div class="signup">
     <div class="signup-circle" aria-hidden="true"></div>
     <div class="signup-copy">
-      <h2 id="signup-title">One copy-and-paste prompt every Monday. Coming soon.</h2>
-      <p>Signup opens soon. Until then, grab a prompt from the library.</p>
+      <h2 id="signup-title">{signup.heading}</h2>
+      <p>{signup.body}</p>
     </div>
-    <a href="/prompts" class="btn btn-dark signup-btn">
-      Browse prompts
+    <a href={signup.button.href} class="btn btn-dark signup-btn">
+      {signup.button.label}
     </a>
   </div>
 </section>

@@ -7,15 +7,17 @@ import Hero from '../components/Hero.astro';
 import Ticker from '../components/Ticker.astro';
 import FourSteps from '../components/FourSteps.astro';
 import StepOne from '../components/StepOne.astro';
+import { home } from '../lib/content';
 
-const standIns = [
-  { id: 'talk', eyebrow: 'Step 2 · 5 minutes', title: "Here's why the prompt matters" },
-  { id: 'start', eyebrow: 'Step 3 · 10 minutes to explore', title: 'Pick your path' },
-  { id: 'prompts', eyebrow: 'Step 4 · Anytime', title: 'Copy-and-paste prompts' },
-];
+// The section ids are page structure (the step cards link to them); the copy is in
+// src/content/home.json.
+const standIns = (['talk', 'start', 'prompts'] as const).map((id) => ({
+  id,
+  ...home.standIns[id],
+}));
 ---
 
-<Base title="AI, but chill" noindex>
+<Base title={home.pageTitle} noindex>
   <Hero />
   <div class="kente" aria-hidden="true"></div>
   <Ticker />

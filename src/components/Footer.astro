@@ -1,28 +1,22 @@
 ---
 // Site footer (BUILD.md 3): signup band, kente stripe, then the footer line and links.
 // The year is set at build time, never hard-coded. No Instagram link (Marlon's choice).
+// The copy is in src/content/footer.json.
 import SignupBand from './SignupBand.astro';
+import { footer } from '../lib/content';
 
 const year = new Date().getFullYear();
-
-const links = [
-  { href: 'https://www.linkedin.com/in/marlon-jones-67763088', label: 'LinkedIn' },
-  { href: 'https://github.com/mjones6875', label: 'GitHub' },
-  { href: 'https://cmgetfit.com', label: 'CMgetFit' },
-  { href: '/privacy', label: 'Privacy and fine print' },
-];
 ---
 
 <SignupBand />
 <div class="kente" aria-hidden="true"></div>
 <footer class="wrap site-footer">
   <p class="footer-line">
-    &copy; {year} AI, but chill · by Marlon Jones. Want to make AI useful for your business? I'm
-    exploring select AI and workflow consulting projects for 2027.{' '}
-    <a href="/about#contact">Let's talk.</a>
+    &copy; {year} {footer.owner} {footer.pitch}{' '}
+    <a href={footer.contact.href}>{footer.contact.label}</a>
   </p>
-  <nav class="footer-links" aria-label="Footer">
-    {links.map((link) => (
+  <nav class="footer-links" aria-label={footer.navLabel}>
+    {footer.links.map((link) => (
       <a href={link.href}>{link.label}</a>
     ))}
   </nav>
