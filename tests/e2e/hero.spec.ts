@@ -74,12 +74,19 @@ const expectStillTickerReachable = async (page: Page) => {
   // With reduced motion, global.css gives every element a 0.01ms transition, and with no
   // transition-property set it covers all properties, so the ring's colour, width and offset
   // transition in for 0.01ms. Read it once those transitions are done, as it is drawn, not
-  // mid-way (a slow runner caught the starting values).
+  // mid-way (a slow runner caught the starting values). First, every such transition must be
+  // near-instant with no delay, so the ring can never show up late for a keyboard user (R17-1).
   expect(
     await ticker.evaluate((el) => {
-      for (const a of el.getAnimations()) if (a instanceof CSSTransition) a.finish();
+      const transitions = el.getAnimations().filter((a) => a instanceof CSSTransition);
+      const slowOrDelayed = transitions.filter((a) => {
+        const timing = a.effect?.getComputedTiming();
+        return !(Number(timing?.duration) <= 1 && Number(timing?.delay) <= 0);
+      }).length;
+      for (const a of transitions) a.finish();
       const s = getComputedStyle(el);
       return {
+        slowOrDelayed,
         focusVisible: el.matches(':focus-visible'),
         style: s.outlineStyle,
         width: s.outlineWidth,
@@ -89,6 +96,7 @@ const expectStillTickerReachable = async (page: Page) => {
       };
     }),
   ).toEqual({
+    slowOrDelayed: 0,
     focusVisible: true,
     style: 'solid',
     width: '3px',
