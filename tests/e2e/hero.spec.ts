@@ -561,7 +561,8 @@ test.describe('hero and ticker with reduced motion', () => {
     await page.clock.runFor(20000);
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
     // A 0.01ms transition from the reduced-motion rule (see expectStillTickerReachable) is not
-    // motion. A longer transition (the reduced-motion rule not applying) or any animation counts.
+    // motion. A longer or delayed transition (the reduced-motion rule not applying) or any
+    // animation counts (R17b-1).
     const running = await page.evaluate(
       () =>
         document
@@ -569,7 +570,11 @@ test.describe('hero and ticker with reduced motion', () => {
           .filter(
             (a) =>
               a.playState === 'running' &&
-              !(a instanceof CSSTransition && Number(a.effect?.getComputedTiming().duration) <= 1),
+              !(
+                a instanceof CSSTransition &&
+                Number(a.effect?.getComputedTiming().duration) <= 1 &&
+                Number(a.effect?.getComputedTiming().delay) <= 0
+              ),
           ).length,
     );
     expect(running, 'running animations').toBe(0);
