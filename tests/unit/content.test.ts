@@ -1,7 +1,7 @@
 // The content layer (docs/editing-content.md): the site's copy and numbers live in src/content/,
 // each file matches its schema, and the components only render it. A failure names the file and
 // the field or rule, never the text itself.
-import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -24,14 +24,24 @@ const ROOT = resolve(import.meta.dirname, '../..');
 // Content files that aren't page copy: the evidence register has its own test.
 const NOT_PAGE_COPY = new Set(['src/content/evidence.json']);
 
+// The file is opened once, and the regular-file check and the read use that one handle, so the
+// file read is the file checked. The inside-the-repo check resolves the path; nothing but the
+// repo's own checkout writes these files, and check-code.mjs refuses symlinks in src/.
 const readJson = (file: string): unknown => {
   const full = join(ROOT, file);
-  if (!lstatSync(full).isFile()) throw new Error('content path is not a regular file');
-  if (!realpathSync(full).startsWith(realpathSync(ROOT) + sep)) {
-    throw new Error('content path resolves outside the repo');
+  const fd = openSync(full, 'r');
+  let raw: string;
+  try {
+    if (!fstatSync(fd).isFile()) throw new Error('content path is not a regular file');
+    if (!realpathSync(full).startsWith(realpathSync(ROOT) + sep)) {
+      throw new Error('content path resolves outside the repo');
+    }
+    raw = readFileSync(fd, 'utf8');
+  } finally {
+    closeSync(fd);
   }
   try {
-    return JSON.parse(readFileSync(full, 'utf8'));
+    return JSON.parse(raw);
   } catch {
     throw new Error('a content file is not valid JSON');
   }
@@ -247,8 +257,8 @@ const withoutComments = (src: string): string =>
 /** The template part of an Astro file: no frontmatter, styles, scripts or comments. */
 const templateOf = (src: string): string =>
   withoutComments(src.replace(/^---[\s\S]*?\n---/, ' '))
-    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
+    .replace(/<style\b[\s\S]*?<\/style\b[^>]*>/gi, ' ')
+    .replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, ' ');
 
 /** Literal words left in the template's text, outside {expressions}. */
 const literalWords = (template: string): string[] => {
@@ -308,6 +318,10 @@ describe('components only render', () => {
       [],
     );
     expect(literalWords(templateOf('<p>&copy; {year} {x}</p><span>1</span>'))).toEqual([]);
+    // Closing tags written with a space or attributes still end the stripped block.
+    expect(literalWords(templateOf('<script>x()</script ><style>a{}</style\t><p>{y}</p>'))).toEqual(
+      [],
+    );
     expect(literalWords(templateOf('<p>{a} and {b}</p>'))).toEqual(['and']);
     expect(literalCopyAttributes(templateOf('<img alt="A photo" />'))).toBe(1);
     expect(literalCopyAttributes(templateOf('<img alt={photo.alt} />'))).toBe(0);
