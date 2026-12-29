@@ -82,10 +82,11 @@ export const signupSchema = z.strictObject({
 });
 
 const slide = { word: text, label: text };
-// The chart's bar heights are CSS classes (the strict CSP allows no inline styles), so a bar can
-// use only the heights Hero.astro has a class for.
+// The charts' bar heights are CSS classes (the strict CSP allows no inline styles), so a bar can
+// use only the heights Hero.astro and StepTwo.astro each have a class for.
 export const BAR_HEIGHTS = [40, 62, 70, 74, 86, 100] as const;
 const barHeight = z.literal(BAR_HEIGHTS, 'must be one of 40, 62, 70, 74, 86 or 100');
+const bars = z.array(z.strictObject({ month: text, height: barHeight, low: z.boolean() })).min(1);
 
 export const heroSchema = z.strictObject({
   pill: text,
@@ -113,7 +114,7 @@ export const heroSchema = z.strictObject({
     title: text,
     stats: z.array(z.strictObject({ label: text, value: text })).min(1),
     chartLabel: text,
-    bars: z.array(z.strictObject({ month: text, height: barHeight, low: z.boolean() })).min(1),
+    bars,
     footStrong: text,
     foot: text,
   }),
@@ -192,10 +193,72 @@ export const stepOneSchema = z.strictObject({
   }),
 });
 
+// Step 2: the four parts of a good prompt, in the order the strong prompts and the legend show
+// them (each part has its own colour).
+const promptParts = z.strictObject({ situation: text, want: text, rules: text, format: text });
+const weakSide = z.strictObject({ prompt: text, response: z.array(text).min(1), why: text });
+const stat = z.strictObject({ label: text, value: text });
+const legendPart = z.strictObject({ title: text, text });
+// The numbers in the AI responses and the dashboard are illustrations, which need no evidence
+// entries only because the page labels them as an example and as sample data (AGENTS.md rule 6).
+// So those two labels must keep saying so.
+const exampleLabel = text.refine(
+  (s) => /\bexample\b/i.test(s),
+  'must say it is an example (like "Example AI response"): the label is why its numbers need no evidence entries',
+);
+const sampleLabel = text.refine(
+  (s) => /\bsample\b/i.test(s),
+  'must say it is sample data (like "Sample data."): the label is why its numbers need no evidence entries',
+);
+
+export const stepTwoSchema = z.strictObject({
+  eyebrow: text,
+  title: text,
+  lead: text,
+  sub: text,
+  intro: text,
+  tabsLabel: text,
+  weakLabel: text,
+  strongLabel: text,
+  responseLabel: exampleLabel,
+  missesLabel: text,
+  worksLabel: text,
+  dinner: z.strictObject({
+    tab: text,
+    weak: weakSide,
+    strong: z.strictObject({
+      prompt: promptParts,
+      answer: z.array(z.strictObject({ title: text, note: text, ready: z.boolean() })).min(1),
+      why: text,
+    }),
+  }),
+  dashboard: z.strictObject({
+    tab: text,
+    weak: weakSide,
+    strong: z.strictObject({
+      prompt: promptParts,
+      revenue: stat,
+      topProduct: stat,
+      slowest: stat,
+      chartLabel: text,
+      bars,
+      note: text,
+      sampleLabel,
+      why: text,
+    }),
+  }),
+  legend: z.strictObject({
+    situation: legendPart,
+    want: legendPart,
+    rules: legendPart,
+    format: legendPart,
+  }),
+});
+
 const standIn = z.strictObject({ eyebrow: text, title: text });
 export const homeSchema = z.strictObject({
   pageTitle: text,
-  standIns: z.strictObject({ talk: standIn, start: standIn, prompts: standIn }),
+  standIns: z.strictObject({ start: standIn, prompts: standIn }),
 });
 
 /** Every content file and its schema. The tests read this list, so a new file must join it. */
@@ -207,5 +270,6 @@ export const CONTENT_FILES = {
   'src/content/ticker.json': tickerSchema,
   'src/content/steps.json': stepsSchema,
   'src/content/step-one.json': stepOneSchema,
+  'src/content/step-two.json': stepTwoSchema,
   'src/content/home.json': homeSchema,
 } as const;

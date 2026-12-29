@@ -209,7 +209,77 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/content/home.json"]
+      "usedIn": ["src/content/step-two.json"]
+    },
+    {
+      "id": "step-2-picky-kids",
+      "claim": "and two picky kids",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "Part of a made-up situation in the strong example prompt, not a claim about anyone",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/step-two.json"]
+    },
+    {
+      "id": "step-2-three-ideas",
+      "claim": "Give me 3 dinner ideas",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "The number of ideas the strong example prompt asks for",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/step-two.json"]
+    },
+    {
+      "id": "step-2-thirty-minutes",
+      "claim": "I can make in 30 minutes or less",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "The time limit the strong example prompt sets",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/step-two.json"]
+    },
+    {
+      "id": "step-2-one-page",
+      "claim": "Build a one-page dashboard",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "The length the second strong example prompt asks for",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/step-two.json"]
+    },
+    {
+      "id": "step-2-one-sentence",
+      "claim": "one sentence on what to fix",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "The length of advice the second strong example prompt asks for",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/step-two.json"]
+    },
+    {
+      "id": "step-2-one-ask",
+      "claim": "One clear ask.",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "Advice in the four-part legend, not a measured result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/step-two.json"]
+    },
+    {
+      "id": "step-2-two-versions",
+      "claim": "two versions.",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "An example format in the four-part legend, not a measured result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/step-two.json"]
     },
     {
       "id": "step-3-eyebrow",

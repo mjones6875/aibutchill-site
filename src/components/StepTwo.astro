@@ -1,0 +1,688 @@
+---
+// Step 2 · "Here's why the prompt matters" (BUILD.md 5.1 item 5, Step 7). Approved copy from the
+// v2 copy deck and the Main mockup (the mockup wins where they differ), kept in
+// src/content/step-two.json. Two buttons pick an example, each a weak prompt and a strong one with
+// an example AI response; the second response is a dashboard labelled as sample data. The buttons
+// report aria-pressed. The four-part legend below names the colours of the strong prompts, and is
+// a 2x2 grid on phones. Each part of a strong prompt also carries its legend title as hidden
+// text, so the parts are not told apart by colour alone (WCAG 1.4.1). src/scripts/step-two.ts
+// switches the examples; it shows no words of its own.
+// Without JavaScript the first example shows and the buttons stay hidden.
+// The numbers in the responses and the dashboard are illustrations inside an example the page
+// labels as one, so they need no evidence entries (AGENTS.md rule 6); the schema keeps those two
+// labels saying so. The other numbers (the eyebrow's time, the prompts' and the legend's counts)
+// have approved entries in src/content/evidence.json. The list numbers are ordinals.
+// No inline styles: the strict CSP allows only site files, so the bar heights are classes
+// (src/lib/content-schema.ts lists the heights there is a class for).
+import { stepTwo } from '../lib/content';
+
+const t = stepTwo;
+// The four parts of a prompt, in the order the strong prompts and the legend show them; each part
+// has its own colour class.
+const PARTS = ['situation', 'want', 'rules', 'format'] as const;
+const examples = [
+  { id: 'talk-dinner', ...t.dinner },
+  { id: 'talk-dashboard', ...t.dashboard },
+];
+const dinner = t.dinner.strong;
+const dash = t.dashboard.strong;
+const stats = [
+  { ...dash.revenue, kind: 'number' },
+  { ...dash.topProduct, kind: 'words' },
+  { ...dash.slowest, kind: 'low' },
+];
+---
+
+<section id="talk" class="wrap talk" aria-labelledby="talk-title" data-talk>
+  <div class="deco talk-circle-a" aria-hidden="true"></div>
+  <div class="deco talk-circle-b" aria-hidden="true"></div>
+  <div class="deco talk-circle-c" aria-hidden="true"></div>
+  <div class="dots talk-dots" aria-hidden="true"></div>
+  <div class="panel">
+    <div class="talk-head">
+      <p class="eyebrow talk-eyebrow">{t.eyebrow}</p>
+      <h2 id="talk-title" class="talk-title">
+        {t.title}
+      </h2>
+      <p class="talk-lead">
+        <svg
+          class="talk-check"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+        </svg>
+        <span>{t.lead}</span>
+      </p>
+      <p class="talk-sub">{t.sub}</p>
+      <p class="talk-intro">{t.intro}</p>
+    </div>
+
+    <div class="talk-tabs" role="group" aria-label={t.tabsLabel} data-talk-tabs hidden>
+      {examples.map((ex, i) => (
+        <button
+          type="button"
+          class="talk-tab"
+          data-talk-tab
+          aria-pressed={i === 0 ? 'true' : 'false'}
+          aria-controls={ex.id}
+        >
+          {ex.tab}
+        </button>
+      ))}
+    </div>
+
+    {examples.map((ex, i) => (
+      <div id={ex.id} class="talk-example" data-talk-example hidden={i !== 0}>
+        <div class="talk-card talk-weak">
+          <h3 class="talk-pill talk-pill-weak">{t.weakLabel}</h3>
+          <p class="talk-prompt">{ex.weak.prompt}</p>
+          <p class="talk-response-label">{t.responseLabel}</p>
+          <div class="talk-response">
+            {ex.weak.response.map((line) => (
+              <p>{line}</p>
+            ))}
+          </div>
+          <p class="talk-why talk-misses">
+            <strong>{t.missesLabel}</strong> <span>{ex.weak.why}</span>
+          </p>
+        </div>
+
+        <div class="talk-card talk-strong">
+          <h3 class="talk-pill talk-pill-strong">{t.strongLabel}</h3>
+          <p class="talk-prompt talk-prompt-strong" data-talk-strong-prompt>
+            {PARTS.map((part) => (
+              <>
+                <span class="visually-hidden">
+                  {t.legend[part].title}
+                  {': '}
+                </span>
+                <span class={`talk-seg-${part}`}>{ex.strong.prompt[part]}</span>{' '}
+              </>
+            ))}
+          </p>
+          <p class="talk-response-label">{t.responseLabel}</p>
+          {i === 0 ? (
+            <ul class="talk-answer">
+              {dinner.answer.map((a) => (
+                <li>
+                  <strong>{a.title}</strong>
+                  <span class:list={['talk-note', a.ready ? 'talk-note-ready' : 'talk-note-grab']}>
+                    {a.note}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div class="talk-dash">
+              <div class="talk-stats">
+                {stats.map((s) => (
+                  <div>
+                    <span class="talk-stat-label">{s.label}</span>
+                    <span class:list={['talk-stat', `talk-stat-${s.kind}`]}>{s.value}</span>
+                  </div>
+                ))}
+              </div>
+              <div class="talk-bars" role="img" aria-label={dash.chartLabel}>
+                {dash.bars.map((b) => (
+                  <span class="talk-bar">
+                    <span
+                      class:list={['talk-bar-fill', `talk-h${b.height}`, { 'talk-bar-low': b.low }]}
+                    />
+                    <span class="talk-bar-month">{b.month}</span>
+                  </span>
+                ))}
+              </div>
+              <p class="talk-dash-note">
+                {dash.note} <span class="talk-sample">{dash.sampleLabel}</span>
+              </p>
+            </div>
+          )}
+          <p class="talk-why talk-works">
+            <strong>{t.worksLabel}</strong> <span>{ex.strong.why}</span>
+          </p>
+        </div>
+      </div>
+    ))}
+
+    <ul class="talk-legend">
+      {PARTS.map((part) => (
+        <li class={`talk-legend-${part}`}>
+          <span class="talk-legend-title">
+            <span class="talk-legend-dot" aria-hidden="true"></span>
+            {t.legend[part].title}
+          </span>
+          <p>{t.legend[part].text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script src="../scripts/step-two.ts"></script>
+
+<style>
+  /* Lands below the sticky header when a step card jumps here. */
+  .talk {
+    position: relative;
+    padding-bottom: 110px;
+    scroll-margin-top: 96px;
+  }
+
+  @media (max-width: 400px) {
+    .talk {
+      scroll-margin-top: 160px;
+    }
+  }
+
+  /* Still decorations: the mockup's slow drift would be one more endless loop to pause. */
+  .talk-circle-a {
+    width: 460px;
+    height: 460px;
+    right: -150px;
+    top: -60px;
+    background: var(--accent-soft);
+  }
+
+  .talk-circle-b {
+    width: 340px;
+    height: 340px;
+    left: -130px;
+    top: 38%;
+    border: 2px solid var(--amber);
+  }
+
+  .talk-circle-c {
+    width: 240px;
+    height: 240px;
+    left: -60px;
+    bottom: 40px;
+    background: var(--amber-soft);
+  }
+
+  .talk-dots {
+    width: 260px;
+    height: 180px;
+    right: -20px;
+    bottom: 60px;
+  }
+
+  .talk-head {
+    max-width: 760px;
+  }
+
+  .talk-eyebrow {
+    background: var(--amber);
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .talk-title {
+    font-weight: 800;
+    font-size: var(--size-h2);
+    line-height: 1.05;
+    margin: 0 0 16px;
+  }
+
+  .talk-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 14px;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  .talk-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  .talk-sub {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: var(--size-sub);
+    line-height: 1.25;
+    margin: 0 0 10px;
+    color: var(--muted);
+  }
+
+  .talk-intro {
+    margin: 0 0 28px;
+    color: var(--muted);
+  }
+
+  .talk-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .talk-tabs[hidden] {
+    display: none;
+  }
+
+  .talk-tab {
+    min-height: var(--tap);
+    padding: 0 20px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+    font: 600 15px var(--font-body);
+    cursor: pointer;
+  }
+
+  .talk-tab[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--surface);
+  }
+
+  .talk-example {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    align-items: stretch;
+  }
+
+  .talk-example[hidden] {
+    display: none;
+  }
+
+  .talk-card {
+    flex: 1 1 340px;
+    min-width: 0;
+    border-radius: var(--radius-card-lg);
+    padding: clamp(20px, 3vw, 30px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .talk-weak {
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+
+  .talk-strong {
+    background: var(--accent-soft);
+    color: var(--dark-deep);
+  }
+
+  .talk-pill {
+    align-self: flex-start;
+    font: 700 12px/1.2 var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+  }
+
+  .talk-pill-weak {
+    background: var(--warn-soft);
+    color: var(--warn-text);
+  }
+
+  .talk-pill-strong {
+    background: var(--dark-deep);
+    color: var(--seg-situation);
+  }
+
+  .talk-prompt {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    line-height: 1.6;
+    background: var(--dark-island);
+    color: var(--paper);
+    border-radius: 16px;
+    padding: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  .talk-prompt-strong {
+    font-size: var(--size-prompt);
+    line-height: 1.7;
+  }
+
+  .talk-seg-situation {
+    color: var(--seg-situation);
+  }
+
+  .talk-seg-want {
+    color: var(--seg-want);
+  }
+
+  .talk-seg-rules {
+    color: var(--seg-rules);
+  }
+
+  .talk-seg-format {
+    color: var(--seg-format);
+  }
+
+  .talk-response-label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .talk-strong .talk-response-label {
+    color: var(--text-3);
+  }
+
+  .talk-response {
+    background: var(--inset);
+    border-radius: 16px;
+    padding: 16px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .talk-response p {
+    margin: 0;
+  }
+
+  .talk-why {
+    margin: auto 0 0;
+    font-size: 15px;
+  }
+
+  .talk-misses strong {
+    color: var(--danger-text);
+  }
+
+  .talk-misses span {
+    color: var(--muted);
+  }
+
+  .talk-works strong {
+    color: var(--success-text);
+  }
+
+  .talk-works span {
+    color: var(--text-3);
+  }
+
+  .talk-answer {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .talk-answer li {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .talk-note {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .talk-note-ready {
+    color: var(--success-icon);
+  }
+
+  .talk-note-grab {
+    color: var(--amber-ink);
+  }
+
+  /* The stats switch to rows by the dashboard's own width, which jumps when the two cards sit side
+     by side, not by the screen's. */
+  .talk-dash {
+    container-type: inline-size;
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .talk-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .talk-stats > div {
+    display: flex;
+    flex-direction: column;
+    background: var(--inset);
+    border-radius: 12px;
+    padding: 10px;
+    min-width: 0;
+  }
+
+  .talk-stat-label {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .talk-stat {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 20px;
+  }
+
+  .talk-stat-words {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+
+  .talk-stat-low {
+    color: var(--danger-text);
+  }
+
+  /* A definite height, so the bars' percentage heights resolve. */
+  .talk-bars {
+    height: 110px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  /* Each bar is two rows, the fill area then the month, so a fill's percentage height is measured
+     against the fill area alone (as in the hero chart). */
+  .talk-bar {
+    flex: 1;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    justify-items: center;
+    row-gap: 4px;
+    height: 100%;
+  }
+
+  .talk-bar-fill {
+    align-self: end;
+    width: 100%;
+    border-radius: 8px 8px 3px 3px;
+    background: var(--accent);
+    transform-origin: bottom;
+  }
+
+  .talk-bar-low {
+    background: var(--coral);
+  }
+
+  .talk-h40 {
+    height: 40%;
+  }
+
+  .talk-h62 {
+    height: 62%;
+  }
+
+  .talk-h70 {
+    height: 70%;
+  }
+
+  .talk-h74 {
+    height: 74%;
+  }
+
+  .talk-h86 {
+    height: 86%;
+  }
+
+  .talk-h100 {
+    height: 100%;
+  }
+
+  /* The bars grow when the dashboard example is picked, never on first paint. */
+  .talk-enter .talk-bar-fill {
+    animation: talk-grow 0.9s ease-out both;
+  }
+
+  @keyframes talk-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  .talk-bar-month {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .talk-dash-note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Two columns until all four fit in one row. */
+  .talk-legend {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  @media (min-width: 1000px) {
+    .talk-legend {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .talk-legend li {
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 18px;
+    min-width: 0;
+  }
+
+  .talk-legend-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+  }
+
+  .talk-legend-dot {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border-radius: 50%;
+  }
+
+  .talk-legend p {
+    margin: 6px 0 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .talk-legend-situation .talk-legend-title {
+    color: var(--success);
+  }
+
+  .talk-legend-situation .talk-legend-dot {
+    background: var(--kente-green);
+  }
+
+  .talk-legend-want .talk-legend-title {
+    color: var(--accent);
+  }
+
+  .talk-legend-want .talk-legend-dot {
+    background: var(--amber);
+  }
+
+  .talk-legend-rules .talk-legend-title {
+    color: var(--danger-text);
+  }
+
+  .talk-legend-rules .talk-legend-dot {
+    background: var(--coral);
+  }
+
+  .talk-legend-format .talk-legend-title {
+    color: var(--legend-blue);
+  }
+
+  .talk-legend-format .talk-legend-dot {
+    background: var(--legend-blue);
+  }
+
+  /* A narrow dashboard: three boxes side by side would split the numbers and words, so each stat
+     is one row, its label on the left and its value on the right. */
+  @container (max-width: 420px) {
+    .talk-stats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .talk-stats > div {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px 12px;
+    }
+
+    .talk-stat-label {
+      font-size: 13px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .talk {
+      padding-bottom: 56px;
+    }
+
+    .talk-legend li {
+      padding: 14px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .talk-enter .talk-bar-fill {
+      animation: none;
+    }
+  }
+</style>

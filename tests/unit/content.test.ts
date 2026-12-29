@@ -11,6 +11,7 @@ import {
   headerSchema,
   heroSchema,
   stepsSchema,
+  stepTwoSchema,
   text,
 } from '../../src/lib/content-schema';
 import {
@@ -208,11 +209,17 @@ describe('content schema rules', () => {
     expect(headerSchema.safeParse({ ...header, nav }).success).toBe(false);
   });
 
-  // Each allowed height must have its .hero-h<height> class in Hero.astro, and every such class an
-  // allowed height, so the schema never lets a bar through that would be drawn with no height.
-  it('the allowed bar heights match the chart classes in Hero.astro exactly', () => {
-    const css = readFileSync(join(ROOT, 'src/components/Hero.astro'), 'utf8');
-    const classes = [...css.matchAll(/\.hero-h(\d+)\s*\{/g)].map((m) => Number(m[1]));
+  // Each allowed height must have its .<prefix>-h<height> class in each chart's component, and
+  // every such class an allowed height, so the schema never lets a bar through that would be drawn
+  // with no height.
+  it.each([
+    ['src/components/Hero.astro', 'hero'],
+    ['src/components/StepTwo.astro', 'talk'],
+  ])('the allowed bar heights match the chart classes in %s exactly', (file, prefix) => {
+    const css = readFileSync(join(ROOT, file), 'utf8');
+    const classes = [...css.matchAll(new RegExp(`\\.${prefix}-h(\\d+)\\s*\\{`, 'g'))].map((m) =>
+      Number(m[1]),
+    );
     expect([...classes].sort((a, b) => a - b)).toEqual([...BAR_HEIGHTS].sort((a, b) => a - b));
   });
 
@@ -221,6 +228,41 @@ describe('content schema rules', () => {
     const bars = [{ month: 'Jan', height: 50, low: false }];
     const changed = { ...hero, dashboard: { ...hero.dashboard, bars } };
     expect(heroSchema.safeParse(changed).success).toBe(false);
+  });
+
+  // The sample-number exemption (AGENTS.md rule 6) depends on these two labels, so a relabel that
+  // drops "example" or "sample" must fail.
+  it.each([
+    ['the response label without "example"', { responseLabel: 'AI response' }],
+    ['the response label with "example" inside a longer word', { responseLabel: 'Examples AI' }],
+  ])('Step 2 refuses %s', (_label, change) => {
+    const two = readJson('src/content/step-two.json') as Record<string, unknown>;
+    expect(stepTwoSchema.safeParse({ ...two, ...change }).success).toBe(false);
+  });
+
+  it.each(['Data.', 'Samples aside.', ''])(
+    'the Step 2 dashboard refuses the sample label %j',
+    (label) => {
+      const two = readJson('src/content/step-two.json') as {
+        dashboard: { strong: Record<string, unknown> };
+      };
+      const strong = { ...two.dashboard.strong, sampleLabel: label };
+      const changed = { ...two, dashboard: { ...two.dashboard, strong } };
+      expect(stepTwoSchema.safeParse(changed).success).toBe(false);
+    },
+  );
+
+  it('the Step 2 labels accept other wording that still says so', () => {
+    const two = readJson('src/content/step-two.json') as {
+      dashboard: { strong: Record<string, unknown> };
+    };
+    const strong = { ...two.dashboard.strong, sampleLabel: 'This is sample data.' };
+    const changed = {
+      ...two,
+      responseLabel: 'An example AI response',
+      dashboard: { ...two.dashboard, strong },
+    };
+    expect(stepTwoSchema.safeParse(changed).success).toBe(true);
   });
 
   it('the steps refuse anything but 4 cards', () => {
