@@ -294,10 +294,11 @@ test.describe('hero', () => {
     await expect(page).toHaveURL(/#week$/);
     await expect(page.getByRole('heading', { name: stepOne.title })).toBeInViewport();
     await page.goto('/');
-    await expect(page.getByRole('link', { name: hero.secondaryButton.label })).toHaveAttribute(
-      'href',
-      '/prompts',
-    );
+    await expect(
+      page
+        .locator('[data-hero]')
+        .getByRole('link', { name: hero.secondaryButton.label, exact: true }),
+    ).toHaveAttribute('href', '/prompts');
   });
 
   // axe only checks what is shown, and four slides start hidden, so check each one in turn,
