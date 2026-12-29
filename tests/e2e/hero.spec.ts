@@ -71,8 +71,13 @@ const expectStillTickerReachable = async (page: Page) => {
   });
   await ticker.focus();
   // A visible amber ring (it sits on a dark band), drawn inside the band's edges, square corners.
+  // With reduced motion, global.css gives every element a 0.01ms transition, and with no
+  // transition-property set it covers all properties, so the ring's colour, width and offset
+  // transition in for 0.01ms. Read it once those transitions are done, as it is drawn, not
+  // mid-way (a slow runner caught the starting values).
   expect(
     await ticker.evaluate((el) => {
+      for (const a of el.getAnimations()) if (a instanceof CSSTransition) a.finish();
       const s = getComputedStyle(el);
       return {
         focusVisible: el.matches(':focus-visible'),
@@ -547,8 +552,17 @@ test.describe('hero and ticker with reduced motion', () => {
     await expect(pauseButton(page)).toBeHidden();
     await page.clock.runFor(20000);
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
+    // A 0.01ms transition from the reduced-motion rule (see expectStillTickerReachable) is not
+    // motion. A longer transition (the reduced-motion rule not applying) or any animation counts.
     const running = await page.evaluate(
-      () => document.getAnimations().filter((a) => a.playState === 'running').length,
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.playState === 'running' &&
+              !(a instanceof CSSTransition && Number(a.effect?.getComputedTiming().duration) <= 1),
+          ).length,
     );
     expect(running, 'running animations').toBe(0);
     expect(await tickerTrack(page).evaluate((el) => getComputedStyle(el).animationName)).toBe(

@@ -276,11 +276,18 @@ test.describe('Step 1 with reduced motion', () => {
     await expect(phone(page)).toHaveAttribute('data-ph', '6');
     await page.clock.runFor(9000);
     await expect(phone(page)).toHaveAttribute('data-ph', '6');
-    const running = await page
-      .locator('#week')
-      .evaluate(
-        (el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length,
-      );
+    const running = await page.locator('#week').evaluate(
+      // A 0.01ms transition from the reduced-motion rule is not motion; a longer transition (that
+      // rule not applying) or any animation counts (as in hero.spec.ts).
+      (el) =>
+        el
+          .getAnimations({ subtree: true })
+          .filter(
+            (a) =>
+              a.playState === 'running' &&
+              !(a instanceof CSSTransition && Number(a.effect?.getComputedTiming().duration) <= 1),
+          ).length,
+    );
     expect(running, 'running animations in Step 1').toBe(0);
   });
 });
