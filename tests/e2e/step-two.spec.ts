@@ -400,11 +400,51 @@ test.describe('Step 2', () => {
 });
 
 // Windows High Contrast mode: the browser swaps the page's colours for system colours, which can
-// make both buttons look the same; the picked one must still be drawn differently.
+// make both buttons look the same and draw the chart's bars in the dashboard's own colour; the
+// picked button must still be drawn differently, and the bars must stay visible.
 test.describe('Step 2 in forced-colours mode', () => {
+  test('the dashboard bars stay visible against it, and the low month stands out', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/');
+    expect(
+      await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+      'forced colours on',
+    ).toBe(true);
+    await tab(page, 1).click();
+    await settle(page);
+    const chart = page.locator('.talk-bars');
+    await expect(chart).toBeVisible();
+    const drawn = await chart.evaluate((el) => {
+      const bg = (e: Element) => getComputedStyle(e).backgroundColor;
+      const card = el.closest('.talk-dash');
+      const fills = [...el.querySelectorAll('.talk-bar-fill')];
+      return {
+        card: card ? bg(card) : '',
+        bars: fills.filter((f) => !f.classList.contains('talk-bar-low')).map(bg),
+        low: fills.filter((f) => f.classList.contains('talk-bar-low')).map(bg),
+      };
+    });
+    // The card must be a solid colour, or comparing against it proves nothing.
+    expect(drawn.card, 'the card behind the bars').toMatch(/^rgb\(/);
+    expect(drawn.bars.length, 'bars drawn').toBeGreaterThan(0);
+    expect(drawn.low.length, 'one low bar').toBe(1);
+    for (const [i, b] of drawn.bars.entries()) {
+      expect(b, `bar ${i} against its card`).not.toBe(drawn.card);
+    }
+    expect(new Set(drawn.bars).size, 'the other bars share one colour').toBe(1);
+    expect(drawn.low[0], 'the low bar against its card').not.toBe(drawn.card);
+    expect(drawn.low[0], 'the low bar against the others').not.toBe(drawn.bars[0]);
+  });
+
   test('the picked example button still looks different from the other', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/');
+    expect(
+      await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+      'forced colours on',
+    ).toBe(true);
     const look = (i: number) =>
       tab(page, i).evaluate((el) => {
         const s = getComputedStyle(el);

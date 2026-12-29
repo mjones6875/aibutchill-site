@@ -546,6 +546,20 @@ const stats = [
     background: var(--coral);
   }
 
+  /* Forced-colour modes (Windows High Contrast) replace background colours, which would draw the
+     bars in the card's own colour, so they vanish. Here the bars use the system text colour and
+     the low month the system highlight colour. */
+  @media (forced-colors: active) {
+    .talk-bar-fill {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    .talk-bar-low {
+      background: Highlight;
+    }
+  }
+
   .talk-h40 {
     height: 40%;
   }

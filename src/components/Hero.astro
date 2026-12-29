@@ -578,6 +578,20 @@ const slideLabels = [photoSlide, kitchen, dashboard, email, family].map((s) => s
     background: var(--coral);
   }
 
+  /* Forced-colour modes (Windows High Contrast) replace background colours, which would draw the
+     bars in the card's own colour, so they vanish. Here the bars use the system text colour and
+     the low month the system highlight colour. */
+  @media (forced-colors: active) {
+    .hero-bar-fill {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    .hero-bar-low {
+      background: Highlight;
+    }
+  }
+
   .hero-h40 {
     height: 40%;
   }
@@ -725,6 +739,20 @@ const slideLabels = [photoSlide, kitchen, dashboard, email, family].map((s) => s
   .hero-dot[aria-pressed='true'] span {
     width: 28px;
     background: var(--accent);
+  }
+
+  /* Forced-colour modes (Windows High Contrast) replace background colours, which drew the dots
+     in the page's own colour, so the controls vanished. Here they use the system text colour, and
+     the shown slide's dot the highlight colour (it is also wider). */
+  @media (forced-colors: active) {
+    .hero-dot span {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    .hero-dot[aria-pressed='true'] span {
+      background: Highlight;
+    }
   }
 
   .hero-pause {
