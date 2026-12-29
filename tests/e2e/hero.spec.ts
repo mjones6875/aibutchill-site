@@ -630,3 +630,40 @@ test.describe('ticker', () => {
     expect(state).toEqual({ repeatShown: true, noScroll: true });
   });
 });
+
+// Windows High Contrast mode replaces background colours, which drew the bars in the card's own
+// colour; they must stay visible, with the low month told apart.
+test.describe('the hero chart in forced-colours mode', () => {
+  test('the bars stay visible against the card, and the low month stands out', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await pausedClock(page);
+    await page.goto('/');
+    expect(
+      await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+      'forced colours on',
+    ).toBe(true);
+    await dots(page).nth(2).click();
+    const chart = page.locator('.hero-bars');
+    await expect(chart).toBeVisible();
+    const drawn = await chart.evaluate((el) => {
+      const bg = (e: Element) => getComputedStyle(e).backgroundColor;
+      const card = el.closest('.hero-card');
+      const fills = [...el.querySelectorAll('.hero-bar-fill')];
+      return {
+        card: card ? bg(card) : '',
+        bars: fills.filter((f) => !f.classList.contains('hero-bar-low')).map(bg),
+        low: fills.filter((f) => f.classList.contains('hero-bar-low')).map(bg),
+      };
+    });
+    // The card must be a solid colour, or comparing against it proves nothing.
+    expect(drawn.card, 'the card behind the bars').toMatch(/^rgb\(/);
+    expect(drawn.bars.length, 'bars drawn').toBeGreaterThan(0);
+    expect(drawn.low.length, 'one low bar').toBe(1);
+    for (const [i, b] of drawn.bars.entries()) {
+      expect(b, `bar ${i} against its card`).not.toBe(drawn.card);
+    }
+    expect(new Set(drawn.bars).size, 'the other bars share one colour').toBe(1);
+    expect(drawn.low[0], 'the low bar against its card').not.toBe(drawn.card);
+    expect(drawn.low[0], 'the low bar against the others').not.toBe(drawn.bars[0]);
+  });
+});

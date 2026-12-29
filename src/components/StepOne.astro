@@ -667,6 +667,27 @@ const transcript = `${demo.transcriptYou} ${demo.message} ${demo.transcriptAi} $
     color: var(--amber);
   }
 
+  /* Forced-colour modes (Windows High Contrast) replace the background above with the same system
+     colour for every caption, so the shown step is drawn in the system highlight colours, and its
+     focus ring (no longer forced) in the system text colour. */
+  @media (forced-colors: active) {
+    .week-caption[aria-pressed='true'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .week-caption[aria-pressed='true']:focus-visible {
+      outline-color: CanvasText;
+    }
+
+    /* The opt-out above is inherited, so the number circle gets system colours too. */
+    .week-caption[aria-pressed='true'] .week-caption-n {
+      background: HighlightText;
+      color: Highlight;
+    }
+  }
+
   /* Phones: the demo title gives way to the full-width toggle. */
   @media (max-width: 640px) {
     .week {

@@ -142,16 +142,6 @@
       "usedIn": ["src/content/steps.json"]
     },
     {
-      "id": "step-2-four-things",
-      "claim": "The 4 things to tell AI so it actually helps.",
-      "source": "Approved site copy (the homepage steps)",
-      "scope": "The number of prompt parts Step 2 teaches, not a result",
-      "approved": true,
-      "approvedBy": "Marlon Jones",
-      "approvedOn": "2026-12-27",
-      "usedIn": ["src/content/steps.json"]
-    },
-    {
       "id": "step-1-eyebrow",
       "claim": "Step 1 · 2 minutes",
       "source": "Approved site copy (the homepage steps)",

@@ -426,6 +426,63 @@ test.describe('Step 6 details', () => {
   });
 });
 
+// Windows High Contrast mode gives every caption the same system colours; the shown step must still
+// be drawn differently, with a focus ring in the system text colour.
+test.describe('Step 1 captions in forced-colours mode', () => {
+  test('the shown step stays visible, and its focus ring shows', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await pausedClock(page);
+    await page.goto('/');
+    expect(
+      await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+      'forced colours on',
+    ).toBe(true);
+    await openDemo(page);
+    const captions = page.locator('[data-week-caption]');
+    // Each caption fades its background (0.3s), so it is read once that has finished. A caption
+    // with a transparent background shows what is behind it, so the colour compared is the first
+    // non-transparent background from the caption up: what is drawn, not the caption's setting.
+    const look = (i: number) =>
+      captions.nth(i).evaluate(async (el) => {
+        await Promise.all(el.getAnimations().map((a) => a.finished));
+        let shown = '';
+        for (let e: Element | null = el; e && !shown; e = e.parentElement) {
+          const c = getComputedStyle(e).backgroundColor;
+          if (!/^rgba\(.*,\s*0\)$/.test(c)) shown = c;
+        }
+        return { background: shown || 'page', color: getComputedStyle(el).color };
+      });
+    await captions.nth(1).click();
+    await expect(captions.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    const shown = await look(1);
+    const other = await look(0);
+    // Both must be real drawn colours, or the comparison proves nothing.
+    expect(shown.background, 'the shown step background').toMatch(/^rgb/);
+    expect(other.background, 'another step background').toMatch(/^rgb/);
+    expect(shown.background, 'the shown step background against another').not.toBe(
+      other.background,
+    );
+    await captions.nth(2).click();
+    await expect(captions.nth(2)).toHaveAttribute('aria-pressed', 'true');
+    expect(await look(2), 'the newly shown step').toEqual(shown);
+    expect(await look(1), 'the step no longer shown').toEqual(other);
+    await captions.nth(1).focus();
+    await page.keyboard.press('Tab');
+    await expect(captions.nth(2)).toBeFocused();
+    const ring = await captions.nth(2).evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'CanvasText';
+      document.body.append(probe);
+      const canvasText = getComputedStyle(probe).color;
+      probe.remove();
+      const s = getComputedStyle(el);
+      return { style: s.outlineStyle, color: s.outlineColor, canvasText };
+    });
+    expect(ring.style, 'focus ring style').toBe('solid');
+    expect(ring.color, 'focus ring colour').toBe(ring.canvasText);
+  });
+});
+
 test.describe('Step 1 captions with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
