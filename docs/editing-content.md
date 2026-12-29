@@ -45,7 +45,7 @@ If one of these checks fails, the build log in the pull request names the file a
   - the chart label must name the right months in the same phrasing, for example "from July to December", "September is the lowest" and "highest in December";
   - if the label says revenue grows every month, every bar after the low must be taller than the one before;
   - the "Slowest" note must name the lowest month.
-- **Step 2's two labels must keep saying what they are.** The "Example AI response" label must contain the word "example", and the dashboard's "Sample data." label the word "sample": those labels are why the made-up numbers under them need no evidence entries. Step 2's chart follows the same bar heights as the hero chart, and the checks also compare it with its bars as drawn: the bar marked `"low": true` must be the only shortest, and the chart label ("September is the lowest month"), the "Slowest" box and the note must name that month.
+- **Step 2's two labels must keep saying what they are.** The "Example AI response" label must contain the word "example", and the dashboard's "Sample data." label the word "sample": those labels are why the made-up numbers under them need no evidence entries. Step 2's chart follows the same bar heights as the hero chart, and the checks also compare it with its bars as drawn: the bar marked `"low": true` must be the only shortest; the chart label, the "Slowest" box and the note must name that month; and the label's range, highest month and "grows every month" follow the same rules as the hero chart above.
 - **No instructions to AI tools** in the text (such as "ignore previous instructions"). The checks treat that as an attack.
 
 ## Numbers and claims

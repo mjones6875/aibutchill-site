@@ -209,6 +209,32 @@ test.describe('Step 2', () => {
       noteWords.some((w) => w.startsWith(lowMonth)),
       'the note names the lowest month',
     ).toBe(true);
+    // Whatever else the label says must be true of the bars as drawn (the same rules as the hero
+    // chart): the highest month, the range from the first to the last bar, and a rise every month
+    // after the low.
+    const highest = Math.max(...heights);
+    expect(heights.filter((h) => h === highest).length, 'no other bar is as tall').toBe(1);
+    const highMonth = d.bars[heights.indexOf(highest)]?.month ?? '?';
+    const namedHigh = /highest in (\p{L}+)/u.exec(label)?.[1] ?? '';
+    expect(namedHigh.startsWith(highMonth), 'the label names the highest month').toBe(true);
+    const range = /from (\p{L}+) to (\p{L}+)/u.exec(label);
+    if (range) {
+      expect(
+        range[1]?.startsWith(d.bars[0]?.month ?? '?'),
+        'the range starts at the first bar',
+      ).toBe(true);
+      expect(
+        range[2]?.startsWith(d.bars.at(-1)?.month ?? '?'),
+        'the range ends at the last bar',
+      ).toBe(true);
+    }
+    if (/grows every month/.test(label)) {
+      const after = heights.slice(lowIndex);
+      expect(
+        after.every((h, i) => i === 0 || h > (after[i - 1] ?? Infinity)),
+        'every month after the low is higher than the one before',
+      ).toBe(true);
+    }
   });
 
   test('the four-part legend shows each part, as a 2x2 grid on phones', async ({ page }) => {
@@ -301,28 +327,111 @@ test.describe('Step 2', () => {
     }
   });
 
+  // The bars' growth lasts 0.9s, which a slow runner could outlast between two clicks, so each
+  // animation is paused the moment it starts, and the test checks that the second click leaves
+  // those same animations in place, neither removed nor restarted, before letting them finish.
   test('picking the dashboard grows its bars, a second click does not cut that short, and then nothing moves', async ({
     page,
   }) => {
+    type Held = Window & { heldBars?: Animation[] };
     await page.goto('/');
-    const growing = () =>
-      examples(page)
-        .nth(1)
-        .locator('.talk-bar-fill')
-        .evaluateAll(
-          (els) =>
-            els.filter((el) => el.getAnimations().some((a) => a.playState === 'running')).length,
-        );
+    await page.evaluate(() => {
+      const w = window as Held;
+      w.heldBars = [];
+      document.addEventListener('animationstart', (event) => {
+        const el = event.target;
+        if (!(el instanceof Element) || !el.classList.contains('talk-bar-fill')) return;
+        for (const a of el.getAnimations()) {
+          a.pause();
+          w.heldBars?.push(a);
+        }
+      });
+    });
+    const bars = stepTwo.dashboard.strong.bars.length;
     await tab(page, 1).click();
-    expect(await growing(), 'bars growing as the dashboard comes in').toBe(
-      stepTwo.dashboard.strong.bars.length,
-    );
+    await expect
+      .poll(() => page.evaluate(() => (window as Held).heldBars?.length ?? 0), {
+        message: 'bars growing as the dashboard comes in',
+      })
+      .toBe(bars);
+    // Each held animation's progress before the second click. A restart would either start a new
+    // animation (the listener would hold and count it) or reset this one's progress.
+    // A pause takes effect a moment later (its ready promise settles then), so the progress is
+    // read only once every pause has taken hold.
+    const before = await page.evaluate(async () => {
+      const held = (window as Held).heldBars ?? [];
+      await Promise.all(held.map((a) => a.ready));
+      return held.map((a) => Number(a.currentTime));
+    });
     await tab(page, 1).click();
-    expect(await growing(), 'bars still growing after a second click').toBe(
-      stepTwo.dashboard.strong.bars.length,
+    // Two frames, so an animation the click started has normally fired its animationstart; the
+    // kept check below also catches one that has not (it would not be a held animation).
+    await page.evaluate(
+      () =>
+        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(0)))),
     );
+    const after = await examples(page)
+      .nth(1)
+      .locator('.talk-bar-fill')
+      .evaluateAll((els) => {
+        const held = (window as Held).heldBars ?? [];
+        return {
+          count: held.length,
+          kept: els.filter((el) => {
+            const now = el.getAnimations();
+            return (
+              now.length === 1 &&
+              held.includes(now[0] as Animation) &&
+              now[0]?.playState === 'paused'
+            );
+          }).length,
+          progress: held.map((a) => Number(a.currentTime)),
+        };
+      });
+    expect(after.count, 'no new growth started by the second click').toBe(bars);
+    expect(after.kept, 'the same growth, still in progress, after a second click').toBe(bars);
+    expect(after.progress, 'no growth reset by the second click').toEqual(before);
+    await page.evaluate(() => {
+      for (const a of (window as Held).heldBars ?? []) a.play();
+    });
     await settle(page);
     expect(await runningAnimations(page), 'nothing still moving').toBe(0);
+  });
+});
+
+// Windows High Contrast mode: the browser swaps the page's colours for system colours, which can
+// make both buttons look the same; the picked one must still be drawn differently.
+test.describe('Step 2 in forced-colours mode', () => {
+  test('the picked example button still looks different from the other', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/');
+    const look = (i: number) =>
+      tab(page, i).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return `${s.backgroundColor} | ${s.color} | ${s.borderTopColor}`;
+      });
+    const picked = await look(0);
+    const other = await look(1);
+    expect(picked, 'the picked button against the other').not.toBe(other);
+    await tab(page, 1).click();
+    expect(await look(1), 'the newly picked button').toBe(picked);
+    expect(await look(0), 'the button no longer picked').toBe(other);
+    // The picked button's focus ring is drawn in the system text colour, as the browser draws
+    // forced colours everywhere else, so it shows on any high-contrast background.
+    await tab(page, 0).focus();
+    await page.keyboard.press('Tab');
+    await expect(tab(page, 1)).toBeFocused();
+    const ring = await tab(page, 1).evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'CanvasText';
+      document.body.append(probe);
+      const canvasText = getComputedStyle(probe).color;
+      probe.remove();
+      const s = getComputedStyle(el);
+      return { style: s.outlineStyle, color: s.outlineColor, canvasText };
+    });
+    expect(ring.style, 'focus ring style').toBe('solid');
+    expect(ring.color, 'focus ring colour').toBe(ring.canvasText);
   });
 });
 

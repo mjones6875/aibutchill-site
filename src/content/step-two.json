@@ -57,7 +57,7 @@
       "revenue": { "label": "Revenue", "value": "$4,820" },
       "topProduct": { "label": "Top product", "value": "Meal bundle" },
       "slowest": { "label": "Slowest", "value": "Sep" },
-      "chartLabel": "Bar chart of monthly revenue, September is the lowest month",
+      "chartLabel": "Bar chart of monthly revenue from July to December: September is the lowest month, then revenue grows every month to its highest in December",
       "bars": [
         { "month": "Jul", "height": 62, "low": false },
         { "month": "Aug", "height": 74, "low": false },

@@ -291,6 +291,23 @@ const stats = [
     color: var(--surface);
   }
 
+  /* Windows High Contrast and other forced-colour modes replace the colours above with the same
+     system colours for both buttons, so the picked one is drawn in the system highlight colours. */
+  @media (forced-colors: active) {
+    .talk-tab[aria-pressed='true'] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    /* Opting out of forced colours above also stops the browser forcing the focus ring, so it is
+       set to the system text colour, which shows on any high-contrast background. */
+    .talk-tab[aria-pressed='true']:focus-visible {
+      outline-color: CanvasText;
+    }
+  }
+
   .talk-example {
     display: flex;
     flex-wrap: wrap;
