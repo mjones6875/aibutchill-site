@@ -64,8 +64,8 @@ The rules themselves live in `src/lib/content-schema.ts`, the build's loader `sr
 
 Every number on the site needs an approved entry in `src/content/evidence.json`, so nothing is ever made up. A check reads every number shown from the content files (digits, and number words such as "two", "twenty" or "one") and fails if an approved entry for that file doesn't cover it. There are two exceptions, and the check lists exactly where they apply:
 
-- **Numbers inside a box the page labels as a sample or an example:** the hero's four sample slides (each tagged "Sample ..."), and Step 2's example AI responses and sample dashboard (labelled "Example AI response" and "Sample data."). If a label stops saying "sample" or "example", its numbers need entries. The hero's rotating headline words and the slide dots' labels show outside the sample cards, so they always need entries.
-- **Numbers that only show an order:** one or two digits right after "Step " or "Prompt example " (like "Step 4").
+- **Numbers inside a box the page labels as a sample or an example:** the hero's four sample slides (each tagged "Sample ..."), and Step 2's example AI responses and sample dashboard (labelled "Example AI response" and "Sample data."). If a label stops saying "sample" or "example", its numbers need entries. For Step 2's two labels, the schema also refuses a label that stops saying so; changing that needs a reviewed change to `src/lib/content-schema.ts`. The hero's rotating headline words and the slide dots' labels show outside the sample cards, so they always need entries.
+- **Numbers that only show an order:** one or two digits right after "Step " or "Prompt example " in a section eyebrow or an example tab, then " ·" or the end of the text (like "Step 4 · Anytime").
 
 Link addresses, prompt ids and the path cards' filter names aren't checked, because they never show as text.
 
