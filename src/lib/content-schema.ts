@@ -152,6 +152,28 @@ export const stepsSchema = z.strictObject({
     .length(4),
 });
 
+// The safety notes must keep their meaning (Codex CX-39, Marlon 2026-12-29 and 2026-12-30): each
+// may be reworded, but must keep these words (any letter case, as whole words). The words are
+// fixed here, apart from the editable content, so removing a note's meaning is a guardrail change.
+export const REQUIRED_NOTE_WORDS = {
+  privacyTip: ['passwords', 'private info'],
+  privateNote: ['private details'],
+  goodToKnow: ['wrong', 'double-check', 'professional'],
+  healthNote: ['doctor'],
+} as const;
+// The words are the fixed constants above: lowercase letters, spaces and hyphens only, none of them
+// special in a pattern (a test checks that). The text is lowercased first and matched without
+// Unicode case folding, so a look-alike such as a long s doesn't count as an "s".
+const hasWord = (s: string, word: string): boolean =>
+  new RegExp(`(?<![\\p{L}\\p{N}-])${word}(?![\\p{L}\\p{N}-])`, 'u').test(s.toLowerCase());
+const noteWith = (key: keyof typeof REQUIRED_NOTE_WORDS) =>
+  text.refine(
+    (s) => REQUIRED_NOTE_WORDS[key].every((w) => hasWord(s, w)),
+    `must keep the words ${REQUIRED_NOTE_WORDS[key].map((w) => `"${w}"`).join(', ')}: they carry the note's meaning`,
+  );
+// The fitness note shows on every prompt in this category, so the category keeps this name.
+export const FITNESS_CATEGORY = 'Fitness';
+
 export const stepOneSchema = z.strictObject({
   eyebrow: text,
   title: text,
@@ -177,7 +199,7 @@ export const stepOneSchema = z.strictObject({
   fallbackTouch: text,
   freeTier: text,
   privacyTitle: text,
-  privacyText: text,
+  privacyText: noteWith('privacyTip'),
   demo: z.strictObject({
     title: text,
     showLabel: text,
@@ -303,6 +325,22 @@ export const promptsSchema = z
         });
       }
     });
+    if (!lib.categories.includes(FITNESS_CATEGORY)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['categories'],
+        message: 'must keep the Fitness category, whose prompts all show the fitness note',
+      });
+    }
+    lib.prompts.forEach((p, i) => {
+      if (p.category === FITNESS_CATEGORY && !p.healthNote) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['prompts', i, 'healthNote'],
+          message: 'must be true on every Fitness prompt, so it shows the fitness note',
+        });
+      }
+    });
     lib.categories.forEach((c, i) => {
       if (!lib.prompts.some((p) => p.featured && p.category === c)) {
         ctx.addIssue({
@@ -321,7 +359,7 @@ export const stepFourSchema = z.strictObject({
   sub: text,
   intro: text,
   goodToKnowTitle: text,
-  goodToKnow: text,
+  goodToKnow: noteWith('goodToKnow'),
   seeAll: siteLink,
   filtersLabel: text,
   allLabel: text,
@@ -333,8 +371,8 @@ export const stepFourSchema = z.strictObject({
   copiedText: text,
   fallbackKeys: text,
   fallbackTouch: text,
-  privateNote: text,
-  healthNote: text,
+  privateNote: noteWith('privateNote'),
+  healthNote: noteWith('healthNote'),
 });
 
 // Step 3, the path cards. Each card links to a section on this page; a card can also name a
