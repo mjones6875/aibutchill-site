@@ -2,7 +2,8 @@
 // the controls stay hidden. With it:
 // - the slides rotate about every 3.6s, and the headline phrase follows (set with textContent)
 // - a visible Pause/Play button stops all motion, the ticker included (WCAG 2.2.2)
-// - hovering or focusing anything in the hero pauses the rotation
+// - hovering or focusing anything in the hero pauses the rotation and holds the floating badge and
+//   chip (data-hold on the hero; Codex CX-40)
 // - the dots pick a slide (aria-pressed shows which)
 // - reduced motion holds on the photo, hides Pause and listens for setting changes
 // If any part is missing, it changes nothing.
@@ -49,6 +50,7 @@ function initHero(hero: HTMLElement): void {
   const sync = (): void => {
     window.clearInterval(timer);
     timer = undefined;
+    hero.toggleAttribute('data-hold', hovering || focusInside);
     if (!reduce.matches && !userPaused && !hovering && !focusInside) {
       timer = window.setInterval(() => {
         show((current + 1) % slides.length, true);

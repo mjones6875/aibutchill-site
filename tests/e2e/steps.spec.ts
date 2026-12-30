@@ -255,6 +255,33 @@ test.describe('the phone demo', () => {
     await expect(page.locator('[data-week-caption="3"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  // Without the hero script there is no page-wide Pause button, so the demo must not play on its
+  // own (WCAG 2.2.2, Codex CX-40): it holds still on its answer, and the captions still work.
+  test('without the hero script the demo holds still on its answer', async ({ page }) => {
+    let blocked = 0;
+    await page.route(/\.js(\?|$)/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (body.includes('data-hero-pause')) {
+        blocked += 1;
+        await route.abort();
+      } else {
+        await route.fulfill({ response, body });
+      }
+    });
+    await pausedClock(page);
+    await page.goto('/');
+    expect(blocked, 'the hero script, and only it, was blocked').toBe(1);
+    await expect(page.locator('html')).toHaveClass(/\bweek-js\b/);
+    await expect(page.locator('html')).not.toHaveClass(/\bmotion-ok\b/);
+    await openDemo(page);
+    await expect(phone(page)).toHaveAttribute('data-ph', '6');
+    await page.clock.runFor(9000);
+    await expect(phone(page)).toHaveAttribute('data-ph', '6');
+    await page.locator('[data-week-caption="1"]').click();
+    await expect(phone(page)).toHaveAttribute('data-ph', '2');
+  });
+
   test('the hero Pause button holds the demo too', async ({ page }) => {
     await pausedClock(page);
     await page.goto('/');

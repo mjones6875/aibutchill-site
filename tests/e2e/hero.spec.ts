@@ -224,6 +224,54 @@ test.describe('hero', () => {
     await expect(word(page)).toHaveText(WORDS[1] ?? '');
   });
 
+  // The badge and chip hold too while the hero is hovered or focused (BUILD.md 4, Codex CX-40):
+  // their animations pause and what is drawn stops moving; leaving lets them float again.
+  for (const how of ['hover', 'focus'] as const) {
+    test(`${how === 'hover' ? 'hovering' : 'focusing'} the hero also holds the badge and chip`, async ({
+      page,
+    }) => {
+      test.skip(how === 'hover' && test.info().project.name !== 'desktop', 'a pointer hover');
+      await pausedClock(page);
+      await page.goto('/');
+      await leaveHero(page);
+      const floats = page.locator('.hero-float, .hero-float-2');
+      const states = () =>
+        floats.evaluateAll((els) =>
+          els.map((el) =>
+            el
+              .getAnimations()
+              .map((a) => a.playState)
+              .join(),
+          ),
+        );
+      const drawn = () =>
+        floats.evaluateAll((els) => els.map((el) => getComputedStyle(el).transform));
+      // Each animation's own clock, which also runs through the chip's start delay.
+      const clocks = () =>
+        floats.evaluateAll((els) =>
+          els.map((el) => Number(el.getAnimations()[0]?.currentTime ?? Number.NaN)),
+        );
+      expect(await states(), 'floating before').toEqual(['running', 'running']);
+      const t0 = await clocks();
+      await page.waitForTimeout(400);
+      const t1 = await clocks();
+      expect(
+        t1.every((t, i) => t > (t0[i] ?? Infinity)),
+        'they move before the hold',
+      ).toBe(true);
+      if (how === 'hover') await page.locator('.hero-art').hover();
+      else await page.getByRole('link', { name: hero.workLink.label }).focus();
+      await expect.poll(states).toEqual(['paused', 'paused']);
+      const held = await drawn();
+      const heldClocks = await clocks();
+      await page.waitForTimeout(400);
+      expect(await drawn(), 'the badge and chip stay where they are').toEqual(held);
+      expect(await clocks(), 'their animations stand still').toEqual(heldClocks);
+      await leaveHero(page);
+      await expect.poll(states).toEqual(['running', 'running']);
+    });
+  }
+
   test('a dot shows its slide and says which one is current', async ({ page }) => {
     await page.goto('/');
     await expect(dots(page)).toHaveCount(5);

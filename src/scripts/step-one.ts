@@ -8,6 +8,8 @@
 // - the status after copying gives a paste tip for touch screens or for keyboards
 // - the phone demo plays its steps, pauses while hovered, focused or paused by the hero's Pause
 //   button, stops on a caption tap, and holds on the answer with reduced motion
+// - the demo plays on its own only while the hero's Pause button exists (the hero script marks
+//   the page motion-ok); without it the demo holds still on its answer (WCAG 2.2.2, Codex CX-40)
 // - on phones the demo starts collapsed behind a toggle that reports aria-expanded
 // If any part is missing, it changes nothing.
 
@@ -151,6 +153,8 @@ function initDemo(week: HTMLElement): void {
 
   const root = document.documentElement;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // The page-wide Pause button exists only once the hero script has run.
+  const canPause = (): boolean => root.classList.contains('motion-ok');
   const phoneLayout = window.matchMedia('(max-width: 640px)');
   let frame = ANSWER_FRAME;
   let stopped = false;
@@ -177,7 +181,7 @@ function initDemo(week: HTMLElement): void {
     }
     if (stopped || body.hidden) return;
     timer = window.setInterval(() => {
-      if (hovering || focusInside || root.dataset['motion'] === 'paused') return;
+      if (hovering || focusInside || root.dataset['motion'] === 'paused' || !canPause()) return;
       show((frame + 1) % FRAMES);
     }, FRAME_MS);
   };
@@ -225,7 +229,7 @@ function initDemo(week: HTMLElement): void {
   reduce.addEventListener('change', sync);
 
   root.classList.add('week-js');
-  if (!reduce.matches) show(0);
+  show(!reduce.matches && canPause() ? 0 : ANSWER_FRAME);
   applyLayout();
 }
 
