@@ -4,20 +4,21 @@ Every heading, sentence, button label and number (apart from the order numbers l
 
 ## Which file holds which text
 
-| File                         | What it holds                                                                                                                                                                                |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/content/header.json`    | The logo text, the menu links, the "Browse prompts" button, the phone menu's Menu and Close labels, and the "Skip to main content" link                                                      |
-| `src/content/footer.json`    | The footer sentence, the "Let's talk." link and the footer links                                                                                                                             |
-| `src/content/signup.json`    | The yellow "Coming soon" band above the footer                                                                                                                                               |
-| `src/content/hero.json`      | The top of the homepage: the headline, the intro, the two buttons, the photo's description and badges, the Pause and Play labels, and the four example slides                                |
-| `src/content/ticker.json`    | The dark scrolling band under the hero                                                                                                                                                       |
-| `src/content/steps.json`     | "New to AI? Start with these 4 steps." and the four step cards                                                                                                                               |
-| `src/content/step-one.json`  | Step 1, "Try your first prompt": the fridge box, the prompt, the buttons, the messages after copying, the privacy tip and the phone demo                                                     |
-| `src/content/step-two.json`  | Step 2, "Here's why the prompt matters": the introduction, the two example buttons, both prompt pairs and their example AI responses, the sample dashboard, and the four-part legend         |
-| `src/content/step-four.json` | Step 4, "Copy-and-paste prompts": the introduction, the "Good to know" note, the "See all" link, the filter and card buttons, the message after copying, and the two notes some prompts show |
-| `src/content/prompts.json`   | The prompt library: the categories (the filter buttons) and every prompt, with its title, text and settings. The homepage shows the prompts marked `"featured": true`                        |
-| `src/content/home.json`      | The page title and the heading of Step 3, until that step is built                                                                                                                           |
-| `src/content/evidence.json`  | Not page text: the approved source for every number and claim (see "Numbers and claims" below)                                                                                               |
+| File                          | What it holds                                                                                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/content/header.json`     | The logo text, the menu links, the "Browse prompts" button, the phone menu's Menu and Close labels, and the "Skip to main content" link                                                      |
+| `src/content/footer.json`     | The footer sentence, the "Let's talk." link and the footer links                                                                                                                             |
+| `src/content/signup.json`     | The yellow "Coming soon" band above the footer                                                                                                                                               |
+| `src/content/hero.json`       | The top of the homepage: the headline, the intro, the two buttons, the photo's description and badges, the Pause and Play labels, and the four example slides                                |
+| `src/content/ticker.json`     | The dark scrolling band under the hero                                                                                                                                                       |
+| `src/content/steps.json`      | "New to AI? Start with these 4 steps." and the four step cards                                                                                                                               |
+| `src/content/step-one.json`   | Step 1, "Try your first prompt": the fridge box, the prompt, the buttons, the messages after copying, the privacy tip and the phone demo                                                     |
+| `src/content/step-two.json`   | Step 2, "Here's why the prompt matters": the introduction, the two example buttons, both prompt pairs and their example AI responses, the sample dashboard, and the four-part legend         |
+| `src/content/step-four.json`  | Step 4, "Copy-and-paste prompts": the introduction, the "Good to know" note, the "See all" link, the filter and card buttons, the message after copying, and the two notes some prompts show |
+| `src/content/prompts.json`    | The prompt library: the categories (the filter buttons) and every prompt, with its title, text and settings. The homepage shows the prompts marked `"featured": true`                        |
+| `src/content/step-three.json` | Step 3, "Pick your path": the introduction and the three path cards, each with its link                                                                                                      |
+| `src/content/home.json`       | The page title                                                                                                                                                                               |
+| `src/content/evidence.json`   | Not page text: the approved source for every number and claim (see "Numbers and claims" below)                                                                                               |
 
 Each file is a list of names and values, like `"title": "Try your first prompt"`. Change only the words inside the quotes on the right.
 
@@ -37,7 +38,7 @@ The browser tests read their expected words from these same files, so an ordinar
 
 If one of these checks fails, the build log in the pull request names the file and the field to fix.
 
-- **Keep every field.** Don't rename, add or remove a name on the left. Three lists have a fixed length: always 4 step cards, 4 demo captions and 3 demo answers. Step 2 always has its two examples, and each strong prompt and the legend always have the same four parts (situation, want, rules, format), because each part has its own colour. Other lists (the ticker, the menu, the meals and so on) can grow or shrink, but never to zero.
+- **Keep every field.** Don't rename, add or remove a name on the left. Three lists have a fixed length: always 4 step cards, 4 demo captions and 3 demo answers. Step 3 always has 3 path cards (its phone hint says "all 3 paths"). Step 2 always has its two examples, and each strong prompt and the legend always have the same four parts (situation, want, rules, format), because each part has its own colour. Other lists (the ticker, the menu, the meals and so on) can grow or shrink, but never to zero.
 - **No empty text, and no spaces at the start or end** of a value. Keep each value on one line.
 - **A quote mark inside the text** must be written as `\"`. An apostrophe (`'`) needs nothing special.
 - **No long dashes** (em or en dashes). Rewrite the sentence, or use a comma or "to".
@@ -48,6 +49,7 @@ If one of these checks fails, the build log in the pull request names the file a
   - if the label says revenue grows every month, every bar after the low must be taller than the one before;
   - the "Slowest" note must name the lowest month.
 - **Step 2's two labels must keep saying what they are.** The "Example AI response" label must contain the word "example", and the dashboard's "Sample data." label the word "sample": those labels are why the made-up numbers under them need no evidence entries. Step 2's chart follows the same bar heights as the hero chart, and the checks also compare it with its bars as drawn: the bar marked `"low": true` must be the only shortest; the chart label, the "Slowest" box and the note must name that month; and the label's range, highest month and "grows every month" follow the same rules as the hero chart above.
+- **A path card can name a prompt category** (`"filter"`) so its link opens the prompts with that filter picked. It must be one of the categories in `prompts.json`, and the link must go to `#prompts`.
 - **The prompt library** (`prompts.json`) has its own rules:
   - every prompt needs a fill-in slot in [BRACKETS], a title of 60 characters or fewer and a text of 600 or fewer, and an `id` of lowercase letters, digits and dashes, used once;
   - a prompt's `category` must be one of the categories listed at the top of the file, and every category needs at least one featured prompt, so no homepage filter is ever empty (add a category to the list to add a filter);

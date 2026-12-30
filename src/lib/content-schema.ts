@@ -335,11 +335,29 @@ export const stepFourSchema = z.strictObject({
   healthNote: text,
 });
 
-const standIn = z.strictObject({ eyebrow: text, title: text });
-export const homeSchema = z.strictObject({
-  pageTitle: text,
-  standIns: z.strictObject({ start: standIn }),
+// Step 3, the path cards. Each card links to a section on this page; a card can also name a
+// prompt category, which the featured prompts below then show (a test checks it is one). Always 3
+// cards: the phone hint says "all 3 paths".
+export const stepThreeSchema = z.strictObject({
+  eyebrow: text,
+  title: text,
+  lead: text,
+  sub: text,
+  intro: text,
+  hint: text,
+  cards: z
+    .array(
+      z.strictObject({
+        tag: text,
+        title: text,
+        text,
+        link: z.strictObject({ label: text, href: anchorHref, filter: text.optional() }),
+      }),
+    )
+    .length(3),
 });
+
+export const homeSchema = z.strictObject({ pageTitle: text });
 
 /** Every content file and its schema. The tests read this list, so a new file must join it. */
 export const CONTENT_FILES = {
@@ -351,6 +369,7 @@ export const CONTENT_FILES = {
   'src/content/steps.json': stepsSchema,
   'src/content/step-one.json': stepOneSchema,
   'src/content/step-two.json': stepTwoSchema,
+  'src/content/step-three.json': stepThreeSchema,
   'src/content/step-four.json': stepFourSchema,
   'src/content/prompts.json': promptsSchema,
   'src/content/home.json': homeSchema,

@@ -279,7 +279,7 @@
       "approved": true,
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
-      "usedIn": ["src/content/home.json"]
+      "usedIn": ["src/content/step-three.json"]
     },
     {
       "id": "prompt-budget-3-questions",
@@ -410,6 +410,36 @@
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-29",
       "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "step-3-three-paths",
+      "claim": "Swipe to see all 3 paths →",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "The number of path cards in Step 3, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/step-three.json"]
+    },
+    {
+      "id": "step-3-choose-one",
+      "claim": "Choose one.",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "An invitation to pick one of the paths, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/step-three.json"]
+    },
+    {
+      "id": "step-3-one-prompt",
+      "claim": "Start with one easy prompt",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "The first path starts with one prompt, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/step-three.json"]
     }
   ]
 }

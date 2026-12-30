@@ -1,0 +1,292 @@
+---
+// Step 3 · "Pick your path" (BUILD.md 5.1 item 6, Step 8). The wording was approved by Marlon on
+// 2026-12-29 as honest paths to what exists (the mockup's cards promised lessons that don't exist
+// yet), kept in src/content/step-three.json. Each card is one link to a section of this page; a
+// card that names a prompt category carries it in data-prompt-filter, and the featured prompts'
+// script (src/scripts/step-four.ts) then shows that category. Without JavaScript the link still
+// jumps to the prompts, which show them all. On phones the cards become a sideways swipe row
+// (BUILD.md 5.1 phone layout rules). Every number in its copy (the eyebrow's time, the hint's
+// count and the two "one" phrases) has an approved entry in src/content/evidence.json. The card icons are decoration, by place in the list.
+import { stepThree } from '../lib/content';
+
+const t = stepThree;
+---
+
+<section id="start" class="wrap paths" aria-labelledby="start-title">
+  <div class="panel">
+    <div class="paths-head">
+      <p class="eyebrow paths-eyebrow">{t.eyebrow}</p>
+      <h2 id="start-title" class="paths-title">
+        {t.title}
+      </h2>
+      <p class="paths-lead">
+        <svg
+          class="paths-check"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+        </svg>
+        <span>{t.lead}</span>
+      </p>
+      <p class="paths-sub">{t.sub}</p>
+      <p class="paths-intro">{t.intro}</p>
+    </div>
+    <p class="paths-hint">{t.hint}</p>
+    <ul class="paths-row" data-swipe-row>
+      {t.cards.map((c, i) => (
+        <li>
+          <a class="path-card" href={c.link.href} data-prompt-filter={c.link.filter}>
+            <span class={`path-icon path-icon-${i}`} aria-hidden="true">
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                {i === 0 && (
+                  <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
+                )}
+                {i === 1 && (
+                  <>
+                    <path d="M3 17l6-6 4 4 8-8" />
+                    <path d="M15 7h6v6" />
+                  </>
+                )}
+                {i === 2 && (
+                  <path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z" />
+                )}
+              </svg>
+            </span>
+            <span class="path-tag">{c.tag}</span>
+            <span class="path-title">{c.title}</span>
+            <span class="path-text">{c.text}</span>
+            <span class="path-go">{c.link.label}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<!-- The keyboard scrolling of the phone swipe row (shared with the other rows; bundled once). -->
+<script src="../scripts/steps.ts"></script>
+
+<style>
+  /* Lands below the sticky header when a step card jumps here. */
+  .paths {
+    padding-bottom: 110px;
+    scroll-margin-top: 96px;
+  }
+
+  @media (max-width: 400px) {
+    .paths {
+      scroll-margin-top: 160px;
+    }
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .paths-head {
+    max-width: 760px;
+    overflow-wrap: anywhere;
+  }
+
+  .paths-eyebrow {
+    background: var(--amber);
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .paths-title {
+    font-weight: 800;
+    font-size: var(--size-h2);
+    line-height: 1.05;
+    margin: 0 0 16px;
+  }
+
+  .paths-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 14px;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  .paths-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  .paths-sub {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: var(--size-sub);
+    line-height: 1.25;
+    margin: 0 0 10px;
+    color: var(--muted);
+  }
+
+  .paths-intro {
+    margin: 0 0 40px;
+    max-width: 640px;
+    color: var(--muted);
+  }
+
+  .paths-hint {
+    display: none;
+  }
+
+  .paths-row {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 22px;
+  }
+
+  /* A card never grows past its place in the row or grid to fit its content. */
+  .paths-row li {
+    display: flex;
+    min-width: 0;
+  }
+
+  /* A long word wraps inside the card, even with enlarged text (WCAG 1.4.4). */
+  .path-card {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card-lg);
+    padding: 30px;
+    text-decoration: none;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition:
+      transform 0.3s ease,
+      box-shadow 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  .path-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-lift);
+    border-color: var(--line-strong);
+  }
+
+  .path-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+  }
+
+  .path-icon-0 {
+    background: var(--success-soft);
+  }
+
+  .path-icon-1 {
+    background: var(--amber);
+  }
+
+  .path-icon-2 {
+    background: var(--warn-soft);
+  }
+
+  .path-tag {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--amber-text);
+  }
+
+  .path-title {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 26px;
+    line-height: 1.15;
+  }
+
+  .path-text {
+    font-size: 16px;
+    color: var(--muted);
+  }
+
+  .path-go {
+    font-weight: 600;
+    margin-top: auto;
+    color: var(--accent);
+  }
+
+  /* Phones: a sideways swipe row inside the panel; the page itself never scrolls sideways. */
+  @media (max-width: 640px) {
+    .paths {
+      padding-bottom: 56px;
+    }
+
+    .paths-intro {
+      margin-bottom: 24px;
+    }
+
+    .paths-hint {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+
+    .paths-row {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      /* Room for the 3px focus ring and its 3px gap, which the scroll edge would clip. */
+      padding: 8px 8px 14px;
+      scroll-padding-inline: 8px;
+    }
+
+    .paths-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .paths-row li {
+      flex: 0 0 84%;
+      scroll-snap-align: start;
+    }
+
+    .path-card {
+      padding: 24px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .path-card,
+    .path-card:hover {
+      transition: none;
+      transform: none;
+    }
+  }
+</style>

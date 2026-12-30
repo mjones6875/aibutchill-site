@@ -1,22 +1,16 @@
 ---
 // Homepage ("Learn", BUILD.md 5.1). Step 5: the hero, kente stripe and ticker. Step 6: the
-// 4-step overview and Step 1. Step 7: Step 2. Step 8: Step 4 (the featured prompts); the Step 3
-// stand-in stays until the path cards replace it, so every step card lands on its section.
+// 4-step overview and Step 1. Step 7: Step 2. Step 8: Step 3 (the path cards) and Step 4 (the
+// featured prompts). The page title is in src/content/home.json.
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import Ticker from '../components/Ticker.astro';
 import FourSteps from '../components/FourSteps.astro';
 import StepOne from '../components/StepOne.astro';
 import StepTwo from '../components/StepTwo.astro';
+import StepThree from '../components/StepThree.astro';
 import StepFour from '../components/StepFour.astro';
 import { home } from '../lib/content';
-
-// The section ids are page structure (the step cards link to them); the copy is in
-// src/content/home.json.
-const standIns = (['start'] as const).map((id) => ({
-  id,
-  ...home.standIns[id],
-}));
 ---
 
 <Base title={home.pageTitle} noindex>
@@ -26,42 +20,6 @@ const standIns = (['start'] as const).map((id) => ({
   <FourSteps />
   <StepOne />
   <StepTwo />
-  {standIns.map((s) => (
-    <section id={s.id} class="wrap stand-in" aria-labelledby={`${s.id}-title`}>
-      <p class="eyebrow stand-in-eyebrow">{s.eyebrow}</p>
-      <h2 id={`${s.id}-title`} class="stand-in-title">
-        {s.title}
-      </h2>
-    </section>
-  ))}
+  <StepThree />
   <StepFour />
 </Base>
-
-<style>
-  /* Lands below the sticky header when a step card jumps here. */
-  .stand-in {
-    padding-top: 56px;
-    padding-bottom: 56px;
-    scroll-margin-top: 96px;
-  }
-
-  @media (max-width: 400px) {
-    .stand-in {
-      scroll-margin-top: 160px;
-    }
-  }
-
-  .stand-in-eyebrow {
-    background: var(--amber);
-    color: var(--text);
-  }
-
-  .stand-in-title {
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: var(--size-h2);
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    margin: 0;
-  }
-</style>

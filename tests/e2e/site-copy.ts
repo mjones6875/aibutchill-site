@@ -22,6 +22,7 @@ export const ticker = load('src/content/ticker.json');
 export const steps = load('src/content/steps.json');
 export const stepOne = load('src/content/step-one.json');
 export const stepTwo = load('src/content/step-two.json');
+export const stepThree = load('src/content/step-three.json');
 export const stepFour = load('src/content/step-four.json');
 export const prompts = load('src/content/prompts.json');
 export const home = load('src/content/home.json');

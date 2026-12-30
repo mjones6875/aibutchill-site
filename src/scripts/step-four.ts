@@ -1,7 +1,8 @@
 // Step 4 of the homepage, the featured prompts (BUILD.md 5.1 item 7 and 5.2, Step 8). Without this
 // script every featured prompt shows, and the filter and Copy buttons stay hidden. With it:
 // - the filter buttons show; each shows its category's cards (or all), and aria-pressed tells
-//   which filter is on
+//   which filter is on; a link to this section picks the filter it names (a path card in Step 3),
+//   or All if it names none
 // - each card's Copy, ChatGPT and Gemini buttons copy its prompt to the clipboard on a tap (write
 //   only, never read); the message is the same on every device, and Copy reads "Copied!" for a
 //   moment; if the clipboard refuses, the prompt is selected and the message says how to copy it,
@@ -48,6 +49,23 @@ function initFilters(section: HTMLElement): void {
     f.addEventListener('click', () => {
       pick(f.dataset['promptsFilter'] ?? '');
     });
+  });
+  // A link to this section (a path card in Step 3, or a step card) picks the filter it names as
+  // it jumps here, or All if it names none. A name that is not one of the filters changes
+  // nothing, so it can never hide every card.
+  // A click that opens the link in a new tab or window (a modifier key or another button) leaves
+  // this page's filter alone.
+  document.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    const target = event.target;
+    const link = target instanceof Element ? target.closest('a[href="#prompts"]') : null;
+    if (!(link instanceof HTMLElement)) return;
+    // A link that names no filter picks All (the filter with the empty value), so it shows every
+    // prompt and lands on what it promises.
+    const category = link.dataset['promptFilter'] ?? '';
+    if (filters.some((f) => f.dataset['promptsFilter'] === category)) pick(category);
   });
   group.hidden = false;
 }

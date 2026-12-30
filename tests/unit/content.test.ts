@@ -12,6 +12,7 @@ import {
   heroSchema,
   promptsSchema,
   stepsSchema,
+  stepThreeSchema,
   stepTwoSchema,
   text,
 } from '../../src/lib/content-schema';
@@ -296,6 +297,28 @@ describe('content schema rules', () => {
     expect(promptsSchema.safeParse(changed).success, 'the file as it is').toBe(true);
     change(changed);
     expect(promptsSchema.safeParse(changed).success).toBe(false);
+  });
+
+  // A path card that names a prompt category must name a real one, and jump to the prompts, so
+  // its link always lands on that filter.
+  it('every path card filter is a prompt category, on a link to the prompts', () => {
+    const paths = readJson('src/content/step-three.json') as {
+      cards: { link: { href: string; filter?: string } }[];
+    };
+    const lib = readJson('src/content/prompts.json') as { categories: string[] };
+    const wrong = paths.cards.filter(
+      (c) =>
+        c.link.filter !== undefined &&
+        (!lib.categories.includes(c.link.filter) || c.link.href !== '#prompts'),
+    ).length;
+    expect(wrong, 'path cards naming an unknown category or not linking to #prompts').toBe(0);
+    expect(paths.cards.filter((c) => c.link.filter !== undefined).length).toBeGreaterThan(0);
+  });
+
+  it.each([2, 4])('the path cards refuse %i cards (the hint says all 3)', (count) => {
+    const paths = readJson('src/content/step-three.json') as { cards: object[] };
+    const cards = Array.from({ length: count }, (_, i) => paths.cards[i % paths.cards.length]);
+    expect(stepThreeSchema.safeParse({ ...paths, cards }).success).toBe(false);
   });
 
   it('the steps refuse anything but 4 cards', () => {
