@@ -2,6 +2,8 @@
 // match its schema exactly: an unknown field, a missing field, an empty or padded text, or a link
 // that isn't https to an approved site, a site path or an anchor on the page fails the build and
 // the tests.
+// Every custom rule's message is fixed text, never built from the value: the tests print these
+// messages when a file fails (tests/lib/read-content.ts).
 // docs/editing-content.md explains which file holds which text.
 import { z } from 'astro/zod';
 

@@ -1,9 +1,31 @@
 // The content layer (docs/editing-content.md): the site's copy and numbers live in src/content/,
 // each file matches its schema, and the components only render it. A failure names the file and
 // the field or rule, never the text itself.
-import { closeSync, fstatSync, openSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import {
+  constants,
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+  loadContent,
+  MAX_BYTES,
+  OPEN_FLAGS,
+  readJsonInside,
+  readOpened,
+  readTextInside,
+  sameFile,
+  schemaProblems,
+} from '../lib/read-content';
 import {
   anyHref,
   BAR_HEIGHTS,
@@ -27,28 +49,9 @@ const ROOT = resolve(import.meta.dirname, '../..');
 // Content files that aren't page copy: the evidence register has its own test.
 const NOT_PAGE_COPY = new Set(['src/content/evidence.json']);
 
-// The file is opened once, and the regular-file check and the read use that one handle, so the
-// file read is the file checked. The inside-the-repo check resolves the path; nothing but the
-// repo's own checkout writes these files, and check-code.mjs refuses symlinks in src/.
-const readJson = (file: string): unknown => {
-  const full = join(ROOT, file);
-  const fd = openSync(full, 'r');
-  let raw: string;
-  try {
-    if (!fstatSync(fd).isFile()) throw new Error('content path is not a regular file');
-    if (!realpathSync(full).startsWith(realpathSync(ROOT) + sep)) {
-      throw new Error('content path resolves outside the repo');
-    }
-    raw = readFileSync(fd, 'utf8');
-  } finally {
-    closeSync(fd);
-  }
-  try {
-    return JSON.parse(raw);
-  } catch {
-    throw new Error('a content file is not valid JSON');
-  }
-};
+// Content is read only through the shared checked reader (tests/lib/read-content.ts, Codex
+// CX-38), the same one the browser tests use; its own tests are at the end of this file.
+const readJson = (file: string): unknown => readJsonInside(file);
 
 /** Every text value in a parsed content file, except link addresses. */
 const copyOf = (value: unknown, key = ''): string[] => {
@@ -66,9 +69,7 @@ describe('content files', () => {
   it.each(listed)('%s matches its schema', (file) => {
     const schema = CONTENT_FILES[file as keyof typeof CONTENT_FILES];
     const result = schema.safeParse(readJson(file));
-    const where = result.success
-      ? ''
-      : result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    const where = result.success ? '' : schemaProblems(result.error.issues);
     expect(where, `${file} schema problems`).toBe('');
   });
 
@@ -428,5 +429,285 @@ describe('components only render', () => {
     );
     expect(withoutComments("x = 'y'; // Plan a week of dinners")).not.toContain('Plan a week');
     expect(distinctiveCopy.length, 'copy strings to look for').toBeGreaterThan(50);
+  });
+});
+
+// tests/e2e/site-copy.ts may hold only these lines (an allowlist, not a list of bad patterns):
+// blank lines, whole-line comments, the one import, one load line per listed content file, and
+// the three helpers word for word. Changing a helper is an edit to this guardrail test. A comment
+// line may not hold another character JavaScript ends a line on (a carriage return, U+2028 or
+// U+2029), because "." in the comment patterns never matches one, so no code can hide after it.
+const SITE_COPY_IMPORT = "import { loadContent } from '../lib/read-content';";
+const SITE_COPY_HELPERS: readonly string[] = [
+  'export const promptFor = (fridge: string): string =>',
+  '  `${stepOne.promptBefore} ${fridge || stepOne.promptEmpty}${stepOne.promptAfter}`;',
+  'export const heroSlides = [hero.photo, hero.kitchen, hero.dashboard, hero.email, hero.family];',
+  "export const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');",
+];
+const SITE_COPY_LOAD = /^export const [A-Za-z]+ = loadContent\('(src\/content\/[a-z-]+\.json)'\);$/;
+const LINE_COMMENT = /^\/\/.*$/;
+const BLOCK_COMMENT = /^\/\*\*(?:(?!\*\/).)*\*\/$/;
+
+/** What is wrong with tests/e2e/site-copy.ts, as fixed labels (never its text). */
+const siteCopyProblems = (src: string): string[] => {
+  const problems: string[] = [];
+  const lines = src.split(/\r?\n/);
+  const loaded: string[] = [];
+  let stray = false;
+  for (const line of lines) {
+    const load = SITE_COPY_LOAD.exec(line);
+    if (load) loaded.push(load[1] ?? '');
+    else if (
+      line !== '' &&
+      line !== SITE_COPY_IMPORT &&
+      !SITE_COPY_HELPERS.includes(line) &&
+      !LINE_COMMENT.test(line) &&
+      !BLOCK_COMMENT.test(line)
+    ) {
+      stray = true;
+    }
+  }
+  if (stray) problems.push('a line that is not one of the allowed forms');
+  if (lines.filter((l) => l === SITE_COPY_IMPORT).length !== 1) {
+    problems.push('not exactly one import of loadContent');
+  }
+  if (JSON.stringify(loaded.sort()) !== JSON.stringify([...listed].sort())) {
+    problems.push('the files loaded differ from the content file list');
+  }
+  if (!SITE_COPY_HELPERS.every((h) => lines.filter((l) => l === h).length === 1)) {
+    problems.push('a helper line missing or repeated');
+  }
+  return problems;
+};
+
+// The shared checked reader (tests/lib/read-content.ts, Codex CX-38), on synthetic files in a
+// temporary folder. A canary marks text that must never reach an error message.
+describe('the shared content reader', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'content-reader-'));
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+  const canary = `CANARY-${Date.now().toString(36)}-not-for-output`;
+  const header = readJson('src/content/header.json') as Record<string, unknown>;
+  // A root with a real copy of the header, and an outside folder holding a canary.
+  const root = join(tmp, 'root');
+  mkdirSync(join(root, 'src/content/a-folder'), { recursive: true });
+  writeFileSync(join(root, 'src/content/header.json'), JSON.stringify(header));
+  const outside = join(tmp, 'outside');
+  mkdirSync(join(outside, 'content'), { recursive: true });
+  writeFileSync(join(outside, 'canary.txt'), canary);
+  writeFileSync(join(outside, 'content/header.json'), JSON.stringify(header));
+  const messageOf = (read: () => unknown): string => {
+    try {
+      read();
+    } catch (e) {
+      return String((e as Error).message);
+    }
+    return '(no error)';
+  };
+
+  it('reads a listed file inside the root and checks it against its schema', () => {
+    expect(loadContent('src/content/header.json', root)).toEqual(header);
+  });
+
+  it.each([
+    ['an absolute path', join(outside, 'canary.txt')],
+    ['a path that climbs out', '../outside/canary.txt'],
+    ['a climb in the middle', 'src/../../outside/canary.txt'],
+    ['a dot segment', './src/content/header.json'],
+    ['a backslash path', 'src\\content\\header.json'],
+    ['a drive path', 'C:/outside/canary.txt'],
+    ['a leading slash', '/src/content/header.json'],
+    ['a doubled slash', 'src//content/header.json'],
+    ['an empty path', ''],
+    ['a Windows stream name', 'src/content/header.json:x'],
+    ['a Windows short name', 'SRC~1/content/header.json'],
+    ['a space', 'src/content/header .json'],
+    ['a trailing dot', 'src/content/header.json.'],
+    ['a hidden name', 'src/.content/header.json'],
+  ])('refuses %s before opening anything', (_label, file) => {
+    const message = messageOf(() => readJsonInside(file, root));
+    expect(message).toBe('content path is not a plain path inside the repo');
+    expect(message).not.toContain(canary);
+  });
+
+  it('refuses a missing file and a folder', () => {
+    expect(messageOf(() => readJsonInside('src/content/none.json', root))).toBe(
+      'content path cannot be found',
+    );
+    expect(messageOf(() => readJsonInside('src/content/a-folder', root))).toBe(
+      'content path is not a regular file',
+    );
+  });
+
+  // A linked folder (a junction on Windows, which needs no extra rights) can lead a plain path
+  // outside the root even though the file itself is not a link.
+  it('refuses a file reached through a linked folder that leads outside the root', () => {
+    const linkedRoot = join(tmp, 'linked-root');
+    mkdirSync(linkedRoot);
+    symlinkSync(outside, join(linkedRoot, 'src'), 'junction');
+    const message = messageOf(() => readJsonInside('src/content/header.json', linkedRoot));
+    expect(message).toBe('content path resolves outside the repo');
+    expect(messageOf(() => loadContent('src/content/header.json', linkedRoot))).toBe(message);
+  });
+
+  it('refuses a file that is a link', () => {
+    let linked = false;
+    try {
+      symlinkSync(join(outside, 'canary.txt'), join(root, 'src/content/link.json'));
+      linked = true;
+    } catch {
+      // Creating a file link needs extra rights on Windows; CI on Linux runs this case.
+    }
+    if (process.platform !== 'win32') expect(linked, 'link created').toBe(true);
+    if (linked) {
+      expect(messageOf(() => readJsonInside('src/content/link.json', root))).toBe(
+        'content path is not a regular file',
+      );
+    }
+  });
+
+  // A hard link is a second name for the same file, which may sit outside the repo; any file
+  // with more than one name is refused (hard links need no extra rights on Windows).
+  it('refuses a file with more than one name (a hard link)', () => {
+    writeFileSync(join(outside, 'hard-source.json'), JSON.stringify({ a: canary }));
+    linkSync(join(outside, 'hard-source.json'), join(root, 'src/content/hard.json'));
+    const message = messageOf(() => readJsonInside('src/content/hard.json', root));
+    expect(message).toBe('content file has more than one name');
+    expect(message).not.toContain(canary);
+    // A second name made after the first check is refused at the open too.
+    const hard = join(root, 'src/content/hard.json');
+    expect(messageOf(() => readOpened(hard, lstatSync(hard, { bigint: true })))).toBe(
+      'content file changed while being read',
+    );
+  });
+
+  it('refuses invalid JSON and a file over the size limit, with fixed messages', () => {
+    writeFileSync(join(root, 'src/content/bad.json'), `{ "a": [ ${canary}`);
+    const bad = messageOf(() => readJsonInside('src/content/bad.json', root));
+    expect(bad).toBe('a content file is not valid JSON');
+    expect(bad).not.toContain(canary);
+    expect(messageOf(() => readJsonInside('src/content/bad.json', root, 'the register'))).toBe(
+      'the register is not valid JSON',
+    );
+    writeFileSync(join(root, 'src/content/big.json'), `"${'a'.repeat(MAX_BYTES)}"`);
+    expect(messageOf(() => readJsonInside('src/content/big.json', root))).toBe(
+      'content file is too large',
+    );
+  });
+
+  it('a schema failure names the file and the field paths, never a value or an unknown key', () => {
+    const changed = { ...header, brandName: canary.length, [canary]: canary };
+    const failRoot = join(tmp, 'fail-root');
+    mkdirSync(join(failRoot, 'src/content'), { recursive: true });
+    writeFileSync(join(failRoot, 'src/content/header.json'), JSON.stringify(changed));
+    const message = messageOf(() => loadContent('src/content/header.json', failRoot));
+    expect(message).toContain('src/content/header.json does not match its schema');
+    expect(message).toContain('brandName: invalid_type');
+    expect(message).toContain('(top): unrecognized_keys');
+    expect(message).not.toContain(canary);
+    // The schema's own rules keep their fixed messages.
+    expect(schemaProblems([{ path: ['nav', 0, 'href'], code: 'custom', message: 'm' }])).toBe(
+      'nav.0.href: m',
+    );
+  });
+
+  // The open-time half: the file opened must be the file checked, and on Linux and macOS the open
+  // itself refuses a link.
+  it('refuses to read an opened file that is not the one checked', () => {
+    const other = lstatSync(join(outside, 'content/header.json'), { bigint: true });
+    expect(messageOf(() => readOpened(join(root, 'src/content/header.json'), other))).toBe(
+      'content file changed while being read',
+    );
+    const same = lstatSync(join(root, 'src/content/header.json'), { bigint: true });
+    expect(JSON.parse(readOpened(join(root, 'src/content/header.json'), same))).toEqual(header);
+    if (process.platform !== 'win32') {
+      expect(OPEN_FLAGS & constants.O_NOFOLLOW, 'opens without following a link').not.toBe(0);
+      // A link swapped in after the checks: the open itself refuses it.
+      const target = join(root, 'src/content/header.json');
+      const link = join(tmp, 'swapped-link.json');
+      symlinkSync(target, link);
+      expect(messageOf(() => readOpened(link, lstatSync(target, { bigint: true })))).toBe(
+        'content path cannot be opened as a regular file',
+      );
+    }
+  });
+
+  it('the opened file must be the regular file that was checked', () => {
+    const a = lstatSync(join(root, 'src/content/header.json'), { bigint: true });
+    const b = lstatSync(join(outside, 'content/header.json'), { bigint: true });
+    const folder = lstatSync(join(root, 'src/content/a-folder'), { bigint: true });
+    expect(sameFile(a, a)).toBe(true);
+    expect(sameFile(a, b)).toBe(false);
+    expect(sameFile(folder, folder)).toBe(false);
+  });
+
+  // The browser tests' copy reads every listed file through the reader and nothing else. The
+  // file is read through the same boundary, and a problem is a fixed label, never its text.
+  it('tests/e2e/site-copy.ts reads content only through the shared reader', () => {
+    expect(siteCopyProblems(readTextInside('tests/e2e/site-copy.ts'))).toEqual([]);
+  });
+
+  const siteCopy = (): string => readTextInside('tests/e2e/site-copy.ts');
+  it.each([
+    ['a second import', "import x from '../../src/content/hero.json';"],
+    [
+      'an import of the root-taking reader',
+      "import { loadContent, readJsonInside } from '../lib/read-content';",
+    ],
+    ['a direct file read', "const t = readFileSync('x');"],
+    ['a dynamic import', "const m = await import('../../src/content/hero.json');"],
+    ['a load with a chosen root', "export const home = loadContent('src/content/home.json', '/');"],
+    ['an export function', 'export function stray(): void {}'],
+    ['a module loader', "const f = process.getBuiltinModule('node:f' + 's');"],
+    [
+      'an indented import of the root-taking reader',
+      "  import { readJsonInside } from '../lib/read-content';",
+    ],
+    ['an indented JSON import', "  import hero from '../../src/content/hero.json';"],
+    ['an alias of loadContent', 'const load = loadContent;'],
+    ['an extra load inside a helper', "const extra = () => loadContent('src/content/hero.json');"],
+    ['an export that is not a load', "export const header = { brandName: 'x' };"],
+    [
+      'an import with a comment before its path',
+      "  import { readJsonInside as r } from /**/ '../lib/read-content';",
+    ],
+    ['an escaped name', 'const load = \\u006coadContent;'],
+    ['a computed property name', "const f = process['getBuilt' + 'inModule'];"],
+    ['code before a line comment', 'const x = readFileSync(y); // a note'],
+    [
+      'a changed helper',
+      "export const escapeRegExp = (s: string): string => readFileSync(s, 'utf8');",
+    ],
+    ['code after a block comment', '/** a */ readFileSync(x); /* b */'],
+    ['code after a line separator inside a comment', '// note\u2028const x = readFileSync(y);'],
+    ['code after a lone carriage return inside a comment', '// note\rconst x = readFileSync(y);'],
+  ])('the site-copy check refuses %s, naming the rule only', (_label, line) => {
+    const problems = siteCopyProblems(`${siteCopy()}\n// ${canary}\n${line}\n`);
+    expect(problems).toContain('a line that is not one of the allowed forms');
+    expect(JSON.stringify(problems)).not.toContain(canary);
+  });
+
+  it.each([
+    [
+      'a repeated import line',
+      (src: string) => `${src}\n${SITE_COPY_IMPORT}\n`,
+      'not exactly one import of loadContent',
+    ],
+    [
+      'a content file left out',
+      (src: string) => src.replace(/^export const home = .*\n/m, ''),
+      'the files loaded differ from the content file list',
+    ],
+    [
+      'a content file loaded twice',
+      (src: string) => `${src}\nexport const again = loadContent('src/content/home.json');\n`,
+      'the files loaded differ from the content file list',
+    ],
+    [
+      'a helper left out',
+      (src: string) => src.replace(/^export const heroSlides = .*\n/m, ''),
+      'a helper line missing or repeated',
+    ],
+  ])('the site-copy check refuses %s, and only for that rule', (_label, change, rule) => {
+    expect(siteCopyProblems(change(siteCopy()))).toEqual([rule]);
   });
 });
