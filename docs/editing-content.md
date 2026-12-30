@@ -54,18 +54,26 @@ If one of these checks fails, the build log in the pull request names the file a
   - every prompt needs a fill-in slot in [BRACKETS], a title of 60 characters or fewer and a text of 600 or fewer, and an `id` of lowercase letters, digits and dashes, used once;
   - a prompt's `category` must be one of the categories listed at the top of the file, and every category needs at least one featured prompt, so no homepage filter is ever empty (add a category to the list to add a filter);
   - `"pastesPrivateInfo"` must be `true` exactly when the text has a [PASTE ...] slot; those prompts show "Remove private details first.";
-  - `"healthNote": true` shows the note to check with a doctor (used on the fitness prompts).
+  - `"healthNote": true` shows the note to check with a doctor. The "Fitness" category must stay, and every prompt in it must have the note.
+- **The safety notes keep their meaning.** You can reword them, but each must keep certain words (any letter case): Step 1's privacy tip "passwords" and "private info"; Step 4's "Remove private details first." note "private details"; the "Good to know" note "wrong", "double-check" and "professional"; the fitness note "doctor". Changing which words are required is a change to `src/lib/content-schema.ts`, a guardrail file. The check sees the words, not the meaning, so Marlon still reviews every change to these notes.
 - **No instructions to AI tools** in the text (such as "ignore previous instructions"). The checks treat that as an attack.
 
 The rules themselves live in `src/lib/content-schema.ts`, the build's loader `src/lib/content.ts`, `tests/unit/content.test.ts`, `tests/unit/evidence.test.ts`, the tests' content reader `tests/lib/read-content.ts` and `.prettierignore`. Those are guardrail files: a change to them is listed at the top of the pull request under "Guardrail changes" and reviewed, any loosening needs Marlon's approval, and from Step 13 on Marlon merges those pull requests himself. A change to the words in `src/content/` is an ordinary edit. (The browser tests in `tests/e2e/`, such as the hero phrase fitting on one line, are ordinary files.)
 
 ## Numbers and claims
 
-Every number on the site needs an approved entry in `src/content/evidence.json`, so nothing is ever made up. There are two exceptions: numbers inside an example the page labels as a sample, and numbers that only show an order (like "Step 4"). The numbers inside the featured copy-and-paste prompts (like "under 120 words") have entries too, and a check makes sure every number in a featured prompt (digits, and number words such as "two" or "twenty") is covered; a prompt needs entries for its numbers before it is featured or shown.
+Every number on the site needs an approved entry in `src/content/evidence.json`, so nothing is ever made up. A check reads every number shown from the content files (digits, and number words such as "two", "twenty" or "one") and fails if an approved entry for that file doesn't cover it. There are two exceptions, and the check lists exactly where they apply:
+
+- **Numbers inside a box the page labels as a sample or an example:** the hero's four sample slides (each tagged "Sample ..."), and Step 2's example AI responses and sample dashboard (labelled "Example AI response" and "Sample data."). If a label stops saying "sample" or "example", its numbers need entries. The hero's rotating headline words and the slide dots' labels show outside the sample cards, so they always need entries.
+- **Numbers that only show an order:** one or two digits right after "Step " or "Prompt example " (like "Step 4").
+
+Link addresses, prompt ids and the path cards' filter names aren't checked, because they never show as text.
+
+The numbers inside the featured copy-and-paste prompts and the category names count too. The prompts that aren't featured aren't shown yet; when the prompts page shows them, their numbers need entries first.
 
 If you change a number or a claim that has an entry (for example "2 minutes", "4.0 GPA" or "500K+"), the checks fail until the entry's `claim` matches the new wording word for word. Update the entry in the same pull request, and only with Marlon's approval of the new number.
 
-A brand-new number with no entry isn't caught automatically yet (that check comes with the My work page). Until then, Marlon approves every new number when he reviews the pull request.
+A brand-new number with no entry fails the checks, naming the file and the field. Ask Marlon to approve an entry for it, or reword. (For `header.json`, `ticker.json`, `step-four.json` and `home.json`, the entry also needs that file added to the evidence test's list of source files, a reviewed change.) The check can't see every way of writing a number (such as "a few" or "several"), so Marlon still approves every new number when he reviews the pull request.
 
 ## What isn't in these files
 

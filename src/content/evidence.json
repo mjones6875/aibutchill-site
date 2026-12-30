@@ -440,6 +440,36 @@
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-29",
       "usedIn": ["src/content/step-three.json"]
+    },
+    {
+      "id": "hero-nine-to-five",
+      "claim": "your 9 to 5.",
+      "source": "Approved site copy (the hero headline)",
+      "scope": "A common phrase for a regular job, in the headline's rotating words, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-30",
+      "usedIn": ["src/content/hero.json"]
+    },
+    {
+      "id": "four-steps-intro",
+      "claim": "Four simple steps to get started.",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "The number of steps the homepage walks through, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-30",
+      "usedIn": ["src/content/steps.json"]
+    },
+    {
+      "id": "step-1-each-one",
+      "claim": "For each one, tell me what I'm missing",
+      "source": "Approved site copy (the homepage steps)",
+      "scope": "Part of the example prompt the visitor sends: each of the dinner ideas, not a number or a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-30",
+      "usedIn": ["src/content/step-one.json"]
     }
   ]
 }

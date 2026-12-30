@@ -19,6 +19,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   loadContent,
   MAX_BYTES,
+  insideRoot,
   OPEN_FLAGS,
   readJsonInside,
   readOpened,
@@ -30,9 +31,13 @@ import {
   anyHref,
   BAR_HEIGHTS,
   CONTENT_FILES,
+  FITNESS_CATEGORY,
   headerSchema,
   heroSchema,
   promptsSchema,
+  REQUIRED_NOTE_WORDS,
+  stepFourSchema,
+  stepOneSchema,
   stepsSchema,
   stepThreeSchema,
   stepTwoSchema,
@@ -266,6 +271,86 @@ describe('content schema rules', () => {
       dashboard: { ...two.dashboard, strong },
     };
     expect(stepTwoSchema.safeParse(changed).success).toBe(true);
+  });
+
+  // The safety notes keep their meaning (Codex CX-39): rewording is fine, losing a required word
+  // fails, and a word inside a longer word does not count.
+  it.each([
+    ['step-four.json', 'privateNote', 'Remove personal stuff first.'],
+    ['step-four.json', 'privateNote', 'Remove the private detailsheet first.'],
+    [
+      'step-four.json',
+      'goodToKnow',
+      'AI can be off. Double-check anything important and ask a professional.',
+    ],
+    [
+      'step-four.json',
+      'goodToKnow',
+      'AI can get things wrong. Check anything important and ask a professional.',
+    ],
+    ['step-four.json', 'goodToKnow', 'AI can get things wrong. Double-check anything important.'],
+    ['step-four.json', 'healthNote', 'New to exercise? Check with a coach first.'],
+    ['step-four.json', 'healthNote', 'New to exercise? Ask your doctors first.'],
+    ['step-one.json', 'privacyText', "Don't share passwords or account numbers with a chatbot."],
+    ['step-one.json', 'privacyText', "Don't share private info about other people with a chatbot."],
+    [
+      'step-one.json',
+      'privacyText',
+      "Don't share pa\u017f\u017fwords or private info with a chatbot.",
+    ],
+  ])('%s refuses a %s that loses a required word: %j', (file, field, value) => {
+    const data = readJson(`src/content/${file}`) as Record<string, unknown>;
+    const schema = file === 'step-four.json' ? stepFourSchema : stepOneSchema;
+    expect(schema.safeParse(data).success, 'the file as it is').toBe(true);
+    expect(schema.safeParse({ ...data, [field]: value }).success).toBe(false);
+  });
+
+  it('the safety notes accept other wording that keeps the required words', () => {
+    const four = readJson('src/content/step-four.json') as Record<string, unknown>;
+    const reworded = {
+      ...four,
+      privateNote: 'Take out Private Details before you paste.',
+      goodToKnow:
+        'AI can be wrong, so double-check what matters and see a professional for big calls.',
+      healthNote: 'Injured or new to exercise? Talk to your Doctor first.',
+    };
+    expect(stepFourSchema.safeParse(reworded).success).toBe(true);
+    const one = readJson('src/content/step-one.json') as Record<string, unknown>;
+    const tip = 'Never paste passwords, or private info about anyone else.';
+    expect(stepOneSchema.safeParse({ ...one, privacyText: tip }).success).toBe(true);
+  });
+
+  it('the required words are plain words (letters, spaces and hyphens only)', () => {
+    const words = Object.values(REQUIRED_NOTE_WORDS).flat();
+    expect(words.length).toBeGreaterThan(0);
+    expect(words.every((w) => /^[a-z]+(?:[ -][a-z]+)*$/.test(w))).toBe(true);
+  });
+
+  // The fitness note shows on every Fitness prompt, so the category keeps its name.
+  it.each([
+    [
+      'a Fitness prompt without the fitness note',
+      (l: { prompts: Record<string, unknown>[] }) => {
+        const fit = l.prompts.find((p) => p['category'] === FITNESS_CATEGORY);
+        if (fit) fit['healthNote'] = false;
+      },
+    ],
+    [
+      'the Fitness category renamed',
+      (l: { categories: string[]; prompts: Record<string, unknown>[] }) => {
+        l.categories = l.categories.map((c) => (c === FITNESS_CATEGORY ? 'Workouts' : c));
+        for (const p of l.prompts)
+          if (p['category'] === FITNESS_CATEGORY) p['category'] = 'Workouts';
+      },
+    ],
+  ])('the prompt library refuses %s', (_label, change) => {
+    const l = structuredClone(readJson('src/content/prompts.json')) as {
+      categories: string[];
+      prompts: Record<string, unknown>[];
+    };
+    expect(promptsSchema.safeParse(l).success, 'the file as it is').toBe(true);
+    change(l);
+    expect(promptsSchema.safeParse(l).success).toBe(false);
   });
 
   // The prompt library's rules (BUILD.md section 7 and 5.1 item 7), on synthetic changes.
@@ -629,6 +714,19 @@ describe('the shared content reader', () => {
         'content path cannot be opened as a regular file',
       );
     }
+  });
+
+  // A root at the top of a drive or the file system already ends in a separator (Codex R22c-2).
+  it('the inside-the-root rule holds for any root, the top of a drive included', () => {
+    expect(insideRoot('Z:\\src\\a.json', 'Z:\\', '\\')).toBe(true);
+    expect(insideRoot('/src/a.json', '/', '/')).toBe(true);
+    expect(insideRoot('C:\\repo\\a.json', 'C:\\repo', '\\')).toBe(true);
+    expect(insideRoot('/repo/a.json', '/repo', '/')).toBe(true);
+    expect(insideRoot('C:\\repo2\\a.json', 'C:\\repo', '\\')).toBe(false);
+    expect(insideRoot('/repo2/a.json', '/repo', '/')).toBe(false);
+    expect(insideRoot('C:\\repo', 'C:\\repo', '\\')).toBe(false);
+    expect(insideRoot('Z:\\', 'Z:\\', '\\')).toBe(false);
+    expect(insideRoot('Y:\\a.json', 'Z:\\', '\\')).toBe(false);
   });
 
   it('the opened file must be the regular file that was checked', () => {

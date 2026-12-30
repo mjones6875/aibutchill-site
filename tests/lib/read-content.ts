@@ -50,6 +50,14 @@ export const sameFile = (checked: BigIntStats, opened: BigIntStats): boolean =>
   opened.dev === checked.dev &&
   opened.ino === checked.ino;
 
+/**
+ * True if a resolved path lies inside the resolved root (not the root itself). A root at the top
+ * of a drive or the file system (`Z:\` or `/`) already ends in a separator (Codex R22c-2).
+ */
+export const insideRoot = (real: string, realRoot: string, separator: string = sep): boolean =>
+  real.startsWith(realRoot.endsWith(separator) ? realRoot : realRoot + separator) &&
+  real !== realRoot;
+
 /** Runs a file-system call, turning any error into one fixed message. */
 const fixed = <T>(run: () => T, message: string): T => {
   try {
@@ -105,7 +113,7 @@ export function readTextInside(file: string, root: string = ROOT): string {
   );
   if (!checked.isFile()) throw new Error('content path is not a regular file');
   if (checked.nlink !== 1n) throw new Error('content file has more than one name');
-  if (!real.startsWith(realRoot + sep)) throw new Error('content path resolves outside the repo');
+  if (!insideRoot(real, realRoot)) throw new Error('content path resolves outside the repo');
   return readOpened(full, checked);
 }
 
