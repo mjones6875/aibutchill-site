@@ -22,6 +22,7 @@ import {
   OPEN_FLAGS,
   readJsonInside,
   readOpened,
+  readTextInside,
   sameFile,
   schemaProblems,
 } from '../lib/read-content';
@@ -431,6 +432,54 @@ describe('components only render', () => {
   });
 });
 
+// tests/e2e/site-copy.ts may hold only these lines (an allowlist, not a list of bad patterns):
+// blank lines, whole-line comments, the one import, one load line per listed content file, and
+// the three helpers word for word. Changing a helper is an edit to this guardrail test. A comment
+// line may not hold another character JavaScript ends a line on (a carriage return, U+2028 or
+// U+2029), because "." in the comment patterns never matches one, so no code can hide after it.
+const SITE_COPY_IMPORT = "import { loadContent } from '../lib/read-content';";
+const SITE_COPY_HELPERS: readonly string[] = [
+  'export const promptFor = (fridge: string): string =>',
+  '  `${stepOne.promptBefore} ${fridge || stepOne.promptEmpty}${stepOne.promptAfter}`;',
+  'export const heroSlides = [hero.photo, hero.kitchen, hero.dashboard, hero.email, hero.family];',
+  "export const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');",
+];
+const SITE_COPY_LOAD = /^export const [A-Za-z]+ = loadContent\('(src\/content\/[a-z-]+\.json)'\);$/;
+const LINE_COMMENT = /^\/\/.*$/;
+const BLOCK_COMMENT = /^\/\*\*(?:(?!\*\/).)*\*\/$/;
+
+/** What is wrong with tests/e2e/site-copy.ts, as fixed labels (never its text). */
+const siteCopyProblems = (src: string): string[] => {
+  const problems: string[] = [];
+  const lines = src.split(/\r?\n/);
+  const loaded: string[] = [];
+  let stray = false;
+  for (const line of lines) {
+    const load = SITE_COPY_LOAD.exec(line);
+    if (load) loaded.push(load[1] ?? '');
+    else if (
+      line !== '' &&
+      line !== SITE_COPY_IMPORT &&
+      !SITE_COPY_HELPERS.includes(line) &&
+      !LINE_COMMENT.test(line) &&
+      !BLOCK_COMMENT.test(line)
+    ) {
+      stray = true;
+    }
+  }
+  if (stray) problems.push('a line that is not one of the allowed forms');
+  if (lines.filter((l) => l === SITE_COPY_IMPORT).length !== 1) {
+    problems.push('not exactly one import of loadContent');
+  }
+  if (JSON.stringify(loaded.sort()) !== JSON.stringify([...listed].sort())) {
+    problems.push('the files loaded differ from the content file list');
+  }
+  if (!SITE_COPY_HELPERS.every((h) => lines.filter((l) => l === h).length === 1)) {
+    problems.push('a helper line missing or repeated');
+  }
+  return problems;
+};
+
 // The shared checked reader (tests/lib/read-content.ts, Codex CX-38), on synthetic files in a
 // temporary folder. A canary marks text that must never reach an error message.
 describe('the shared content reader', () => {
@@ -591,40 +640,74 @@ describe('the shared content reader', () => {
     expect(sameFile(folder, folder)).toBe(false);
   });
 
-  // The browser tests' copy reads every listed file through the reader and nothing else.
+  // The browser tests' copy reads every listed file through the reader and nothing else. The
+  // file is read through the same boundary, and a problem is a fixed label, never its text.
   it('tests/e2e/site-copy.ts reads content only through the shared reader', () => {
-    const src = readFileSync(join(ROOT, 'tests/e2e/site-copy.ts'), 'utf8');
-    // Exactly one import, of loadContent alone (not the reader's other functions, which take a
-    // root of the caller's choosing).
-    expect(src.match(/^import\b.*$/gm)).toEqual([
-      "import { loadContent } from '../lib/read-content';",
-    ]);
-    // Every loadContent call names one listed file and nothing else.
-    const calls = src.match(/loadContent\s*\([^)]*\)/g) ?? [];
-    expect(calls.every((c) => /^loadContent\('src\/content\/[a-z-]+\.json'\)$/.test(c))).toBe(true);
-    // No other way to export or to reach the file system.
-    expect(/^export\s+(?!const\b)/m.test(src), 'an export that is not export const').toBe(false);
-    expect(
-      /getBuiltinModule|process\.binding|globalThis|\beval\b/.test(src),
-      'a module loader',
-    ).toBe(false);
-    expect(/node:fs|readFileSync|JSON\.parse|\bfs\b/.test(src), 'a direct file read').toBe(false);
-    // Its only import is the reader (no JSON import, no src/lib/content, no require).
-    const specifiers = [
-      ...src.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"`]([^'"`]+)['"`]/g),
-    ].map((m) => m[1]);
-    expect(specifiers).toEqual(['../lib/read-content']);
-    expect(/\brequire\b|createRequire|\bimport\s*\(/.test(src), 'a dynamic import').toBe(false);
-    // Each exported value is a loadContent call or one of the helpers built from them.
-    const helpers = ['promptFor', 'heroSlides', 'escapeRegExp'];
-    const exported = [...src.matchAll(/^export const (\w+)\s*=\s*(.*)$/gm)];
-    const strays = exported.filter(
-      ([, name, rhs]) =>
-        !/^loadContent\('src\/content\/[a-z-]+\.json'\);$/.test(rhs ?? '') &&
-        !helpers.includes(name ?? ''),
-    );
-    expect(strays.map(([, name]) => name)).toEqual([]);
-    const loaded = [...src.matchAll(/loadContent\('([^']+)'\)/g)].map((m) => m[1]).sort();
-    expect(loaded).toEqual([...listed].sort());
+    expect(siteCopyProblems(readTextInside('tests/e2e/site-copy.ts'))).toEqual([]);
+  });
+
+  const siteCopy = (): string => readTextInside('tests/e2e/site-copy.ts');
+  it.each([
+    ['a second import', "import x from '../../src/content/hero.json';"],
+    [
+      'an import of the root-taking reader',
+      "import { loadContent, readJsonInside } from '../lib/read-content';",
+    ],
+    ['a direct file read', "const t = readFileSync('x');"],
+    ['a dynamic import', "const m = await import('../../src/content/hero.json');"],
+    ['a load with a chosen root', "export const home = loadContent('src/content/home.json', '/');"],
+    ['an export function', 'export function stray(): void {}'],
+    ['a module loader', "const f = process.getBuiltinModule('node:f' + 's');"],
+    [
+      'an indented import of the root-taking reader',
+      "  import { readJsonInside } from '../lib/read-content';",
+    ],
+    ['an indented JSON import', "  import hero from '../../src/content/hero.json';"],
+    ['an alias of loadContent', 'const load = loadContent;'],
+    ['an extra load inside a helper', "const extra = () => loadContent('src/content/hero.json');"],
+    ['an export that is not a load', "export const header = { brandName: 'x' };"],
+    [
+      'an import with a comment before its path',
+      "  import { readJsonInside as r } from /**/ '../lib/read-content';",
+    ],
+    ['an escaped name', 'const load = \\u006coadContent;'],
+    ['a computed property name', "const f = process['getBuilt' + 'inModule'];"],
+    ['code before a line comment', 'const x = readFileSync(y); // a note'],
+    [
+      'a changed helper',
+      "export const escapeRegExp = (s: string): string => readFileSync(s, 'utf8');",
+    ],
+    ['code after a block comment', '/** a */ readFileSync(x); /* b */'],
+    ['code after a line separator inside a comment', '// note\u2028const x = readFileSync(y);'],
+    ['code after a lone carriage return inside a comment', '// note\rconst x = readFileSync(y);'],
+  ])('the site-copy check refuses %s, naming the rule only', (_label, line) => {
+    const problems = siteCopyProblems(`${siteCopy()}\n// ${canary}\n${line}\n`);
+    expect(problems).toContain('a line that is not one of the allowed forms');
+    expect(JSON.stringify(problems)).not.toContain(canary);
+  });
+
+  it.each([
+    [
+      'a repeated import line',
+      (src: string) => `${src}\n${SITE_COPY_IMPORT}\n`,
+      'not exactly one import of loadContent',
+    ],
+    [
+      'a content file left out',
+      (src: string) => src.replace(/^export const home = .*\n/m, ''),
+      'the files loaded differ from the content file list',
+    ],
+    [
+      'a content file loaded twice',
+      (src: string) => `${src}\nexport const again = loadContent('src/content/home.json');\n`,
+      'the files loaded differ from the content file list',
+    ],
+    [
+      'a helper left out',
+      (src: string) => src.replace(/^export const heroSlides = .*\n/m, ''),
+      'a helper line missing or repeated',
+    ],
+  ])('the site-copy check refuses %s, and only for that rule', (_label, change, rule) => {
+    expect(siteCopyProblems(change(siteCopy()))).toEqual([rule]);
   });
 });

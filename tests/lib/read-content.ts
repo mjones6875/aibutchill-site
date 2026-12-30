@@ -26,7 +26,7 @@ import type { z } from 'astro/zod';
 import { CONTENT_FILES } from '../../src/lib/content-schema';
 
 export const ROOT = resolve(import.meta.dirname, '../..');
-/** The largest content file the tests will read; today's largest is under 10 KB. */
+/** The largest file the tests will read through this reader; today's largest is under 10 KB. */
 export const MAX_BYTES = 256 * 1024;
 
 // Each segment starts and ends with a letter, digit, _ or -: no ".", "..", hidden name, colon
@@ -90,14 +90,10 @@ export function readOpened(full: string, checked: BigIntStats): string {
 }
 
 /**
- * Reads and parses one JSON file at a plain path inside root. `name` labels the invalid-JSON
- * message (for example "the evidence register"); it is chosen by the caller's code, never by data.
+ * Reads one text file at a plain path inside root, through every check above. The tests also read
+ * repo source files they inspect this way (for example tests/e2e/site-copy.ts).
  */
-export function readJsonInside(
-  file: string,
-  root: string = ROOT,
-  name = 'a content file',
-): unknown {
+export function readTextInside(file: string, root: string = ROOT): string {
   if (!PLAIN_PATH.test(file)) throw new Error('content path is not a plain path inside the repo');
   const full = join(root, file);
   const [checked, real, realRoot] = fixed(
@@ -107,7 +103,19 @@ export function readJsonInside(
   if (!checked.isFile()) throw new Error('content path is not a regular file');
   if (checked.nlink !== 1n) throw new Error('content file has more than one name');
   if (!real.startsWith(realRoot + sep)) throw new Error('content path resolves outside the repo');
-  const raw = readOpened(full, checked);
+  return readOpened(full, checked);
+}
+
+/**
+ * Reads and parses one JSON file at a plain path inside root. `name` labels the invalid-JSON
+ * message (for example "the evidence register"); it is chosen by the caller's code, never by data.
+ */
+export function readJsonInside(
+  file: string,
+  root: string = ROOT,
+  name = 'a content file',
+): unknown {
+  const raw = readTextInside(file, root);
   try {
     return JSON.parse(raw);
   } catch {

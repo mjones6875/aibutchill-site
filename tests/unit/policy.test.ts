@@ -1324,7 +1324,7 @@ describe('agent rules and ownership', () => {
     .split('\n')
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'));
-  /** Tracked paths that share a plain guardrail file's name (before its last extension). */
+  /** Tracked paths that share a protected file's name (before its last extension). */
   const lookAlikes = (entries: string[], tracked: string[]): string[] => {
     const stems = entries
       .filter((e) => !e.endsWith('/') && !e.startsWith('**/'))
@@ -1392,15 +1392,16 @@ describe('agent rules and ownership', () => {
   // Imports name modules without an extension, and the build and the browser tests try .mjs and
   // .js before .ts (measured: a content-schema.js next to content-schema.ts replaces it in the
   // Astro build, and a read-content.js replaces the reader in Playwright). So no tracked file may
-  // share a guardrail file's name with another extension, or use it as a folder: such a file could
+  // share a protected file's name with another extension, or use it as a folder: such a file could
   // replace a guardrail without the summary listing it. Compared in any letter case.
-  it('no tracked file shares a guardrail file name with another extension', () => {
+  it('no tracked file shares a protected file name with another extension', () => {
     const r = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' });
     expect(r.status, 'git ls-files exit code').toBe(0);
     const tracked = r.stdout.split('\0').filter(Boolean);
-    expect(lookAlikes(guardrails, tracked), 'files that could stand in for a guardrail').toEqual(
-      [],
-    );
+    // The browser tests' copy is not a guardrail, but the specs import it without an extension
+    // and a unit test checks it reads content only through the reader, so it is protected too.
+    const protectedFiles = [...guardrails, 'tests/e2e/site-copy.ts'];
+    expect(lookAlikes(protectedFiles, tracked), 'files that could stand in for one').toEqual([]);
   });
 
   it('the look-alike check finds other extensions and folders, and only those', () => {
