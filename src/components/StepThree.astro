@@ -97,8 +97,10 @@ const t = stepThree;
     }
   }
 
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
   .paths-head {
     max-width: 760px;
+    overflow-wrap: anywhere;
   }
 
   .paths-eyebrow {
@@ -165,9 +167,11 @@ const t = stepThree;
     min-width: 0;
   }
 
+  /* A long word wraps inside the card, even with enlarged text (WCAG 1.4.4). */
   .path-card {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-card-lg);

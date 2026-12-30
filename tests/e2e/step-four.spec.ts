@@ -331,6 +331,67 @@ test.describe('Step 4, the featured prompts', () => {
     }
   });
 
+  // Enlarged text (WCAG 1.4.4): every text size in the section doubled, as a text-only zoom to
+  // 200% does (fixed boxes such as padding and icons stay the same).
+  test('at 320px with the text doubled, everything in the section still fits, card by card', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const result = await page.locator('#prompts').evaluate((root) => {
+      const els = [root, ...root.querySelectorAll('*')] as HTMLElement[];
+      const sizes = els.map((el) => parseFloat(getComputedStyle(el).fontSize));
+      els.forEach((el, i) => {
+        el.style.fontSize = `${(sizes[i] ?? 16) * 2}px`;
+      });
+      const outside = (el: Element, box: DOMRect) => {
+        const r = el.getBoundingClientRect();
+        const wider = el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+        return r.width > 0 && (r.left < box.left - 0.5 || r.right > box.right + 0.5 || wider);
+      };
+      const cards = [...root.querySelectorAll('.prompt-card')];
+      const spill = cards.flatMap((card, i) => {
+        const box = card.getBoundingClientRect();
+        const li = card.closest('li')?.getBoundingClientRect() ?? box;
+        const grown = box.width > li.width + 0.5 ? [`card ${i}: wider than its place`] : [];
+        return [
+          ...grown,
+          ...[card, ...card.querySelectorAll('*')]
+            .filter((el) => outside(el, box))
+            // getAttribute, because an SVG element's className is not a string.
+            .map((el) => `card ${i}: ${el.getAttribute('class') ?? el.tagName}`),
+        ];
+      });
+      const panel = root.querySelector('.panel')?.getBoundingClientRect();
+      const head = panel
+        ? [
+            ...root.querySelectorAll(
+              '.prompts-head *, .prompts-hint, .prompts-filters, .prompts-filter',
+            ),
+          ]
+            .filter((el) => el.checkVisibility() && outside(el, panel))
+            .map((el, n) => `${el.getAttribute('class') ?? el.tagName} #${n}`)
+        : ['no panel'];
+      const title = root.querySelector('h2');
+      const doubled =
+        title !== null &&
+        Math.abs(
+          parseFloat(getComputedStyle(title).fontSize) - (sizes[els.indexOf(title)] ?? 0) * 2,
+        ) < 0.5;
+      // The filters and every card must be drawn, or they would go unmeasured.
+      const filtersShown = root.querySelector('.prompts-filters')?.checkVisibility() ?? false;
+      const unsized = cards.filter((c) => c.getBoundingClientRect().width === 0).length;
+      return { cards: cards.length, spill, head, doubled, filtersShown, unsized };
+    });
+    expect(result.doubled, 'the text really doubled').toBe(true);
+    expect(result.cards, 'cards measured').toBe(featured.length);
+    expect(result.filtersShown, 'the filters are drawn').toBe(true);
+    expect(result.unsized, 'cards drawn with no width').toBe(0);
+    expect(result.spill, 'card contents outside their card with doubled text').toEqual([]);
+    expect(result.head, 'section parts outside the panel with doubled text').toEqual([]);
+  });
+
   test('on phones a tap on a card that only peeks into view leaves the row still, and lands', async ({
     page,
     context,
