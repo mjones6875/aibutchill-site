@@ -15,6 +15,24 @@ const tab = (page: Page, i: number) =>
 const examples = (page: Page) => talk(page).locator('[data-talk-example]');
 const legendItems = (page: Page) => talk(page).locator('.talk-legend li');
 
+/** Visible elements matching each selector that are drawn outside the screen. The page wrapper
+ * clips anything too wide, so the page's own width can't show overflow (Codex CX-17): this
+ * measures each part as drawn. */
+const outsideScreen = (page: Page, selectors: string[]) =>
+  page.evaluate((sels) => {
+    const width = document.documentElement.clientWidth;
+    return sels.flatMap((sel) =>
+      [...document.querySelectorAll(sel)]
+        .map((el, i) => [el, i] as const)
+        .filter(([el]) => el.checkVisibility() && el.getBoundingClientRect().width > 0)
+        .filter(([el]) => {
+          const r = el.getBoundingClientRect();
+          return r.left < -0.5 || r.right > width + 0.5;
+        })
+        .map(([, i]) => `${sel} #${i}`),
+    );
+  }, selectors);
+
 /** Waits for the finite animations inside Step 2 to finish (the bars growing), so axe and the
  * height checks read the settled page. */
 const settle = async (page: Page) => {
@@ -300,16 +318,25 @@ test.describe('Step 2', () => {
     });
   }
 
-  test('at 320px the legend stays 2x2 and the page never scrolls sideways', async ({ page }) => {
+  test('at 320px the legend stays 2x2 and every part fits the screen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto('/');
     for (const i of [0, 1]) {
       await tab(page, i).click();
       await settle(page);
-      const wide = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      );
-      expect(wide, `sideways scroll with example ${i + 1}`).toBe(false);
+      expect(
+        await outsideScreen(page, [
+          '#talk .panel',
+          '.talk-head > *',
+          '.talk-tabs',
+          '.talk-example',
+          '.talk-card',
+          '.talk-card > *',
+          '.talk-stats > div',
+          '.talk-legend li',
+        ]),
+        `example ${i + 1}: parts outside the screen`,
+      ).toEqual([]);
     }
     const tops = await legendItems(page).evaluateAll((els) =>
       els.map((el) => Math.round(el.getBoundingClientRect().top)),

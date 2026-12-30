@@ -1,0 +1,445 @@
+---
+// Step 4 · "Copy-and-paste prompts" (BUILD.md 5.1 item 7, Step 8). Approved copy from the v2 copy
+// deck, the Main mockup and the approved "Good to know" note (2a), kept in
+// src/content/step-four.json; the prompts come from the prompt library, src/content/prompts.json
+// (BUILD.md section 7), which the prompts page will use too. The homepage shows the featured ones.
+// src/scripts/step-four.ts shows the filter buttons (they report aria-pressed), filters the
+// cards, and copies a prompt when its Copy, ChatGPT or Gemini button is tapped (write only, never
+// read), with the same message on every device (BUILD.md 5.2). The script's words reach it through
+// the data attributes below. Without JavaScript every featured prompt shows, the filters and Copy
+// stay hidden, and the links still work. The two AI app addresses are fixed here, never content,
+// and the prompt goes in with encodeURIComponent, so content can never change where a link points.
+// On phones the cards become a sideways swipe row (BUILD.md 5.1 phone layout rules).
+// A prompt with a [PASTE ...] slot shows "Remove private details first."; a prompt marked with
+// healthNote shows the approved fitness note (2b). The numbers inside the featured prompts have
+// approved entries in src/content/evidence.json (a test checks every one is covered).
+import { prompts, stepFour } from '../lib/content';
+
+const t = stepFour;
+const featured = prompts.prompts.filter((p) => p.featured);
+const chatgpt = (text: string) => `https://chatgpt.com/?q=${encodeURIComponent(text)}`;
+---
+
+<svg class="prompts-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 80 C 360 0 1080 0 1440 80 Z"></path>
+</svg>
+<section
+  id="prompts"
+  class="prompts"
+  aria-labelledby="prompts-title"
+  data-prompts
+  data-copy-label={t.copyLabel}
+  data-copied-label={t.copiedLabel}
+  data-copied-text={t.copiedText}
+  data-fallback-keys={t.fallbackKeys}
+  data-fallback-touch={t.fallbackTouch}
+>
+  <div class="wrap">
+    <div class="panel">
+      <div class="prompts-head">
+        <p class="eyebrow prompts-eyebrow">{t.eyebrow}</p>
+        <h2 id="prompts-title" class="prompts-title">
+          {t.title}
+        </h2>
+        <p class="prompts-lead">
+          <svg
+            class="prompts-check"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+          </svg>
+          <span>{t.lead}</span>
+        </p>
+        <p class="prompts-sub">{t.sub}</p>
+        <p class="prompts-intro">{t.intro}</p>
+        <p class="prompts-know">
+          <strong>{t.goodToKnowTitle}</strong> {t.goodToKnow}
+        </p>
+        <a class="prompts-all" href={t.seeAll.href}>
+          {t.seeAll.label}
+        </a>
+      </div>
+
+      <div
+        class="prompts-filters"
+        role="group"
+        aria-label={t.filtersLabel}
+        data-prompts-filters
+        hidden
+      >
+        <button type="button" class="prompts-filter" data-prompts-filter="" aria-pressed="true">
+          {t.allLabel}
+        </button>
+        {prompts.categories.map((c) => (
+          <button type="button" class="prompts-filter" data-prompts-filter={c} aria-pressed="false">
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <p class="prompts-hint" data-prompts-hint>
+        {t.hint}
+      </p>
+      <ul class="prompts-row" data-swipe-row>
+        {featured.map((p) => (
+          <li data-prompts-card data-category={p.category}>
+            <article class="prompt-card" aria-labelledby={`prompt-${p.id}`}>
+              <span class="prompt-tag">{p.category}</span>
+              <h3 id={`prompt-${p.id}`} class="prompt-title">
+                {p.title}
+              </h3>
+              <p class="prompt-text" data-prompt-text>
+                {p.text}
+              </p>
+              {p.pastesPrivateInfo && <p class="prompt-note">{t.privateNote}</p>}
+              {p.healthNote && <p class="prompt-note">{t.healthNote}</p>}
+              <div class="prompt-buttons">
+                <button
+                  type="button"
+                  class="btn prompt-copy"
+                  data-prompt-copy
+                  data-prompt-copy-btn
+                  hidden
+                >
+                  {t.copyLabel}
+                </button>
+                <a
+                  class="btn prompt-app"
+                  href={chatgpt(p.text)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-prompt-copy
+                >
+                  {t.chatgptLabel}
+                </a>
+                <a
+                  class="btn prompt-app"
+                  href="https://gemini.google.com/app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-prompt-copy
+                >
+                  {t.geminiLabel}
+                </a>
+              </div>
+              <div class="prompt-status" role="status" data-prompt-status></div>
+            </article>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+<svg
+  class="prompts-wave prompts-wave-end"
+  viewBox="0 0 1440 80"
+  preserveAspectRatio="none"
+  aria-hidden="true"
+>
+  <path d="M0 0 H1440 V0 C 1080 80 360 80 0 0 Z"></path>
+</svg>
+
+<script src="../scripts/step-four.ts"></script>
+<!-- The keyboard scrolling of the phone swipe row (shared with the 4 steps; bundled once). -->
+<script src="../scripts/steps.ts"></script>
+
+<style>
+  .prompts-wave {
+    display: block;
+    width: 100%;
+    height: 81px;
+    margin: -1px 0;
+    fill: var(--paper-alt);
+  }
+
+  /* Lands below the sticky header when a step card jumps here. */
+  .prompts {
+    background: var(--paper-alt);
+    padding: 40px 0 100px;
+    scroll-margin-top: 96px;
+  }
+
+  @media (max-width: 400px) {
+    .prompts {
+      scroll-margin-top: 160px;
+    }
+  }
+
+  .prompts-head {
+    max-width: 760px;
+  }
+
+  .prompts-eyebrow {
+    background: var(--amber);
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .prompts-title {
+    font-weight: 800;
+    font-size: var(--size-h2);
+    line-height: 1.05;
+    margin: 0 0 16px;
+  }
+
+  .prompts-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 14px;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  .prompts-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  .prompts-sub {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: var(--size-sub);
+    line-height: 1.25;
+    margin: 0 0 10px;
+    color: var(--muted);
+  }
+
+  .prompts-intro {
+    margin: 0 0 14px;
+    max-width: 640px;
+    color: var(--muted);
+  }
+
+  .prompts-know {
+    margin: 0 0 24px;
+    max-width: 640px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .prompts-know strong {
+    color: var(--text);
+  }
+
+  /* A 44px tap target (AGENTS.md accessibility). */
+  .prompts-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    margin: 0 0 24px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .prompts-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+
+  .prompts-filters[hidden] {
+    display: none;
+  }
+
+  .prompts-filter {
+    min-height: var(--tap);
+    padding: 0 20px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+    font: 600 15px var(--font-body);
+    cursor: pointer;
+  }
+
+  .prompts-filter[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--surface);
+  }
+
+  /* Windows High Contrast and other forced-colour modes give every filter the same system colours,
+     so the picked one is drawn in the system highlight colours, and its focus ring (no longer
+     forced) in the system text colour. */
+  @media (forced-colors: active) {
+    .prompts-filter[aria-pressed='true'] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .prompts-filter[aria-pressed='true']:focus-visible {
+      outline-color: CanvasText;
+    }
+  }
+
+  .prompts-hint {
+    display: none;
+  }
+
+  .prompts-row {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+    gap: 22px;
+  }
+
+  /* A card never grows past its place in the row or grid to fit its content (min-width: 0), so a
+     long word wraps inside the card instead of widening it. */
+  .prompts-row li {
+    display: flex;
+    min-width: 0;
+  }
+
+  .prompts-row li[hidden] {
+    display: none;
+  }
+
+  .prompt-card {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card-lg);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .prompt-tag {
+    align-self: flex-start;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--amber-soft);
+    color: var(--amber-text);
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+  }
+
+  .prompt-title {
+    font-weight: 700;
+    font-size: 23px;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .prompt-text {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  .prompt-note {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--warn-text);
+  }
+
+  .prompt-buttons {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .prompt-buttons .btn {
+    min-height: var(--tap);
+    font-size: 14px;
+  }
+
+  .prompt-copy {
+    padding: 0 18px;
+    background: var(--accent);
+    color: var(--surface);
+  }
+
+  .prompt-copy[hidden] {
+    display: none;
+  }
+
+  .prompt-app {
+    padding: 0 16px;
+    background: transparent;
+    color: var(--text);
+    box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  }
+
+  /* The status region is always present (so screen readers hear it), and draws a box only once
+     the script puts a message in it. */
+  .prompt-status:not(:empty) {
+    background: var(--success-soft);
+    color: var(--success-text);
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Phones: a sideways swipe row inside the panel; the page itself never scrolls sideways. */
+  @media (max-width: 640px) {
+    .prompts {
+      padding: 24px 0 56px;
+    }
+
+    .prompts-hint:not([hidden]) {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: -16px 0 8px;
+    }
+
+    .prompts-row {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      /* Room for the 3px focus ring and its 3px gap, which the scroll edge would clip. */
+      padding: 8px 8px 14px;
+      scroll-padding-inline: 8px;
+    }
+
+    .prompts-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .prompts-row li {
+      flex: 0 0 84%;
+      scroll-snap-align: start;
+    }
+
+    .prompt-card {
+      padding: 22px;
+    }
+
+    .prompt-text {
+      font-size: 15px;
+      line-height: 1.65;
+    }
+  }
+</style>

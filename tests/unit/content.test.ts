@@ -10,6 +10,7 @@ import {
   CONTENT_FILES,
   headerSchema,
   heroSchema,
+  promptsSchema,
   stepsSchema,
   stepTwoSchema,
   text,
@@ -263,6 +264,38 @@ describe('content schema rules', () => {
       dashboard: { ...two.dashboard, strong },
     };
     expect(stepTwoSchema.safeParse(changed).success).toBe(true);
+  });
+
+  // The prompt library's rules (BUILD.md section 7 and 5.1 item 7), on synthetic changes.
+  type Lib = { categories: string[]; prompts: Record<string, unknown>[] };
+  const lib = () => structuredClone(readJson('src/content/prompts.json')) as Lib;
+  const first = (l: Lib) => l.prompts[0] as Record<string, unknown>;
+  it.each([
+    ['a prompt with no [BRACKETS] slot', (l: Lib) => void (first(l)['text'] = 'Plan my week.')],
+    ['a title over 60 characters', (l: Lib) => void (first(l)['title'] = 'A'.repeat(61))],
+    ['a text over 600 characters', (l: Lib) => void (first(l)['text'] = `[A] ${'b'.repeat(600)}`)],
+    ['an id with capitals', (l: Lib) => void (first(l)['id'] = 'Money-Budget')],
+    ['a repeated id', (l: Lib) => void (first(l)['id'] = l.prompts[1]?.['id'])],
+    ['a category not in the list', (l: Lib) => void (first(l)['category'] = 'Travel')],
+    ['a repeated category', (l: Lib) => void l.categories.push(l.categories[0] ?? '')],
+    ['a category with no featured prompt', (l: Lib) => void l.categories.push('Travel')],
+    [
+      'a [PASTE ...] prompt not marked as pasting private info',
+      (l: Lib) => {
+        first(l)['text'] = 'Here is my note: [PASTE IT]. Tidy it up.';
+        first(l)['pastesPrivateInfo'] = false;
+      },
+    ],
+    [
+      'a prompt marked as pasting with no [PASTE ...] slot',
+      (l: Lib) => void (first(l)['pastesPrivateInfo'] = true),
+    ],
+    ['an unknown field on a prompt', (l: Lib) => void (first(l)['reviewed'] = '2026-12-29')],
+  ])('the prompt library refuses %s', (_label, change) => {
+    const changed = lib();
+    expect(promptsSchema.safeParse(changed).success, 'the file as it is').toBe(true);
+    change(changed);
+    expect(promptsSchema.safeParse(changed).success).toBe(false);
   });
 
   it('the steps refuse anything but 4 cards', () => {

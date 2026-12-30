@@ -92,6 +92,10 @@ const PAIRS: [string, string, number][] = [
   ['danger-text', 'paper', 4.5],
   ['legend-blue', 'paper', 4.5],
   ['surface', 'accent', 4.5],
+  // Step 8 (Step 4 of the page): the heading and lead, and the "See all" link and check icon, on
+  // the band.
+  ['text', 'paper-alt', 4.5],
+  ['accent', 'paper-alt', 4.5],
   // Focus rings must stand out from what's behind them (WCAG 1.4.11, 3:1).
   ['accent', 'paper', 3],
   ['accent', 'surface', 3],
