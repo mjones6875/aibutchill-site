@@ -280,6 +280,136 @@
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-27",
       "usedIn": ["src/content/home.json"]
+    },
+    {
+      "id": "prompt-budget-3-questions",
+      "claim": "Ask me 3 questions first",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-dinners-title",
+      "claim": "5 dinners, one grocery list",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "The title of a copy-and-paste prompt: what it asks the AI for",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-dinners-5",
+      "claim": "Plan 5 dinners",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-dinners-30-minutes",
+      "claim": "30 minutes or less each",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-dinners-one-list",
+      "claim": "give me one grocery list",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-email-120-words",
+      "claim": "under 120 words",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-email-two-versions",
+      "claim": "Give me two versions, one more formal and one more casual",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-fitness-title",
+      "claim": "A 25-minute beginner plan",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "The title of a copy-and-paste prompt: what it asks the AI for",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-fitness-25-minutes",
+      "claim": "25 minutes, 3 days this week",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-homework-age-10",
+      "claim": "Explain it like they are 10",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-homework-3-questions",
+      "claim": "give me 3 questions to check they got it",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-idea-5-questions",
+      "claim": "Ask me the 5 hardest questions",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-idea-30-days",
+      "claim": "test this idea in 30 days",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-29",
+      "usedIn": ["src/content/prompts.json"]
     }
   ]
 }

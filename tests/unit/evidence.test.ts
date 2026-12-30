@@ -38,6 +38,7 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/content/step-one.json', // Step 1's estimate, prompt and demo numbers (Step 6)
   'src/content/step-two.json', // Step 2's estimate and the prompts' and legend's numbers (Step 7)
   'src/content/home.json', // the Step 3 stand-in estimate (Step 6)
+  'src/content/prompts.json', // the numbers inside the featured copy-and-paste prompts (Step 8)
 ]);
 // Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,
 // word for word. None names an employer or a person, and the private register appears only under
@@ -48,6 +49,7 @@ const ALLOWED_EVIDENCE_SOURCES: ReadonlySet<string> = new Set([
   'Approved site copy (the signup band heading, approved by Marlon on 2026-12-22)',
   "Approved site copy (the hero's first button)",
   'Approved site copy (the homepage steps)',
+  'Approved site copy (the prompt library)',
   'A made-up example in the approved site copy',
 ]);
 const sourceAllowed = (source: string): boolean => ALLOWED_EVIDENCE_SOURCES.has(source);
@@ -124,6 +126,60 @@ const plain = (text: string) => text.replace(/\s+/g, ' ');
  * never passes on "12 min" or "2 mins".
  */
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Any numeral (digits in any script, fractions such as ½), or a number word that stands alone
+// (not inside "someone").
+const NUMBER_WORDS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+  'twenty',
+  'thirty',
+  'forty',
+  'fifty',
+  'sixty',
+  'seventy',
+  'eighty',
+  'ninety',
+  'hundred',
+  'thousand',
+  'million',
+  'dozen',
+  'half',
+  'once',
+  'twice',
+  'couple',
+];
+const NUMBER = new RegExp(`\\p{N}+|(?<![\\p{L}])(?:${NUMBER_WORDS.join('|')})(?![\\p{L}])`, 'giu');
+/** How many numbers in the text sit outside every occurrence of the approved claims. */
+const uncoveredNumbers = (text: string, claims: string[]): number => {
+  const covered: [number, number][] = [];
+  for (const claim of claims) {
+    for (let at = text.indexOf(claim); at >= 0; at = text.indexOf(claim, at + 1)) {
+      covered.push([at, at + claim.length]);
+    }
+  }
+  return [...text.matchAll(NUMBER)].filter(
+    (m) =>
+      !covered.some(([from, to]) => (m.index ?? 0) >= from && (m.index ?? 0) + m[0].length <= to),
+  ).length;
+};
 const containsClaim = (text: string, claim: string): boolean =>
   new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(claim)}(?![\\p{L}\\p{N}])`, 'u').test(text);
 const claimFound = (file: string, claim: string) => containsClaim(plain(readSource(file)), claim);
@@ -178,6 +234,45 @@ describe('evidence register', () => {
       });
     },
   );
+
+  // Every number in a featured prompt (digits, or a number word) must sit inside an approved claim
+  // for prompts.json, so featuring a prompt can never put an unapproved number on the page. A
+  // failure names the prompt and the field, never the text.
+  it('every number in a featured prompt is covered by an approved entry', () => {
+    const file = 'src/content/prompts.json';
+    checkRegularInside(join(ROOT, file), ROOT);
+    let lib: { prompts?: { id: string; title: string; text: string; featured: boolean }[] };
+    try {
+      lib = JSON.parse(readFileSync(join(ROOT, file), 'utf8'));
+    } catch {
+      throw new Error('a content file is not valid JSON');
+    }
+    const claims = register.entries
+      .filter((e) => e.approved && e.usedIn.includes(file))
+      .map((e) => e.claim);
+    const featured = (lib.prompts ?? []).filter((p) => p.featured);
+    expect(featured.length, 'featured prompts').toBeGreaterThan(0);
+    const uncovered = featured.flatMap((p) =>
+      (['title', 'text'] as const)
+        .filter((field) => uncoveredNumbers(p[field], claims) > 0)
+        .map((field) => `${p.id}.${field}`),
+    );
+    expect(uncovered, 'featured prompt numbers with no approved entry').toEqual([]);
+  });
+
+  it('the number check finds digits and number words, and only inside approved phrases', () => {
+    expect(uncoveredNumbers('Plan 5 dinners for [NUMBER] people.', ['Plan 5 dinners'])).toBe(0);
+    expect(uncoveredNumbers('Plan 6 dinners for [NUMBER] people.', ['Plan 5 dinners'])).toBe(1);
+    expect(uncoveredNumbers('Give me two versions.', [])).toBe(1);
+    expect(uncoveredNumbers('Give me two versions and 3 ideas.', ['two versions'])).toBe(1);
+    expect(uncoveredNumbers('Ask someone, then everyone.', [])).toBe(0);
+    for (const word of ['twenty', 'Thirty', 'hundred', 'dozen', 'zero', 'half', 'once', 'twice']) {
+      expect(uncoveredNumbers(`Do it ${word} more.`, []), word).toBe(1);
+    }
+    expect(uncoveredNumbers('Add ½ a cup.', []), 'a fraction numeral').toBe(1);
+    expect(uncoveredNumbers('Use ٣ eggs.', []), 'digits in another script').toBe(1);
+    expect(uncoveredNumbers('A 25-minute plan', ['A 25-minute plan'])).toBe(0);
+  });
 
   it('the footer year line has its approved entry', () => {
     const footer = plain(readSource('src/content/footer.json'));

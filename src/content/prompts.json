@@ -1,0 +1,120 @@
+{
+  "categories": [
+    "Money",
+    "Kitchen",
+    "Work",
+    "Fitness",
+    "Family",
+    "Side hustle"
+  ],
+  "prompts": [
+    {
+      "id": "money-budget",
+      "category": "Money",
+      "title": "A budget you will actually use",
+      "text": "Help me build a simple monthly budget. My take-home pay is [AMOUNT] and my fixed bills are [LIST]. Ask me 3 questions first, then give me a plan I can keep in my phone notes.",
+      "pastesPrivateInfo": false,
+      "featured": true,
+      "healthNote": false
+    },
+    {
+      "id": "money-bill",
+      "category": "Money",
+      "title": "Make sense of a confusing bill",
+      "text": "Here is a bill I do not understand, with my account number removed: [PASTE THE TEXT]. Explain each charge in plain English, point out anything that looks unusual, and tell me what questions to ask the company.",
+      "pastesPrivateInfo": true,
+      "featured": false,
+      "healthNote": false
+    },
+    {
+      "id": "kitchen-5-dinners",
+      "category": "Kitchen",
+      "title": "5 dinners, one grocery list",
+      "text": "Plan 5 dinners for [NUMBER] people under [BUDGET], 30 minutes or less each. Reuse ingredients so nothing goes to waste, then give me one grocery list sorted by store aisle.",
+      "pastesPrivateInfo": false,
+      "featured": true,
+      "healthNote": false
+    },
+    {
+      "id": "kitchen-lunch-prep",
+      "category": "Kitchen",
+      "title": "Lunch prep for a busy week",
+      "text": "I have [TIME] on Sunday to prep lunches for the week. I like [FOODS] and do not eat [FOODS TO AVOID]. Give me 3 lunches, the prep order, and how to store each one.",
+      "pastesPrivateInfo": false,
+      "featured": false,
+      "healthNote": false
+    },
+    {
+      "id": "work-email",
+      "category": "Work",
+      "title": "Answer the email you have been dodging",
+      "text": "Here is an email I need to answer: [PASTE IT]. Draft a reply that is friendly but firm, under 120 words. Give me two versions, one more formal and one more casual.",
+      "pastesPrivateInfo": true,
+      "featured": true,
+      "healthNote": false
+    },
+    {
+      "id": "work-meeting",
+      "category": "Work",
+      "title": "Walk into the meeting prepared",
+      "text": "I have a meeting about [TOPIC] with [WHO]. Give me the 3 points I should make, 2 questions they might ask me with short answers, and one sentence to open with.",
+      "pastesPrivateInfo": false,
+      "featured": false,
+      "healthNote": false
+    },
+    {
+      "id": "fitness-25-minute",
+      "category": "Fitness",
+      "title": "A 25-minute beginner plan",
+      "text": "I am a beginner with [EQUIPMENT] and 25 minutes, 3 days this week. Build me a simple full-body plan and explain how to tell if a weight is too heavy or too light.",
+      "pastesPrivateInfo": false,
+      "featured": true,
+      "healthNote": true
+    },
+    {
+      "id": "fitness-walking",
+      "category": "Fitness",
+      "title": "Walking plan that builds up",
+      "text": "I want to start walking more. Right now I walk about [MINUTES] a day. Build me a 4-week plan that slowly adds time, with one easy way to stay motivated each week.",
+      "pastesPrivateInfo": false,
+      "featured": false,
+      "healthNote": true
+    },
+    {
+      "id": "family-homework",
+      "category": "Family",
+      "title": "Homework help without the headache",
+      "text": "My kid is learning [TOPIC] and I forgot how it works. Explain it like they are 10, using a sports or video game example, then give me 3 questions to check they got it.",
+      "pastesPrivateInfo": false,
+      "featured": true,
+      "healthNote": false
+    },
+    {
+      "id": "family-weekend",
+      "category": "Family",
+      "title": "A weekend plan everyone likes",
+      "text": "Plan a weekend for a family of [NUMBER] with kids ages [AGES] in [CITY OR AREA]. Budget is [BUDGET]. Give me one active idea, one chill idea, and one rainy-day backup.",
+      "pastesPrivateInfo": false,
+      "featured": false,
+      "healthNote": false
+    },
+    {
+      "id": "hustle-stress-test",
+      "category": "Side hustle",
+      "title": "Stress-test your business idea",
+      "text": "I want to start [IDEA]. Act like a skeptical friend who runs a small business. Ask me the 5 hardest questions, then tell me the cheapest way to test this idea in 30 days.",
+      "pastesPrivateInfo": false,
+      "featured": true,
+      "healthNote": false
+    },
+    {
+      "id": "hustle-social-posts",
+      "category": "Side hustle",
+      "title": "A week of social posts",
+      "text": "I sell [PRODUCT OR SERVICE] to [WHO]. Write 5 short social media posts for this week. Make each one helpful, not salesy, and end with a simple question for comments.",
+      "pastesPrivateInfo": false,
+      "featured": false,
+      "healthNote": false
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 // Step 6 tests: the 4-step overview and Step 1 (BUILD.md 5.1 items 3 and 4, 8.4, Section 10).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { home, promptFor, stepOne, steps, stepTwo } from './site-copy';
+import { home, promptFor, stepFour, stepOne, steps, stepTwo } from './site-copy';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 const fridge = (page: Page) => page.getByLabel(stepOne.fridgeLabel);
@@ -327,7 +327,7 @@ test.describe('Step 6 details', () => {
       stepOne.title,
       stepTwo.title,
       home.standIns.start.title,
-      home.standIns.prompts.title,
+      stepFour.title,
     ].entries()) {
       await page.goto('/');
       await page.locator('.steps-card').nth(i).click();

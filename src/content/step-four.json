@@ -1,0 +1,25 @@
+{
+  "eyebrow": "Step 4 · Anytime",
+  "title": "Copy-and-paste prompts",
+  "lead": "Ready-made prompts for money, food, work, fitness and family. Copy, fill in, paste.",
+  "sub": "Copy. Fill the brackets. Go.",
+  "intro": "I've tried these prompts myself so you don't have to start from scratch. Anything in [BRACKETS] is where your own info goes, and if a prompt asks you to paste something, remove private details first.",
+  "goodToKnowTitle": "Good to know:",
+  "goodToKnow": "AI can get things wrong. Use its answers as a starting point, double-check anything important, and talk to a professional for money, health or legal decisions.",
+  "seeAll": {
+    "label": "See all copy-and-paste prompts →",
+    "href": "/prompts"
+  },
+  "filtersLabel": "Filter prompts",
+  "allLabel": "All",
+  "hint": "Swipe for more prompts →",
+  "copyLabel": "Copy",
+  "copiedLabel": "Copied!",
+  "chatgptLabel": "ChatGPT ↗",
+  "geminiLabel": "Gemini ↗",
+  "copiedText": "Copied! Paste the prompt into ChatGPT or Gemini, then replace anything in [BRACKETS] with your own information.",
+  "fallbackKeys": "Press Ctrl+C",
+  "fallbackTouch": "Press and hold the prompt, then tap Copy.",
+  "privateNote": "Remove private details first.",
+  "healthNote": "New to exercise or have an injury? Check with your doctor first."
+}

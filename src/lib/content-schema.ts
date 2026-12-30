@@ -255,10 +255,90 @@ export const stepTwoSchema = z.strictObject({
   }),
 });
 
+// The prompt library (BUILD.md section 7), shown on the homepage (featured) and the prompts page.
+// Every prompt has a fill-in slot in [BRACKETS]; a prompt that asks the visitor to paste something
+// ([PASTE ...]) must be marked, so it shows "Remove private details first."; every category has
+// a featured prompt, so no homepage filter is ever empty. Messages name the field, never the text.
+const PROMPT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const PASTE_SLOT = /\[PASTE\b/i;
+const prompt = z.strictObject({
+  id: z
+    .string()
+    .regex(PROMPT_ID, 'must be lowercase letters, digits and dashes, like kitchen-5-dinners'),
+  category: text,
+  title: text.max(60, 'must be 60 characters or fewer'),
+  text: text
+    .max(600, 'must be 600 characters or fewer')
+    .refine((s) => /\[[^\]]+\]/.test(s), 'must have a fill-in slot in [BRACKETS]'),
+  pastesPrivateInfo: z.boolean(),
+  featured: z.boolean(),
+  healthNote: z.boolean(),
+});
+export const promptsSchema = z
+  .strictObject({ categories: z.array(text).min(1), prompts: z.array(prompt).min(1) })
+  .superRefine((lib, ctx) => {
+    if (new Set(lib.categories).size !== lib.categories.length) {
+      ctx.addIssue({ code: 'custom', path: ['categories'], message: 'must not repeat a category' });
+    }
+    const ids = new Set<string>();
+    lib.prompts.forEach((p, i) => {
+      if (ids.has(p.id)) {
+        ctx.addIssue({ code: 'custom', path: ['prompts', i, 'id'], message: 'must be unique' });
+      }
+      ids.add(p.id);
+      if (!lib.categories.includes(p.category)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['prompts', i, 'category'],
+          message: 'must be one of the categories listed at the top of the file',
+        });
+      }
+      if (p.pastesPrivateInfo !== PASTE_SLOT.test(p.text)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['prompts', i, 'pastesPrivateInfo'],
+          message: 'must be true exactly when the text has a [PASTE ...] slot',
+        });
+      }
+    });
+    lib.categories.forEach((c, i) => {
+      if (!lib.prompts.some((p) => p.featured && p.category === c)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['categories', i],
+          message: 'needs at least one featured prompt, or its homepage filter would be empty',
+        });
+      }
+    });
+  });
+
+export const stepFourSchema = z.strictObject({
+  eyebrow: text,
+  title: text,
+  lead: text,
+  sub: text,
+  intro: text,
+  goodToKnowTitle: text,
+  goodToKnow: text,
+  seeAll: siteLink,
+  filtersLabel: text,
+  allLabel: text,
+  hint: text,
+  copyLabel: text,
+  copiedLabel: text,
+  chatgptLabel: text,
+  geminiLabel: text,
+  copiedText: text,
+  fallbackKeys: text,
+  fallbackTouch: text,
+  privateNote: text,
+  healthNote: text,
+});
+
 const standIn = z.strictObject({ eyebrow: text, title: text });
 export const homeSchema = z.strictObject({
   pageTitle: text,
-  standIns: z.strictObject({ start: standIn, prompts: standIn }),
+  standIns: z.strictObject({ start: standIn }),
 });
 
 /** Every content file and its schema. The tests read this list, so a new file must join it. */
@@ -271,5 +351,7 @@ export const CONTENT_FILES = {
   'src/content/steps.json': stepsSchema,
   'src/content/step-one.json': stepOneSchema,
   'src/content/step-two.json': stepTwoSchema,
+  'src/content/step-four.json': stepFourSchema,
+  'src/content/prompts.json': promptsSchema,
   'src/content/home.json': homeSchema,
 } as const;
