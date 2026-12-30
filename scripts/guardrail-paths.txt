@@ -2,12 +2,20 @@
 # agent rules (Codex CX-11). scripts/list-guardrail-changes.sh reads it, and
 # tests/unit/policy.test.ts fails unless .github/CODEOWNERS, CLAUDE.md section 5 and the
 # AGENTS.md Code Review Rules list exactly these entries.
+# The content rules are guardrails too (Codex CX-37): the content schema, the content and
+# evidence tests, their shared reader and the formatter exclusion. The content files themselves
+# (src/content/*.json) stay freely editable.
 #
 # Format: one entry per line. "dir/" means everything in that folder, a plain path means
 # that exact file, and "**/name" means a file with that name in any folder.
 .github/
 scripts/
 tests/unit/policy.test.ts
+tests/unit/content.test.ts
+tests/unit/evidence.test.ts
+tests/lib/read-content.ts
+src/lib/content-schema.ts
+.prettierignore
 eslint.config.js
 package.json
 package-lock.json

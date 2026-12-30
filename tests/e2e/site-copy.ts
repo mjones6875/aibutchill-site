@@ -2,30 +2,22 @@
 // schemas the build uses (src/lib/content-schema.ts). The tests expect exactly the words the pages
 // are built from, so editing a content file never needs a test change (docs/editing-content.md).
 // The tests still check that each word is drawn in the right place, with the right role.
-import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import type { z } from 'astro/zod';
-import { CONTENT_FILES } from '../../src/lib/content-schema';
+// Every file is read through the shared checked reader (tests/lib/read-content.ts, Codex CX-38):
+// a plain path inside the repo, a regular file, and fixed error messages with no file text.
+import { loadContent } from '../lib/read-content';
 
-const ROOT = resolve(import.meta.dirname, '../..');
-
-const load = <F extends keyof typeof CONTENT_FILES>(file: F): z.infer<(typeof CONTENT_FILES)[F]> =>
-  CONTENT_FILES[file].parse(JSON.parse(readFileSync(join(ROOT, file), 'utf8'))) as z.infer<
-    (typeof CONTENT_FILES)[F]
-  >;
-
-export const header = load('src/content/header.json');
-export const footer = load('src/content/footer.json');
-export const signup = load('src/content/signup.json');
-export const hero = load('src/content/hero.json');
-export const ticker = load('src/content/ticker.json');
-export const steps = load('src/content/steps.json');
-export const stepOne = load('src/content/step-one.json');
-export const stepTwo = load('src/content/step-two.json');
-export const stepThree = load('src/content/step-three.json');
-export const stepFour = load('src/content/step-four.json');
-export const prompts = load('src/content/prompts.json');
-export const home = load('src/content/home.json');
+export const header = loadContent('src/content/header.json');
+export const footer = loadContent('src/content/footer.json');
+export const signup = loadContent('src/content/signup.json');
+export const hero = loadContent('src/content/hero.json');
+export const ticker = loadContent('src/content/ticker.json');
+export const steps = loadContent('src/content/steps.json');
+export const stepOne = loadContent('src/content/step-one.json');
+export const stepTwo = loadContent('src/content/step-two.json');
+export const stepThree = loadContent('src/content/step-three.json');
+export const stepFour = loadContent('src/content/step-four.json');
+export const prompts = loadContent('src/content/prompts.json');
+export const home = loadContent('src/content/home.json');
 
 /** The Step 1 prompt for a fridge list, the same way StepOne.astro and step-one.ts build it. */
 export const promptFor = (fridge: string): string =>

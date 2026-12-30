@@ -1,9 +1,30 @@
 // The content layer (docs/editing-content.md): the site's copy and numbers live in src/content/,
 // each file matches its schema, and the components only render it. A failure names the file and
 // the field or rule, never the text itself.
-import { closeSync, fstatSync, openSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import {
+  constants,
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+  loadContent,
+  MAX_BYTES,
+  OPEN_FLAGS,
+  readJsonInside,
+  readOpened,
+  sameFile,
+  schemaProblems,
+} from '../lib/read-content';
 import {
   anyHref,
   BAR_HEIGHTS,
@@ -27,28 +48,9 @@ const ROOT = resolve(import.meta.dirname, '../..');
 // Content files that aren't page copy: the evidence register has its own test.
 const NOT_PAGE_COPY = new Set(['src/content/evidence.json']);
 
-// The file is opened once, and the regular-file check and the read use that one handle, so the
-// file read is the file checked. The inside-the-repo check resolves the path; nothing but the
-// repo's own checkout writes these files, and check-code.mjs refuses symlinks in src/.
-const readJson = (file: string): unknown => {
-  const full = join(ROOT, file);
-  const fd = openSync(full, 'r');
-  let raw: string;
-  try {
-    if (!fstatSync(fd).isFile()) throw new Error('content path is not a regular file');
-    if (!realpathSync(full).startsWith(realpathSync(ROOT) + sep)) {
-      throw new Error('content path resolves outside the repo');
-    }
-    raw = readFileSync(fd, 'utf8');
-  } finally {
-    closeSync(fd);
-  }
-  try {
-    return JSON.parse(raw);
-  } catch {
-    throw new Error('a content file is not valid JSON');
-  }
-};
+// Content is read only through the shared checked reader (tests/lib/read-content.ts, Codex
+// CX-38), the same one the browser tests use; its own tests are at the end of this file.
+const readJson = (file: string): unknown => readJsonInside(file);
 
 /** Every text value in a parsed content file, except link addresses. */
 const copyOf = (value: unknown, key = ''): string[] => {
@@ -66,9 +68,7 @@ describe('content files', () => {
   it.each(listed)('%s matches its schema', (file) => {
     const schema = CONTENT_FILES[file as keyof typeof CONTENT_FILES];
     const result = schema.safeParse(readJson(file));
-    const where = result.success
-      ? ''
-      : result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    const where = result.success ? '' : schemaProblems(result.error.issues);
     expect(where, `${file} schema problems`).toBe('');
   });
 
@@ -428,5 +428,203 @@ describe('components only render', () => {
     );
     expect(withoutComments("x = 'y'; // Plan a week of dinners")).not.toContain('Plan a week');
     expect(distinctiveCopy.length, 'copy strings to look for').toBeGreaterThan(50);
+  });
+});
+
+// The shared checked reader (tests/lib/read-content.ts, Codex CX-38), on synthetic files in a
+// temporary folder. A canary marks text that must never reach an error message.
+describe('the shared content reader', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'content-reader-'));
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+  const canary = `CANARY-${Date.now().toString(36)}-not-for-output`;
+  const header = readJson('src/content/header.json') as Record<string, unknown>;
+  // A root with a real copy of the header, and an outside folder holding a canary.
+  const root = join(tmp, 'root');
+  mkdirSync(join(root, 'src/content/a-folder'), { recursive: true });
+  writeFileSync(join(root, 'src/content/header.json'), JSON.stringify(header));
+  const outside = join(tmp, 'outside');
+  mkdirSync(join(outside, 'content'), { recursive: true });
+  writeFileSync(join(outside, 'canary.txt'), canary);
+  writeFileSync(join(outside, 'content/header.json'), JSON.stringify(header));
+  const messageOf = (read: () => unknown): string => {
+    try {
+      read();
+    } catch (e) {
+      return String((e as Error).message);
+    }
+    return '(no error)';
+  };
+
+  it('reads a listed file inside the root and checks it against its schema', () => {
+    expect(loadContent('src/content/header.json', root)).toEqual(header);
+  });
+
+  it.each([
+    ['an absolute path', join(outside, 'canary.txt')],
+    ['a path that climbs out', '../outside/canary.txt'],
+    ['a climb in the middle', 'src/../../outside/canary.txt'],
+    ['a dot segment', './src/content/header.json'],
+    ['a backslash path', 'src\\content\\header.json'],
+    ['a drive path', 'C:/outside/canary.txt'],
+    ['a leading slash', '/src/content/header.json'],
+    ['a doubled slash', 'src//content/header.json'],
+    ['an empty path', ''],
+    ['a Windows stream name', 'src/content/header.json:x'],
+    ['a Windows short name', 'SRC~1/content/header.json'],
+    ['a space', 'src/content/header .json'],
+    ['a trailing dot', 'src/content/header.json.'],
+    ['a hidden name', 'src/.content/header.json'],
+  ])('refuses %s before opening anything', (_label, file) => {
+    const message = messageOf(() => readJsonInside(file, root));
+    expect(message).toBe('content path is not a plain path inside the repo');
+    expect(message).not.toContain(canary);
+  });
+
+  it('refuses a missing file and a folder', () => {
+    expect(messageOf(() => readJsonInside('src/content/none.json', root))).toBe(
+      'content path cannot be found',
+    );
+    expect(messageOf(() => readJsonInside('src/content/a-folder', root))).toBe(
+      'content path is not a regular file',
+    );
+  });
+
+  // A linked folder (a junction on Windows, which needs no extra rights) can lead a plain path
+  // outside the root even though the file itself is not a link.
+  it('refuses a file reached through a linked folder that leads outside the root', () => {
+    const linkedRoot = join(tmp, 'linked-root');
+    mkdirSync(linkedRoot);
+    symlinkSync(outside, join(linkedRoot, 'src'), 'junction');
+    const message = messageOf(() => readJsonInside('src/content/header.json', linkedRoot));
+    expect(message).toBe('content path resolves outside the repo');
+    expect(messageOf(() => loadContent('src/content/header.json', linkedRoot))).toBe(message);
+  });
+
+  it('refuses a file that is a link', () => {
+    let linked = false;
+    try {
+      symlinkSync(join(outside, 'canary.txt'), join(root, 'src/content/link.json'));
+      linked = true;
+    } catch {
+      // Creating a file link needs extra rights on Windows; CI on Linux runs this case.
+    }
+    if (process.platform !== 'win32') expect(linked, 'link created').toBe(true);
+    if (linked) {
+      expect(messageOf(() => readJsonInside('src/content/link.json', root))).toBe(
+        'content path is not a regular file',
+      );
+    }
+  });
+
+  // A hard link is a second name for the same file, which may sit outside the repo; any file
+  // with more than one name is refused (hard links need no extra rights on Windows).
+  it('refuses a file with more than one name (a hard link)', () => {
+    writeFileSync(join(outside, 'hard-source.json'), JSON.stringify({ a: canary }));
+    linkSync(join(outside, 'hard-source.json'), join(root, 'src/content/hard.json'));
+    const message = messageOf(() => readJsonInside('src/content/hard.json', root));
+    expect(message).toBe('content file has more than one name');
+    expect(message).not.toContain(canary);
+    // A second name made after the first check is refused at the open too.
+    const hard = join(root, 'src/content/hard.json');
+    expect(messageOf(() => readOpened(hard, lstatSync(hard, { bigint: true })))).toBe(
+      'content file changed while being read',
+    );
+  });
+
+  it('refuses invalid JSON and a file over the size limit, with fixed messages', () => {
+    writeFileSync(join(root, 'src/content/bad.json'), `{ "a": [ ${canary}`);
+    const bad = messageOf(() => readJsonInside('src/content/bad.json', root));
+    expect(bad).toBe('a content file is not valid JSON');
+    expect(bad).not.toContain(canary);
+    expect(messageOf(() => readJsonInside('src/content/bad.json', root, 'the register'))).toBe(
+      'the register is not valid JSON',
+    );
+    writeFileSync(join(root, 'src/content/big.json'), `"${'a'.repeat(MAX_BYTES)}"`);
+    expect(messageOf(() => readJsonInside('src/content/big.json', root))).toBe(
+      'content file is too large',
+    );
+  });
+
+  it('a schema failure names the file and the field paths, never a value or an unknown key', () => {
+    const changed = { ...header, brandName: canary.length, [canary]: canary };
+    const failRoot = join(tmp, 'fail-root');
+    mkdirSync(join(failRoot, 'src/content'), { recursive: true });
+    writeFileSync(join(failRoot, 'src/content/header.json'), JSON.stringify(changed));
+    const message = messageOf(() => loadContent('src/content/header.json', failRoot));
+    expect(message).toContain('src/content/header.json does not match its schema');
+    expect(message).toContain('brandName: invalid_type');
+    expect(message).toContain('(top): unrecognized_keys');
+    expect(message).not.toContain(canary);
+    // The schema's own rules keep their fixed messages.
+    expect(schemaProblems([{ path: ['nav', 0, 'href'], code: 'custom', message: 'm' }])).toBe(
+      'nav.0.href: m',
+    );
+  });
+
+  // The open-time half: the file opened must be the file checked, and on Linux and macOS the open
+  // itself refuses a link.
+  it('refuses to read an opened file that is not the one checked', () => {
+    const other = lstatSync(join(outside, 'content/header.json'), { bigint: true });
+    expect(messageOf(() => readOpened(join(root, 'src/content/header.json'), other))).toBe(
+      'content file changed while being read',
+    );
+    const same = lstatSync(join(root, 'src/content/header.json'), { bigint: true });
+    expect(JSON.parse(readOpened(join(root, 'src/content/header.json'), same))).toEqual(header);
+    if (process.platform !== 'win32') {
+      expect(OPEN_FLAGS & constants.O_NOFOLLOW, 'opens without following a link').not.toBe(0);
+      // A link swapped in after the checks: the open itself refuses it.
+      const target = join(root, 'src/content/header.json');
+      const link = join(tmp, 'swapped-link.json');
+      symlinkSync(target, link);
+      expect(messageOf(() => readOpened(link, lstatSync(target, { bigint: true })))).toBe(
+        'content path cannot be opened as a regular file',
+      );
+    }
+  });
+
+  it('the opened file must be the regular file that was checked', () => {
+    const a = lstatSync(join(root, 'src/content/header.json'), { bigint: true });
+    const b = lstatSync(join(outside, 'content/header.json'), { bigint: true });
+    const folder = lstatSync(join(root, 'src/content/a-folder'), { bigint: true });
+    expect(sameFile(a, a)).toBe(true);
+    expect(sameFile(a, b)).toBe(false);
+    expect(sameFile(folder, folder)).toBe(false);
+  });
+
+  // The browser tests' copy reads every listed file through the reader and nothing else.
+  it('tests/e2e/site-copy.ts reads content only through the shared reader', () => {
+    const src = readFileSync(join(ROOT, 'tests/e2e/site-copy.ts'), 'utf8');
+    // Exactly one import, of loadContent alone (not the reader's other functions, which take a
+    // root of the caller's choosing).
+    expect(src.match(/^import\b.*$/gm)).toEqual([
+      "import { loadContent } from '../lib/read-content';",
+    ]);
+    // Every loadContent call names one listed file and nothing else.
+    const calls = src.match(/loadContent\s*\([^)]*\)/g) ?? [];
+    expect(calls.every((c) => /^loadContent\('src\/content\/[a-z-]+\.json'\)$/.test(c))).toBe(true);
+    // No other way to export or to reach the file system.
+    expect(/^export\s+(?!const\b)/m.test(src), 'an export that is not export const').toBe(false);
+    expect(
+      /getBuiltinModule|process\.binding|globalThis|\beval\b/.test(src),
+      'a module loader',
+    ).toBe(false);
+    expect(/node:fs|readFileSync|JSON\.parse|\bfs\b/.test(src), 'a direct file read').toBe(false);
+    // Its only import is the reader (no JSON import, no src/lib/content, no require).
+    const specifiers = [
+      ...src.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"`]([^'"`]+)['"`]/g),
+    ].map((m) => m[1]);
+    expect(specifiers).toEqual(['../lib/read-content']);
+    expect(/\brequire\b|createRequire|\bimport\s*\(/.test(src), 'a dynamic import').toBe(false);
+    // Each exported value is a loadContent call or one of the helpers built from them.
+    const helpers = ['promptFor', 'heroSlides', 'escapeRegExp'];
+    const exported = [...src.matchAll(/^export const (\w+)\s*=\s*(.*)$/gm)];
+    const strays = exported.filter(
+      ([, name, rhs]) =>
+        !/^loadContent\('src\/content\/[a-z-]+\.json'\);$/.test(rhs ?? '') &&
+        !helpers.includes(name ?? ''),
+    );
+    expect(strays.map(([, name]) => name)).toEqual([]);
+    const loaded = [...src.matchAll(/loadContent\('([^']+)'\)/g)].map((m) => m[1]).sort();
+    expect(loaded).toEqual([...listed].sort());
   });
 });

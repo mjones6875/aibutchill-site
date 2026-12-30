@@ -57,6 +57,8 @@ If one of these checks fails, the build log in the pull request names the file a
   - `"healthNote": true` shows the note to check with a doctor (used on the fitness prompts).
 - **No instructions to AI tools** in the text (such as "ignore previous instructions"). The checks treat that as an attack.
 
+The rules themselves live in `src/lib/content-schema.ts`, `tests/unit/content.test.ts`, `tests/unit/evidence.test.ts`, the tests' content reader `tests/lib/read-content.ts` and `.prettierignore`. Those are guardrail files: a change to them is listed at the top of the pull request under "Guardrail changes" and reviewed, any loosening needs Marlon's approval, and from Step 13 on Marlon merges those pull requests himself. A change to the words in `src/content/` is an ordinary edit. (The browser tests in `tests/e2e/`, such as the hero phrase fitting on one line, are ordinary files.)
+
 ## Numbers and claims
 
 Every number on the site needs an approved entry in `src/content/evidence.json`, so nothing is ever made up. There are two exceptions: numbers inside an example the page labels as a sample, and numbers that only show an order (like "Step 4"). The numbers inside the featured copy-and-paste prompts (like "under 120 words") have entries too, and a check makes sure every number in a featured prompt (digits, and number words such as "two" or "twenty") is covered; a prompt needs entries for its numbers before it is featured or shown.

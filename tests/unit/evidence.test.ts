@@ -1,19 +1,11 @@
 // The evidence register (BUILD.md section 9): every number on the site needs an approved entry.
 // Step 11 adds the proof-chip check. Until then this keeps the entries well formed and true to
 // the copy they cover (Codex PR7-11).
-import {
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { readJsonInside } from '../lib/read-content';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 type Entry = {
@@ -53,25 +45,13 @@ const ALLOWED_EVIDENCE_SOURCES: ReadonlySet<string> = new Set([
   'A made-up example in the approved site copy',
 ]);
 const sourceAllowed = (source: string): boolean => ALLOWED_EVIDENCE_SOURCES.has(source);
-/** It must also be a regular file (not a link or folder) that resolves inside root (Codex R7-4). */
-const checkRegularInside = (full: string, root: string): void => {
-  if (!lstatSync(full).isFile()) throw new Error('allowlisted source is not a regular file');
-  if (!realpathSync(full).startsWith(realpathSync(root) + sep)) {
-    throw new Error('allowlisted source resolves outside the repo');
-  }
-};
 /**
- * Reads the register through the same boundary, with a fixed error on invalid JSON (no excerpt
- * of its text) and a shape check before any field is used (Codex CX-35).
+ * Reads the register through the shared checked reader (tests/lib/read-content.ts: a plain path
+ * inside root, a regular file, fixed errors with no excerpt; Codex R7-4, CX-35 and CX-38), then
+ * checks its shape before any field is used.
  */
-const readRegister = (full: string, root: string): { entries: Entry[] } => {
-  checkRegularInside(full, root);
-  let data: unknown;
-  try {
-    data = JSON.parse(readFileSync(full, 'utf8'));
-  } catch {
-    throw new Error('the evidence register is not valid JSON');
-  }
+const readRegister = (file: string, root: string): { entries: Entry[] } => {
+  const data = readJsonInside(file, root, 'the evidence register');
   const isEntry = (e: unknown): e is Entry => {
     if (!e || typeof e !== 'object') return false;
     const r = e as Record<string, unknown>;
@@ -90,7 +70,7 @@ const readRegister = (full: string, root: string): { entries: Entry[] } => {
   }
   return { entries };
 };
-const register = readRegister(join(ROOT, 'src/content/evidence.json'), ROOT);
+const register = readRegister('src/content/evidence.json', ROOT);
 
 /** Every text value in a parsed content file, in file order (the order the page shows them). */
 const textsOf = (value: unknown): string[] => {
@@ -101,20 +81,12 @@ const textsOf = (value: unknown): string[] => {
 };
 
 /**
- * The words of one allowlisted content file, joined with single spaces. The path is checked
- * before anything is read, and invalid JSON gives a fixed error with no excerpt (Codex CX-35).
+ * The words of one allowlisted content file, joined with single spaces. The path must be on the
+ * allowlist before anything is read, then the shared reader checks it (Codex CX-35, CX-38).
  */
 const readSource = (file: string): string => {
   if (!ALLOWED_SOURCES.has(file)) throw new Error('usedIn path is not on the allowlist');
-  const full = join(ROOT, file);
-  checkRegularInside(full, ROOT);
-  let data: unknown;
-  try {
-    data = JSON.parse(readFileSync(full, 'utf8'));
-  } catch {
-    throw new Error('a content file is not valid JSON');
-  }
-  return textsOf(data).join(' ');
+  return textsOf(readJsonInside(file)).join(' ');
 };
 
 /** Text with runs of whitespace made single spaces, for matching copy. */
@@ -240,13 +212,9 @@ describe('evidence register', () => {
   // failure names the prompt and the field, never the text.
   it('every number in a featured prompt is covered by an approved entry', () => {
     const file = 'src/content/prompts.json';
-    checkRegularInside(join(ROOT, file), ROOT);
-    let lib: { prompts?: { id: string; title: string; text: string; featured: boolean }[] };
-    try {
-      lib = JSON.parse(readFileSync(join(ROOT, file), 'utf8'));
-    } catch {
-      throw new Error('a content file is not valid JSON');
-    }
+    const lib = readJsonInside(file) as {
+      prompts?: { id: string; title: string; text: string; featured: boolean }[];
+    };
     const claims = register.entries
       .filter((e) => e.approved && e.usedIn.includes(file))
       .map((e) => e.claim);
@@ -336,28 +304,7 @@ describe('evidence register guard', () => {
     expect(unused, 'allowed source forms no entry uses').toBe(0);
   });
 
-  it('the regular-file check refuses a folder, a file outside the root and a symlink', () => {
-    const root = join(tmp, 'root');
-    mkdirSync(join(root, 'a-folder'), { recursive: true });
-    writeFileSync(join(root, 'ok.astro'), 'x');
-    expect(() => checkRegularInside(join(root, 'ok.astro'), root)).not.toThrow();
-    expect(() => checkRegularInside(join(root, 'a-folder'), root)).toThrow(/not a regular file/);
-    expect(() => checkRegularInside(canary, root)).toThrow(/resolves outside/);
-    let linked = false;
-    try {
-      symlinkSync(canary, join(root, 'link.astro'));
-      linked = true;
-    } catch {
-      // Creating a symlink needs extra rights on Windows; CI on Linux runs this case.
-    }
-    if (process.platform !== 'win32') expect(linked, 'symlink created').toBe(true);
-    if (linked) {
-      expect(() => checkRegularInside(join(root, 'link.astro'), root)).toThrow(
-        /not a regular file/,
-      );
-    }
-  });
-
+  // The reader's folder, link, linked-folder and outside-path cases are in content.test.ts.
   it('the register read refuses a folder, an outside file, bad JSON and the wrong shape (CX-35)', () => {
     const root = join(tmp, 'reg-root');
     mkdirSync(join(root, 'folder.json'), { recursive: true });
@@ -378,13 +325,14 @@ describe('evidence register guard', () => {
       ],
     };
     writeFileSync(join(root, 'good.json'), JSON.stringify(good));
-    expect(readRegister(join(root, 'good.json'), root).entries).toHaveLength(1);
-    expect(() => readRegister(join(root, 'folder.json'), root)).toThrow(/not a regular file/);
-    expect(() => readRegister(canary, root)).toThrow(/resolves outside/);
-    expect(() => readRegister(join(root, 'shape.json'), root)).toThrow(/wrong shape/);
+    expect(readRegister('good.json', root).entries).toHaveLength(1);
+    expect(() => readRegister('folder.json', root)).toThrow(/not a regular file/);
+    expect(() => readRegister(canary, root)).toThrow(/not a plain path inside the repo/);
+    expect(() => readRegister('../outside.txt', root)).toThrow(/not a plain path inside the repo/);
+    expect(() => readRegister('shape.json', root)).toThrow(/wrong shape/);
     let message = '';
     try {
-      readRegister(join(root, 'bad.json'), root);
+      readRegister('bad.json', root);
     } catch (e) {
       message = String((e as Error).message);
     }

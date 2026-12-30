@@ -3,24 +3,21 @@
 // edit to this file too, which the "Guardrail changes" CI job lists on every PR.
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  closeSync,
   existsSync,
-  fstatSync,
   mkdirSync,
   mkdtempSync,
-  openSync,
   readdirSync,
   readFileSync,
-  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { ESLint } from 'eslint';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parse, parseAllDocuments } from 'yaml';
 import { APPROVED_OUTSIDE_HOSTS } from '../../src/lib/content-schema';
+import { readJsonInside } from '../lib/read-content';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
@@ -863,6 +860,47 @@ describe('guard scripts (behavior)', () => {
     );
   });
 
+  // A change to every entry of the shared list shows in the summary (Codex CX-37), read from the
+  // real list, so a new entry is covered as soon as it is added. Near misses of the content
+  // guardrails (another file in the same folder, a longer name) are not listed.
+  it('list-guardrail-changes.sh lists a change to every entry of the shared list', () => {
+    const entries = read('scripts/guardrail-paths.txt')
+      .split('\n')
+      .map((l) => l.replace(/\r$/, ''))
+      .filter((l) => l !== '' && !l.startsWith('#'));
+    // A "**/name" entry is tried at the root and in a subfolder.
+    const changed = entries.flatMap((e) =>
+      e.startsWith('**/')
+        ? [e.slice(3), `deep/er/${e.slice(3)}`]
+        : [e.endsWith('/') ? `${e}sample.txt` : e],
+    );
+    const nearMisses = [
+      'src/lib/content.ts',
+      'src/lib/content-schema.tsx',
+      'tests/unit/content.test.ts.orig',
+      'tests/unit/contrast.test.ts',
+      'tests/lib/other.ts',
+      '.prettierrc',
+      'src/content/prompts.json',
+    ];
+    const dir = repo({ 'keep.txt': 'x' });
+    const base = git(dir, 'rev-parse', 'HEAD');
+    for (const p of [...changed, ...nearMisses]) {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), 'x');
+    }
+    git(dir, 'add', '-A', '--force');
+    git(dir, 'commit', '-q', '-m', 'change');
+    const r = run(dir, 'list-guardrail-changes.sh', base);
+    expect(r.status).toBe(0);
+    const listed = r.stdout
+      .split('\n')
+      .filter((l) => /^[ADM]\t/.test(l))
+      .map((l) => l.split('\t')[1]);
+    expect(entries.length, 'entries in the list').toBeGreaterThan(20);
+    expect([...listed].sort()).toEqual([...changed].sort());
+  });
+
   it('list-guardrail-changes.sh refuses a base that is not a full SHA', () => {
     const r = run(repo({ 'a.txt': 'x' }), 'list-guardrail-changes.sh', 'main');
     expect(r.status).toBe(1);
@@ -1195,27 +1233,9 @@ describe('agent rules and ownership', () => {
       }
       return [];
     };
-    // Read like the content tests do (Codex CX-35): one handle, a regular file inside the repo,
-    // and a fixed error that never echoes the file's text into the public CI log.
-    const readContentJson = (file: string): unknown => {
-      const full = join(ROOT, file);
-      const fd = openSync(full, 'r');
-      let raw: string;
-      try {
-        if (!fstatSync(fd).isFile()) throw new Error('content path is not a regular file');
-        if (!realpathSync(full).startsWith(realpathSync(ROOT) + sep)) {
-          throw new Error('content path resolves outside the repo');
-        }
-        raw = readFileSync(fd, 'utf8');
-      } finally {
-        closeSync(fd);
-      }
-      try {
-        return JSON.parse(raw);
-      } catch {
-        throw new Error('a content file is not valid JSON');
-      }
-    };
+    // Through the shared checked reader, like every other test (Codex CX-35, CX-38): a plain path
+    // to a regular file inside the repo, and a fixed error that never echoes the file's text.
+    const readContentJson = (file: string): unknown => readJsonInside(file);
     const outside = readdirSync(join(ROOT, 'src/content'))
       .filter((n) => n.endsWith('.json') && n !== 'evidence.json')
       .flatMap((n) => hrefs(readContentJson(`src/content/${n}`)))
@@ -1304,6 +1324,21 @@ describe('agent rules and ownership', () => {
     .split('\n')
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'));
+  /** Tracked paths that share a plain guardrail file's name (before its last extension). */
+  const lookAlikes = (entries: string[], tracked: string[]): string[] => {
+    const stems = entries
+      .filter((e) => !e.endsWith('/') && !e.startsWith('**/'))
+      .map((e) => (/^(.+\/)?[^/.][^/]*\.[^./]+$/.test(e) ? e.replace(/\.[^./]+$/, '') : ''))
+      .filter(Boolean)
+      .map((s) => s.toLowerCase());
+    return tracked.filter((p) => {
+      const l = p.toLowerCase();
+      return (
+        !entries.some((e) => e.toLowerCase() === l) &&
+        stems.some((s) => l === s || l.startsWith(s + '.') || l.startsWith(s + '/'))
+      );
+    });
+  };
   const ownerPattern = (e: string) => (e.startsWith('**/') ? e.slice(3) : '/' + e);
   const docToken = (e: string) => '`' + (e.startsWith('**/') ? e.slice(3) : e) + '`';
 
@@ -1323,6 +1358,12 @@ describe('agent rules and ownership', () => {
       'LICENSE',
       '.gitignore',
       'eslint.config.js',
+      // The content rules (Codex CX-37); the content files themselves stay freely editable.
+      'src/lib/content-schema.ts',
+      'tests/unit/content.test.ts',
+      'tests/unit/evidence.test.ts',
+      'tests/lib/read-content.ts',
+      '.prettierignore',
     ]) {
       expect(guardrails, must).toContain(must);
     }
@@ -1348,6 +1389,50 @@ describe('agent rules and ownership', () => {
   // may exist: a companion file there could change what they prove without the guardrail
   // summary calling it out (Codex RB-1; main's summary matched that whole prefix). Adding an
   // import to the policy tests edits the policy test file itself, which the summary lists.
+  // Imports name modules without an extension, and the build and the browser tests try .mjs and
+  // .js before .ts (measured: a content-schema.js next to content-schema.ts replaces it in the
+  // Astro build, and a read-content.js replaces the reader in Playwright). So no tracked file may
+  // share a guardrail file's name with another extension, or use it as a folder: such a file could
+  // replace a guardrail without the summary listing it. Compared in any letter case.
+  it('no tracked file shares a guardrail file name with another extension', () => {
+    const r = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' });
+    expect(r.status, 'git ls-files exit code').toBe(0);
+    const tracked = r.stdout.split('\0').filter(Boolean);
+    expect(lookAlikes(guardrails, tracked), 'files that could stand in for a guardrail').toEqual(
+      [],
+    );
+  });
+
+  it('the look-alike check finds other extensions and folders, and only those', () => {
+    const list = [
+      'src/lib/content-schema.ts',
+      'tests/lib/read-content.ts',
+      'scripts/',
+      '.npmrc',
+      '**/.gitleaks.toml',
+    ];
+    expect(
+      lookAlikes(list, [
+        'src/lib/content-schema.ts',
+        'src/lib/content-schema.js',
+        'SRC/lib/Content-Schema.mjs',
+        'src/lib/content-schema/index.ts',
+        'tests/lib/read-content.d.ts',
+        'tests/lib/read-content',
+        'src/lib/content.ts',
+        'src/lib/content-schemas.ts',
+        'tests/lib/read-contents.ts',
+        '.npmrc.bak',
+      ]),
+    ).toEqual([
+      'src/lib/content-schema.js',
+      'SRC/lib/Content-Schema.mjs',
+      'src/lib/content-schema/index.ts',
+      'tests/lib/read-content.d.ts',
+      'tests/lib/read-content',
+    ]);
+  });
+
   it('the policy tests live in one file', () => {
     const r = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' });
     expect(r.status, 'git ls-files exit code').toBe(0);
