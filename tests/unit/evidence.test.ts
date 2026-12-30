@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { CONTENT_FILES } from '../../src/lib/content-schema';
-import { readJsonInside, readTextInside } from '../lib/read-content';
+import { loadContent, readJsonInside, readTextInside } from '../lib/read-content';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 type Entry = {
@@ -62,6 +62,7 @@ const readRegister = (file: string, root: string): { entries: Entry[] } => {
       ['id', 'claim', 'source', 'scope', 'approvedBy', 'approvedOn'].every(
         (k) => typeof r[k] === 'string',
       ) &&
+      String(r.claim).trim() !== '' &&
       typeof r.approved === 'boolean' &&
       Array.isArray(r.usedIn) &&
       r.usedIn.every((u) => typeof u === 'string')
@@ -155,14 +156,28 @@ const PLURALS: ReadonlySet<string> = new Set([
 ]);
 const NUMBER_PATTERN = NUMBER_WORDS.map((w) => (PLURALS.has(w) ? `${w}s?` : w)).join('|');
 const NUMBER = new RegExp(`\\p{N}+|(?<![\\p{L}])(?:${NUMBER_PATTERN})(?![\\p{L}])`, 'giu');
-/** How many numbers in the text sit outside every occurrence of the approved claims. */
-const uncoveredNumbers = (text: string, claims: string[]): number => {
-  const covered: [number, number][] = [];
+/**
+ * Where the approved claims occur in the text as whole phrases (no letter or digit right before or
+ * after, like containsClaim), so "2 min" never covers the "2" in "2 mini". Blank claims match
+ * nothing (the register refuses them too).
+ */
+const claimRanges = (text: string, claims: string[]): [number, number][] => {
+  const ranges: [number, number][] = [];
   for (const claim of claims) {
+    if (claim.trim() === '') continue;
     for (let at = text.indexOf(claim); at >= 0; at = text.indexOf(claim, at + 1)) {
-      covered.push([at, at + claim.length]);
+      const end = at + claim.length;
+      if (/[\p{L}\p{N}]$/u.test(text.slice(0, at)) || /^[\p{L}\p{N}]/u.test(text.slice(end))) {
+        continue;
+      }
+      ranges.push([at, end]);
     }
   }
+  return ranges;
+};
+/** How many numbers in the text sit outside every occurrence of the approved claims. */
+const uncoveredNumbers = (text: string, claims: string[]): number => {
+  const covered = claimRanges(text, claims);
   return [...text.matchAll(NUMBER)].filter(
     (m) =>
       !covered.some(([from, to]) => (m.index ?? 0) >= from && (m.index ?? 0) + m[0].length <= to),
@@ -198,7 +213,11 @@ const LABELLED_SAMPLES: readonly Sample[] = [
 ];
 // Ordinals: a number that only labels an order, right after one of these words.
 const ORDINAL_BEFORE = /(?<![\p{L}])(?:Step|Prompt example) $/u;
+// ...and only in the fields that label an order: the section eyebrows and the example tabs.
+const ORDINAL_FIELD = /(?:^|\.)(?:eyebrow|tab)$/;
 
+/** One listed content file, schema-checked first, so a field path holds only schema keys. */
+const checkedContent = (file: string): unknown => loadContent(file as keyof typeof CONTENT_FILES);
 /** The value at a dotted path (no array steps), or undefined. */
 const valueAt = (data: unknown, path: string): unknown =>
   path
@@ -207,7 +226,11 @@ const valueAt = (data: unknown, path: string): unknown =>
       (v, k) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined),
       data,
     );
-/** Every shown text value with its field path, in file order. */
+/**
+ * Every shown text value with its field path, in the order of the parsed data: the schema's key
+ * order, which the content files keep (a claim that spans fields depends on it; a drift fails
+ * closed).
+ */
 const shownTexts = (value: unknown, path = ''): [string, string][] => {
   if (typeof value === 'string') return [[path, value]];
   if (Array.isArray(value)) return value.flatMap((v, i) => shownTexts(v, `${path}[${i}]`));
@@ -239,20 +262,17 @@ const uncoveredIn = (file: string, data: unknown, claims: string[]): string[] =>
     starts.push(joined.length);
     joined += `${v} `;
   }
-  const covered: [number, number][] = [];
-  for (const claim of claims) {
-    for (let at = joined.indexOf(claim); at >= 0; at = joined.indexOf(claim, at + 1)) {
-      covered.push([at, at + claim.length]);
-    }
-  }
+  const covered = claimRanges(joined, claims);
   return parts.flatMap(([path, v], i) => {
     if (samples.some((x) => x.fields.test(path))) return [];
     const bad = [...v.matchAll(NUMBER)].some((m) => {
       const at = (starts[i] ?? 0) + (m.index ?? 0);
       if (covered.some(([a, b]) => at >= a && at + m[0].length <= b)) return false;
-      // An ordinal is one or two digits after "Step " or "Prompt example ", then a space or the end.
+      // An ordinal is one or two digits after "Step " or "Prompt example ", then a space or the end,
+      // in an eyebrow or a tab.
       const end = (m.index ?? 0) + m[0].length;
       const ordinal =
+        ORDINAL_FIELD.test(path) &&
         /^\p{Nd}{1,2}$/u.test(m[0]) &&
         /^(?:\s|$)/.test(v.slice(end)) &&
         ORDINAL_BEFORE.test(v.slice(0, m.index ?? 0));
@@ -321,13 +341,11 @@ describe('evidence register', () => {
   // failure names the prompt and the field, never the text.
   it('every number in a featured prompt is covered by an approved entry', () => {
     const file = 'src/content/prompts.json';
-    const lib = readJsonInside(file) as {
-      prompts?: { id: string; title: string; text: string; featured: boolean }[];
-    };
+    const lib = loadContent(file);
     const claims = register.entries
       .filter((e) => e.approved && e.usedIn.includes(file))
       .map((e) => e.claim);
-    const featured = (lib.prompts ?? []).filter((p) => p.featured);
+    const featured = lib.prompts.filter((p) => p.featured);
     expect(featured.length, 'featured prompts').toBeGreaterThan(0);
     const uncovered = featured.flatMap((p) =>
       (['title', 'text'] as const)
@@ -345,15 +363,16 @@ describe('evidence register', () => {
     const claims = register.entries
       .filter((e) => e.approved && e.usedIn.includes(file))
       .map((e) => e.claim);
-    expect(uncoveredIn(file, readJsonInside(file), claims), 'numbers with no entry').toEqual([]);
+    expect(uncoveredIn(file, checkedContent(file), claims), 'numbers with no entry').toEqual([]);
   });
 
-  // Each exception is in use today, so none lingers to exempt a new number by accident.
+  // While a sample's label says so, it must exempt a number, so no exemption lingers unused. If a
+  // label stops saying so, its group is no longer exempt and the check above needs entries.
   it.each(LABELLED_SAMPLES.map((x, i) => [i, x] as const))(
-    'labelled sample %i still has its label and covers a number',
+    'labelled sample %i covers a number while its label says so',
     (_i, sample) => {
-      const data = readJsonInside(sample.file);
-      expect(sample.says.test(String(valueAt(data, sample.label) ?? '')), 'its label').toBe(true);
+      const data = checkedContent(sample.file);
+      if (!sample.says.test(String(valueAt(data, sample.label) ?? ''))) return;
       const inside = shownTexts(data).filter(
         ([path, v]) => sample.fields.test(path) && [...v.matchAll(NUMBER)].length > 0,
       );
@@ -362,32 +381,20 @@ describe('evidence register', () => {
   );
 
   it('the shown-number check finds what it should, on synthetic changes', () => {
-    const hero = structuredClone(readJsonInside('src/content/hero.json')) as {
-      kitchen: { tag: string; title: string };
-      email: { word: string };
+    // Fixed fixtures (not the live content): a labelled sample is exempt only while its label
+    // says so, and the headline's rotating words show outside the card, so they never are.
+    const H = 'src/content/hero.json';
+    const kitchen = (tag: string) => ({ kitchen: { tag, title: '5 dinners in 30 minutes' } });
+    expect(uncoveredIn(H, kitchen('Sample AI output · Kitchen'), [])).toEqual([]);
+    expect(uncoveredIn(H, kitchen('AI output · Kitchen'), [])).toEqual([`${H} kitchen.title`]);
+    const email = {
+      email: { tag: 'Sample AI output · Work', word: 'your 8 to 4.', title: 'Up 3' },
     };
-    const heroClaims = register.entries
-      .filter((e) => e.usedIn.includes('src/content/hero.json'))
-      .map((e) => e.claim);
-    expect(uncoveredIn('src/content/hero.json', hero, heroClaims)).toEqual([]);
-    // A labelled sample is exempt only while its label says so.
-    hero.kitchen.tag = 'AI output · Kitchen';
-    expect(uncoveredIn('src/content/hero.json', hero, heroClaims)).toContain(
-      'src/content/hero.json kitchen.title',
-    );
-    // The headline's rotating words show outside the sample card, so they are never exempt.
-    const hero2 = structuredClone(readJsonInside('src/content/hero.json')) as {
-      email: { word: string };
-    };
-    hero2.email.word = 'your 8 to 4.';
-    expect(uncoveredIn('src/content/hero.json', hero2, heroClaims)).toEqual([
-      'src/content/hero.json email.word',
-    ]);
-    // Ordinals: only the number right after "Step " or "Prompt example ".
-    const footer = { owner: 'Step 7 · Prompt example 3', pitch: 'Steps 7', links: [] };
-    expect(uncoveredIn('src/content/footer.json', footer, [])).toEqual([
-      'src/content/footer.json pitch',
-    ]);
+    expect(uncoveredIn(H, email, [])).toEqual([`${H} email.word`]);
+    // Ordinals: only right after "Step " or "Prompt example ", in an eyebrow or a tab.
+    const F = 'src/content/footer.json';
+    const ordinals = { eyebrow: 'Step 7 · soon', tab: 'Prompt example 3', pitch: 'Steps 7' };
+    expect(uncoveredIn(F, ordinals, [])).toEqual([`${F} pitch`]);
     // Numbers in link addresses aren't shown; numbers anywhere else are, even with no entry file.
     const footer2 = { owner: 'x', pitch: 'In 2 weeks', links: [{ label: 'a', href: '/p-2' }] };
     expect(uncoveredIn('src/content/footer.json', footer2, [])).toEqual([
@@ -395,7 +402,7 @@ describe('evidence register', () => {
     ]);
     expect(uncoveredIn('src/content/footer.json', footer2, ['In 2 weeks'])).toEqual([]);
     // Prompts: a featured prompt and a category label count; a prompt not shown yet doesn't.
-    const lib = structuredClone(readJsonInside('src/content/prompts.json')) as {
+    const lib = structuredClone(checkedContent('src/content/prompts.json')) as {
       categories: string[];
       prompts: { featured: boolean; title: string }[];
     };
@@ -422,7 +429,7 @@ describe('evidence register', () => {
   const claimsFor = (file: string) =>
     register.entries.filter((e) => e.approved && e.usedIn.includes(file)).map((e) => e.claim);
   const plant = (file: string, path: string, value: string): string[] => {
-    const data = structuredClone(readJsonInside(file)) as Record<string, unknown>;
+    const data = structuredClone(checkedContent(file)) as Record<string, unknown>;
     const keys = path.split('.');
     let at: Record<string, unknown> = data;
     for (const k of keys.slice(0, -1)) at = at[k] as Record<string, unknown>;
@@ -446,7 +453,7 @@ describe('evidence register', () => {
   it('a sample field is exempt only while its own label says so', () => {
     const file = 'src/content/step-two.json';
     expect(plant(file, 'dashboard.strong.note', 'Up 77 percent.')).toEqual([]);
-    const data = structuredClone(readJsonInside(file)) as {
+    const data = structuredClone(checkedContent(file)) as {
       dashboard: { strong: { note: string; sampleLabel: string } };
     };
     data.dashboard.strong.note = 'Up 77 percent.';
@@ -458,13 +465,31 @@ describe('evidence register', () => {
     ]);
   });
 
-  it('an ordinal is one or two digits after "Step " or "Prompt example ", then a space', () => {
-    const footer = (pitch: string) => uncoveredIn('src/content/footer.json', { pitch }, []);
-    expect(footer('Step 12 · soon')).toEqual([]);
-    expect(footer('Prompt example 3')).toEqual([]);
-    for (const pitch of ['Step 2027', 'Step 5% off', 'Step 3.5', 'Step 4K', 'Step 500K+']) {
-      expect(footer(pitch), pitch).toEqual(['src/content/footer.json pitch']);
+  it('an ordinal is one or two digits after "Step " or "Prompt example ", in an eyebrow or tab', () => {
+    const F = 'src/content/footer.json';
+    const eyebrow = (text: string) => uncoveredIn(F, { eyebrow: text }, []);
+    expect(eyebrow('Step 12 · soon')).toEqual([]);
+    expect(uncoveredIn(F, { tab: 'Prompt example 3' }, [])).toEqual([]);
+    for (const text of ['Step 2027', 'Step 5% off', 'Step 3.5', 'Step 4K', 'Step 500K+']) {
+      expect(eyebrow(text), text).toEqual([`${F} eyebrow`]);
     }
+    // The same words in ordinary prose are not an order label.
+    expect(uncoveredIn(F, { pitch: 'Step 20 feet back.' }, [])).toEqual([`${F} pitch`]);
+    expect(uncoveredIn(F, { a: { eyebrow: 'Step 4 · Anytime' } }, [])).toEqual([]);
+  });
+
+  // A claim covers a number only as a whole phrase (Codex R23-3), and a blank claim covers nothing
+  // and can't stall the check (Codex R23-2).
+  it('a claim covers a number only as a whole phrase, and a blank claim covers nothing', () => {
+    expect(uncoveredNumbers('Get 2 mini lessons', ['2 min'])).toBe(1);
+    expect(uncoveredNumbers('Get 2 min lessons', ['2 min'])).toBe(0);
+    expect(uncoveredNumbers('Take 12 min', ['2 min'])).toBe(1);
+    expect(plant('src/content/steps.json', 'cards.0.get', 'Get 2 mini lessons.')).toEqual([
+      'src/content/steps.json cards[0].get',
+    ]);
+    expect(claimRanges('Plan 5 dinners', ['', '   '])).toEqual([]);
+    // A timeout here means the blank-claim skip in claimRanges was lost (the loop never ends).
+    expect(uncoveredNumbers('Plan 5 dinners', [''])).toBe(1);
   });
 
   // The prompts that aren't featured are exempt only while no page shows them: only Step 4 reads
@@ -610,6 +635,21 @@ describe('evidence register guard', () => {
     mkdirSync(join(root, 'folder.json'), { recursive: true });
     writeFileSync(join(root, 'bad.json'), `{ "entries": [ ${canaryToken}`);
     writeFileSync(join(root, 'shape.json'), '{ "entries": [ { "id": 7 } ] }');
+    const blank = {
+      entries: [
+        {
+          id: 'a',
+          claim: '  ',
+          source: 's',
+          scope: 'x',
+          approved: true,
+          approvedBy: 'M',
+          approvedOn: '2026-01-01',
+          usedIn: ['f'],
+        },
+      ],
+    };
+    writeFileSync(join(root, 'blank.json'), JSON.stringify(blank));
     const good = {
       entries: [
         {
@@ -630,6 +670,7 @@ describe('evidence register guard', () => {
     expect(() => readRegister(canary, root)).toThrow(/not a plain path inside the repo/);
     expect(() => readRegister('../outside.txt', root)).toThrow(/not a plain path inside the repo/);
     expect(() => readRegister('shape.json', root)).toThrow(/wrong shape/);
+    expect(() => readRegister('blank.json', root)).toThrow(/wrong shape/);
     let message = '';
     try {
       readRegister('bad.json', root);
