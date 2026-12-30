@@ -262,6 +262,10 @@ test.describe('hero', () => {
       if (how === 'hover') await page.locator('.hero-art').hover();
       else await page.getByRole('link', { name: hero.workLink.label }).focus();
       await expect.poll(states).toEqual(['paused', 'paused']);
+      // A pause takes hold on a later frame: wait until each animation is ready before reading.
+      await floats.evaluateAll((els) =>
+        Promise.all(els.flatMap((el) => el.getAnimations().map((a) => a.ready))),
+      );
       const held = await drawn();
       const heldClocks = await clocks();
       await page.waitForTimeout(400);
@@ -269,6 +273,55 @@ test.describe('hero', () => {
       expect(await clocks(), 'their animations stand still').toEqual(heldClocks);
       await leaveHero(page);
       await expect.poll(states).toEqual(['running', 'running']);
+    });
+  }
+
+  // A visitor already hovering or focused in the hero before its script runs still holds the
+  // badge and chip (Codex R25-2): the hero script is held back until then.
+  for (const how of ['hover', 'focus'] as const) {
+    test(`${how === 'hover' ? 'a hover' : 'focus'} from before the hero script runs still holds the badge and chip`, async ({
+      page,
+    }) => {
+      test.skip(how === 'hover' && test.info().project.name !== 'desktop', 'a pointer hover');
+      let release = (): void => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let held = 0;
+      await page.route(/\.js(\?|$)/, async (route) => {
+        const response = await route.fetch();
+        const body = await response.text();
+        if (body.includes('data-hero-pause')) {
+          held += 1;
+          await gate;
+        }
+        await route.fulfill({ response, body });
+      });
+      try {
+        await page.goto('/', { waitUntil: 'commit' });
+        if (how === 'hover') await page.locator('.hero-art').hover();
+        else await page.getByRole('link', { name: hero.workLink.label }).focus();
+        await expect(page.locator('html')).not.toHaveClass(/\bmotion-ok\b/);
+      } finally {
+        release();
+      }
+      await expect(page.locator('html')).toHaveClass(/\bmotion-ok\b/);
+      expect(held, 'the hero script was held back').toBe(1);
+      await expect(page.locator('[data-hero]')).toHaveAttribute('data-hold', '');
+      const playStates = () =>
+        page.locator('.hero-float, .hero-float-2').evaluateAll((els) =>
+          els.map((el) =>
+            el
+              .getAnimations()
+              .map((a) => a.playState)
+              .join(),
+          ),
+        );
+      expect(await playStates()).toEqual(['paused', 'paused']);
+      // The hold set at startup ends when the visitor leaves, so the hero moves on its own again.
+      await leaveHero(page);
+      await expect(page.locator('[data-hero]')).not.toHaveAttribute('data-hold');
+      await expect.poll(playStates).toEqual(['running', 'running']);
     });
   }
 

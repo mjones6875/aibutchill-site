@@ -101,6 +101,10 @@ function initHero(hero: HTMLElement): void {
 
   reduce.addEventListener('change', applyMotionSetting);
 
+  // A visitor may already be pointing at or focused in the hero before this script runs (Codex
+  // R25-2), so the hold starts from where they are now, not only from later events.
+  hovering = hero.matches(':hover');
+  focusInside = hero.contains(document.activeElement);
   controls.hidden = false;
   root.classList.add('motion-ok');
   show(0, false);
