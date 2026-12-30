@@ -268,13 +268,13 @@ const uncoveredIn = (file: string, data: unknown, claims: string[]): string[] =>
     const bad = [...v.matchAll(NUMBER)].some((m) => {
       const at = (starts[i] ?? 0) + (m.index ?? 0);
       if (covered.some(([a, b]) => at >= a && at + m[0].length <= b)) return false;
-      // An ordinal is one or two digits after "Step " or "Prompt example ", then a space or the end,
+      // An ordinal is one or two digits after "Step " or "Prompt example ", then " ·" or the end,
       // in an eyebrow or a tab.
       const end = (m.index ?? 0) + m[0].length;
       const ordinal =
         ORDINAL_FIELD.test(path) &&
         /^\p{Nd}{1,2}$/u.test(m[0]) &&
-        /^(?:\s|$)/.test(v.slice(end)) &&
+        /^(?: ·|$)/.test(v.slice(end)) &&
         ORDINAL_BEFORE.test(v.slice(0, m.index ?? 0));
       return !ordinal;
     });
@@ -470,7 +470,14 @@ describe('evidence register', () => {
     const eyebrow = (text: string) => uncoveredIn(F, { eyebrow: text }, []);
     expect(eyebrow('Step 12 · soon')).toEqual([]);
     expect(uncoveredIn(F, { tab: 'Prompt example 3' }, [])).toEqual([]);
-    for (const text of ['Step 2027', 'Step 5% off', 'Step 3.5', 'Step 4K', 'Step 500K+']) {
+    for (const text of [
+      'Step 2027',
+      'Step 5% off',
+      'Step 3.5',
+      'Step 4K',
+      'Step 500K+',
+      'Step 5 minutes a day',
+    ]) {
       expect(eyebrow(text), text).toEqual([`${F} eyebrow`]);
     }
     // The same words in ordinary prose are not an order label.

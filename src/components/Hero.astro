@@ -405,6 +405,13 @@ const slideLabels = [photoSlide, kitchen, dashboard, email, family].map((s) => s
     animation-play-state: paused;
   }
 
+  /* Hovering or focusing anything in the hero holds the badge and chip too, as it holds the slides
+     (BUILD.md 4). The script sets data-hold on the hero; this rule outweighs the two above. */
+  .hero[data-hold] .hero-float,
+  .hero[data-hold] .hero-float-2 {
+    animation-play-state: paused;
+  }
+
   @keyframes hero-float {
     0%,
     100% {

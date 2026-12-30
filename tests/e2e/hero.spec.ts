@@ -224,6 +224,107 @@ test.describe('hero', () => {
     await expect(word(page)).toHaveText(WORDS[1] ?? '');
   });
 
+  // The badge and chip hold too while the hero is hovered or focused (BUILD.md 4, Codex CX-40):
+  // their animations pause and what is drawn stops moving; leaving lets them float again.
+  for (const how of ['hover', 'focus'] as const) {
+    test(`${how === 'hover' ? 'hovering' : 'focusing'} the hero also holds the badge and chip`, async ({
+      page,
+    }) => {
+      test.skip(how === 'hover' && test.info().project.name !== 'desktop', 'a pointer hover');
+      await pausedClock(page);
+      await page.goto('/');
+      await leaveHero(page);
+      const floats = page.locator('.hero-float, .hero-float-2');
+      const states = () =>
+        floats.evaluateAll((els) =>
+          els.map((el) =>
+            el
+              .getAnimations()
+              .map((a) => a.playState)
+              .join(),
+          ),
+        );
+      const drawn = () =>
+        floats.evaluateAll((els) => els.map((el) => getComputedStyle(el).transform));
+      // Each animation's own clock, which also runs through the chip's start delay.
+      const clocks = () =>
+        floats.evaluateAll((els) =>
+          els.map((el) => Number(el.getAnimations()[0]?.currentTime ?? Number.NaN)),
+        );
+      expect(await states(), 'floating before').toEqual(['running', 'running']);
+      const t0 = await clocks();
+      await page.waitForTimeout(400);
+      const t1 = await clocks();
+      expect(
+        t1.every((t, i) => t > (t0[i] ?? Infinity)),
+        'they move before the hold',
+      ).toBe(true);
+      if (how === 'hover') await page.locator('.hero-art').hover();
+      else await page.getByRole('link', { name: hero.workLink.label }).focus();
+      await expect.poll(states).toEqual(['paused', 'paused']);
+      // A pause takes hold on a later frame: wait until each animation is ready before reading.
+      await floats.evaluateAll((els) =>
+        Promise.all(els.flatMap((el) => el.getAnimations().map((a) => a.ready))),
+      );
+      const held = await drawn();
+      const heldClocks = await clocks();
+      await page.waitForTimeout(400);
+      expect(await drawn(), 'the badge and chip stay where they are').toEqual(held);
+      expect(await clocks(), 'their animations stand still').toEqual(heldClocks);
+      await leaveHero(page);
+      await expect.poll(states).toEqual(['running', 'running']);
+    });
+  }
+
+  // A visitor already hovering or focused in the hero before its script runs still holds the
+  // badge and chip (Codex R25-2): the hero script is held back until then.
+  for (const how of ['hover', 'focus'] as const) {
+    test(`${how === 'hover' ? 'a hover' : 'focus'} from before the hero script runs still holds the badge and chip`, async ({
+      page,
+    }) => {
+      test.skip(how === 'hover' && test.info().project.name !== 'desktop', 'a pointer hover');
+      let release = (): void => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let held = 0;
+      await page.route(/\.js(\?|$)/, async (route) => {
+        const response = await route.fetch();
+        const body = await response.text();
+        if (body.includes('data-hero-pause')) {
+          held += 1;
+          await gate;
+        }
+        await route.fulfill({ response, body });
+      });
+      try {
+        await page.goto('/', { waitUntil: 'commit' });
+        if (how === 'hover') await page.locator('.hero-art').hover();
+        else await page.getByRole('link', { name: hero.workLink.label }).focus();
+        await expect(page.locator('html')).not.toHaveClass(/\bmotion-ok\b/);
+      } finally {
+        release();
+      }
+      await expect(page.locator('html')).toHaveClass(/\bmotion-ok\b/);
+      expect(held, 'the hero script was held back').toBe(1);
+      await expect(page.locator('[data-hero]')).toHaveAttribute('data-hold', '');
+      const playStates = () =>
+        page.locator('.hero-float, .hero-float-2').evaluateAll((els) =>
+          els.map((el) =>
+            el
+              .getAnimations()
+              .map((a) => a.playState)
+              .join(),
+          ),
+        );
+      expect(await playStates()).toEqual(['paused', 'paused']);
+      // The hold set at startup ends when the visitor leaves, so the hero moves on its own again.
+      await leaveHero(page);
+      await expect(page.locator('[data-hero]')).not.toHaveAttribute('data-hold');
+      await expect.poll(playStates).toEqual(['running', 'running']);
+    });
+  }
+
   test('a dot shows its slide and says which one is current', async ({ page }) => {
     await page.goto('/');
     await expect(dots(page)).toHaveCount(5);
