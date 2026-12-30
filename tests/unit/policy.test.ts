@@ -875,7 +875,7 @@ describe('guard scripts (behavior)', () => {
         : [e.endsWith('/') ? `${e}sample.txt` : e],
     );
     const nearMisses = [
-      'src/lib/content.ts',
+      'src/lib/content.tsx',
       'src/lib/content-schema.tsx',
       'tests/unit/content.test.ts.orig',
       'tests/unit/contrast.test.ts',
@@ -1324,21 +1324,27 @@ describe('agent rules and ownership', () => {
     .split('\n')
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'));
-  /** Tracked paths that share a protected file's name (before its last extension). */
-  const lookAlikes = (entries: string[], tracked: string[]): string[] => {
-    const stems = entries
-      .filter((e) => !e.endsWith('/') && !e.startsWith('**/'))
-      .map((e) => (/^(.+\/)?[^/.][^/]*\.[^./]+$/.test(e) ? e.replace(/\.[^./]+$/, '') : ''))
-      .filter(Boolean)
-      .map((s) => s.toLowerCase());
-    return tracked.filter((p) => {
+  /**
+   * Tracked paths that could stand in for a protected one: only the exact spelling is exempt.
+   * Refused: the same path in another letter case (a Windows checkout can open either), a path
+   * under a protected folder spelled in another case, a protected "**\/name" in another case, and
+   * a plain file's name (before its last extension) with another extension or used as a folder.
+   */
+  const lookAlikes = (entries: string[], tracked: string[]): string[] =>
+    tracked.filter((p) => {
+      if (entries.includes(p)) return false;
       const l = p.toLowerCase();
-      return (
-        !entries.some((e) => e.toLowerCase() === l) &&
-        stems.some((s) => l === s || l.startsWith(s + '.') || l.startsWith(s + '/'))
-      );
+      const base = p.slice(p.lastIndexOf('/') + 1);
+      return entries.some((e) => {
+        const le = e.toLowerCase();
+        if (e.startsWith('**/')) return base.toLowerCase() === le.slice(3) && base !== e.slice(3);
+        if (e.endsWith('/')) return l.startsWith(le) && !p.startsWith(e);
+        if (l === le) return true;
+        if (!/^(.+\/)?[^/.][^/]*\.[^./]+$/.test(e)) return false;
+        const stem = le.replace(/\.[^./]+$/, '');
+        return l === stem || l.startsWith(stem + '.') || l.startsWith(stem + '/');
+      });
     });
-  };
   const ownerPattern = (e: string) => (e.startsWith('**/') ? e.slice(3) : '/' + e);
   const docToken = (e: string) => '`' + (e.startsWith('**/') ? e.slice(3) : e) + '`';
 
@@ -1360,6 +1366,7 @@ describe('agent rules and ownership', () => {
       'eslint.config.js',
       // The content rules (Codex CX-37); the content files themselves stay freely editable.
       'src/lib/content-schema.ts',
+      'src/lib/content.ts',
       'tests/unit/content.test.ts',
       'tests/unit/evidence.test.ts',
       'tests/lib/read-content.ts',
@@ -1392,9 +1399,10 @@ describe('agent rules and ownership', () => {
   // Imports name modules without an extension, and the build and the browser tests try .mjs and
   // .js before .ts (measured: a content-schema.js next to content-schema.ts replaces it in the
   // Astro build, and a read-content.js replaces the reader in Playwright). So no tracked file may
-  // share a protected file's name with another extension, or use it as a folder: such a file could
-  // replace a guardrail without the summary listing it. Compared in any letter case.
-  it('no tracked file shares a protected file name with another extension', () => {
+  // share a protected file's name with another extension, or use it as a folder, and no path may
+  // differ from a protected file, folder or **/name only in letter case: such a file could
+  // replace a guardrail without the summary listing it.
+  it('no tracked file can stand in for a protected file', () => {
     const r = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' });
     expect(r.status, 'git ls-files exit code').toBe(0);
     const tracked = r.stdout.split('\0').filter(Boolean);
@@ -1404,7 +1412,7 @@ describe('agent rules and ownership', () => {
     expect(lookAlikes(protectedFiles, tracked), 'files that could stand in for one').toEqual([]);
   });
 
-  it('the look-alike check finds other extensions and folders, and only those', () => {
+  it('the look-alike check finds other extensions, folders and letter cases, and only those', () => {
     const list = [
       'src/lib/content-schema.ts',
       'tests/lib/read-content.ts',
@@ -1424,6 +1432,12 @@ describe('agent rules and ownership', () => {
         'src/lib/content-schemas.ts',
         'tests/lib/read-contents.ts',
         '.npmrc.bak',
+        'SRC/lib/content-schema.ts',
+        'Scripts/list.sh',
+        'scripts/ok.sh',
+        'sub/.GITLEAKS.toml',
+        'sub/.gitleaks.toml',
+        '.NPMRC',
       ]),
     ).toEqual([
       'src/lib/content-schema.js',
@@ -1431,6 +1445,10 @@ describe('agent rules and ownership', () => {
       'src/lib/content-schema/index.ts',
       'tests/lib/read-content.d.ts',
       'tests/lib/read-content',
+      'SRC/lib/content-schema.ts',
+      'Scripts/list.sh',
+      'sub/.GITLEAKS.toml',
+      '.NPMRC',
     ]);
   });
 

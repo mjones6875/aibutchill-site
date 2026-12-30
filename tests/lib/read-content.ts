@@ -7,6 +7,9 @@
 //   so a linked folder can't lead outside it;
 // - the file is opened without following a link where the system allows it, the opened file
 //   must still be that same regular file, and at most MAX_BYTES are read;
+// - it assumes the checkout does not change while the tests run: Node has no open that refuses to
+//   leave a folder, so a folder on the path swapped by another process between these checks and
+//   the open is outside what a reader can stop (such a process could read the files itself);
 // - every failure is a fixed message naming the rule (a schema failure names only the file and
 //   the field paths), never any of the file's text.
 // This file is a guardrail (scripts/guardrail-paths.txt): a change to it is listed in every PR's

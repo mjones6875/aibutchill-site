@@ -9,6 +9,7 @@
 /tests/unit/evidence.test.ts @mjones6875
 /tests/lib/read-content.ts   @mjones6875
 /src/lib/content-schema.ts   @mjones6875
+/src/lib/content.ts          @mjones6875
 /.prettierignore             @mjones6875
 /eslint.config.js            @mjones6875
 /package.json                @mjones6875
