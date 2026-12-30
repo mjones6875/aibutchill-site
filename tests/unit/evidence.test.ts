@@ -37,7 +37,7 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/content/steps.json', // the step count and time estimates (Step 6)
   'src/content/step-one.json', // Step 1's estimate, prompt and demo numbers (Step 6)
   'src/content/step-two.json', // Step 2's estimate and the prompts' and legend's numbers (Step 7)
-  'src/content/home.json', // the Step 3 stand-in estimate (Step 6)
+  'src/content/step-three.json', // Step 3's estimate, the number of paths and two "one" phrases (Step 8)
   'src/content/prompts.json', // the numbers inside the featured copy-and-paste prompts (Step 8)
 ]);
 // Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,

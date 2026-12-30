@@ -1,5 +1,5 @@
-// The phone swipe rows (BUILD.md 5.1 phone layout rules): the 4 steps (Step 6) and the featured
-// prompts (Step 8). Keyboard focus on a card that is only partly in view does not scroll the row
+// The phone swipe rows (BUILD.md 5.1 phone layout rules): the 4 steps (Step 6), and the path
+// cards and the featured prompts (Step 8). Keyboard focus on a card that is only partly in view does not scroll the row
 // by itself, so the focused card could stay mostly hidden (WCAG 2.4.11). This scrolls the row
 // sideways, never the page, until the whole card (the list item the focus is in) is in view.
 // Only keyboard focus counts: a tap or click already lands on what is visible, and moving the

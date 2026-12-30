@@ -1,0 +1,38 @@
+{
+  "eyebrow": "Step 3 · 10 minutes to explore",
+  "title": "Pick your path",
+  "lead": "Choose one. Get a real win today.",
+  "sub": "Pick your lane. No experience needed.",
+  "intro": "Each path starts with a prompt you can use right now. No complicated tech lessons. Just simple, practical ways to make AI useful in your everyday life.",
+  "hint": "Swipe to see all 3 paths →",
+  "cards": [
+    {
+      "tag": "Total beginner",
+      "title": "Your first win with AI",
+      "text": "Start with one easy prompt: dinner ideas from what's already in your fridge. No experience needed.",
+      "link": {
+        "label": "Try your first prompt →",
+        "href": "#week"
+      }
+    },
+    {
+      "tag": "Small business",
+      "title": "AI for your side hustle",
+      "text": "Test a business idea. The same stuff I use to run CMgetFit.",
+      "link": {
+        "label": "See the side hustle prompts →",
+        "href": "#prompts",
+        "filter": "Side hustle"
+      }
+    },
+    {
+      "tag": "Everyday life",
+      "title": "AI in the kitchen and the gym",
+      "text": "Meal plans on a budget, grocery lists that make sense, and beginner workouts you'll actually stick to.",
+      "link": {
+        "label": "See the kitchen and gym prompts →",
+        "href": "#prompts"
+      }
+    }
+  ]
+}
