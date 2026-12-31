@@ -1,18 +1,385 @@
 ---
-// Stand-in page so the header, menu and footer can be tested on every route.
-// Replaced by the real page in Step 9.
+// The prompts page (BUILD.md 5.2, Step 9), from the Prompts mockup. Its copy is in
+// src/content/prompts-page.json; the prompts come from the prompt library,
+// src/content/prompts.json, all of them in library order, each drawn by the shared card
+// (src/components/PromptCard.astro, with Step 4's labels and notes). The 3-step strip's numbers
+// are their places in the list (ordinals), and the approved "Good to know" note (2a) sits
+// directly under the privacy tip. src/scripts/step-four.ts shows the filters, filters the cards,
+// copies a prompt on a tap, and rewrites the count line after each pick from the cards it shows
+// (src/scripts/lib/count.ts); its words reach it through the data attributes on the library
+// section. Without JavaScript every prompt shows, the filters and Copy stay hidden, the links
+// still work, and the count, worked out here when the page is built, counts them all. The cards
+// sit in a grid (two columns on wide screens, one on narrow ones), never a swipe row.
 import Base from '../layouts/Base.astro';
+import PromptCard from '../components/PromptCard.astro';
+import { prompts, promptsPage, stepFour } from '../lib/content';
+import { countText } from '../scripts/lib/count';
+
+const t = promptsPage;
+const card = stepFour;
+const all = prompts.prompts;
 ---
 
-<Base title="Copy-and-paste prompts · AI, but chill" noindex>
-  <section class="wrap stub">
-    <h1>Copy-and-paste prompts</h1>
+<Base title={t.pageTitle} noindex>
+  <section class="wrap pp-hero">
+    <div class="deco pp-circle-a" aria-hidden="true"></div>
+    <div class="deco pp-circle-b" aria-hidden="true"></div>
+    <div class="dots pp-dots" aria-hidden="true"></div>
+    <div class="pp-head">
+      <p class="eyebrow pp-eyebrow">{t.eyebrow}</p>
+      <h1 class="pp-title">{t.title}</h1>
+      <p class="pp-lead">
+        <svg
+          class="pp-check"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+        </svg>
+        <span>{t.lead}</span>
+      </p>
+      <p class="pp-intro">{t.intro}</p>
+    </div>
+  </section>
+
+  <section class="wrap pp-how">
+    <ol class="pp-steps">
+      {t.steps.map((s, i) => (
+        <li class="pp-step">
+          <span class="pp-step-n" aria-hidden="true">
+            {i + 1}
+          </span>
+          <span class="pp-step-body">
+            <strong class="pp-step-title">{s.title}</strong>{' '}
+            <span class="pp-step-text">{s.text}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+    <p class="pp-tip">
+      <svg
+        class="pp-lock"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+        <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+      </svg>
+      <span>
+        <strong>{t.privacyTitle}</strong> {t.privacyText}
+      </span>
+    </p>
+    <p class="pp-know">
+      <strong>{t.goodToKnowTitle}</strong> {t.goodToKnow}
+    </p>
+  </section>
+
+  <section
+    class="wrap pp-library"
+    data-prompts
+    data-copy-label={card.copyLabel}
+    data-copied-label={card.copiedLabel}
+    data-copied-text={card.copiedText}
+    data-fallback-keys={card.fallbackKeys}
+    data-fallback-touch={card.fallbackTouch}
+    data-count-all={t.countAll}
+    data-count-all-one={t.countAllOne}
+    data-count-category={t.countCategory}
+    data-count-category-one={t.countCategoryOne}
+  >
+    <div class="deco pp-circle-c" aria-hidden="true"></div>
+    <div class="deco pp-circle-d" aria-hidden="true"></div>
+    <div class="panel">
+      <div class="pp-filters" role="group" aria-label={t.filtersLabel} data-prompts-filters hidden>
+        <button type="button" class="pp-filter" data-prompts-filter="" aria-pressed="true">
+          {t.allLabel}
+        </button>
+        {prompts.categories.map((c) => (
+          <button type="button" class="pp-filter" data-prompts-filter={c} aria-pressed="false">
+            {c}
+          </button>
+        ))}
+      </div>
+      <p class="pp-count" aria-live="polite" data-prompts-count>
+        {countText(t, all.length, '')}
+      </p>
+      <ul class="pp-grid">
+        {all.map((p) => (
+          <li data-prompts-card data-category={p.category}>
+            <PromptCard p={p} level={2} />
+          </li>
+        ))}
+      </ul>
+    </div>
   </section>
 </Base>
 
+<script src="../scripts/step-four.ts"></script>
+
 <style>
-  .stub {
+  .pp-hero {
+    position: relative;
     padding-top: 64px;
-    padding-bottom: 64px;
+    padding-bottom: 48px;
+  }
+
+  .pp-circle-a {
+    width: 340px;
+    height: 340px;
+    right: -60px;
+    top: 10px;
+    background: var(--amber-soft);
+  }
+
+  .pp-circle-b {
+    width: 240px;
+    height: 240px;
+    right: 180px;
+    top: 150px;
+    border: 2px solid var(--accent);
+    opacity: 0.35;
+  }
+
+  .pp-dots {
+    width: 200px;
+    height: 130px;
+    right: 40%;
+    top: 30px;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .pp-head,
+  .pp-steps,
+  .pp-tip,
+  .pp-know,
+  .pp-filter,
+  .pp-count {
+    overflow-wrap: anywhere;
+  }
+
+  .pp-head {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+  }
+
+  .pp-eyebrow {
+    background: var(--amber);
+    color: var(--text);
+  }
+
+  .pp-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h1);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin: 0 0 18px;
+  }
+
+  .pp-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 14px;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .pp-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  .pp-intro {
+    margin: 0;
+    font-size: 19px;
+    color: var(--muted);
+  }
+
+  .pp-how {
+    position: relative;
+    z-index: 1;
+    padding-bottom: 28px;
+  }
+
+  .pp-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 14px;
+  }
+
+  .pp-step {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 18px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .pp-step-n {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--dark-island);
+    color: var(--amber);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+  }
+
+  .pp-step-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pp-step-text {
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .pp-tip {
+    margin: 14px 0 0;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: var(--amber-soft);
+    border-radius: 18px;
+    padding: 14px 16px;
+    font-size: 15px;
+    color: var(--text-2);
+  }
+
+  .pp-lock {
+    flex: none;
+    margin-top: 3px;
+    color: var(--text);
+  }
+
+  .pp-know {
+    margin: 14px 0 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .pp-know strong {
+    color: var(--text);
+  }
+
+  .pp-library {
+    position: relative;
+    padding-bottom: 72px;
+  }
+
+  .pp-circle-c {
+    width: 420px;
+    height: 420px;
+    left: -150px;
+    top: 120px;
+    background: var(--accent-soft);
+  }
+
+  .pp-circle-d {
+    width: 300px;
+    height: 300px;
+    right: -110px;
+    bottom: 80px;
+    border: 2px solid var(--amber);
+  }
+
+  .pp-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .pp-filters[hidden] {
+    display: none;
+  }
+
+  .pp-filter {
+    min-height: var(--tap);
+    padding: 0 20px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+    font: 600 15px var(--font-body);
+    cursor: pointer;
+  }
+
+  .pp-filter[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--surface);
+  }
+
+  /* Windows High Contrast and other forced-colour modes give every filter the same system colours,
+     so the picked one is drawn in the system highlight colours, and its focus ring (no longer
+     forced) in the system text colour. */
+  @media (forced-colors: active) {
+    .pp-filter[aria-pressed='true'] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .pp-filter[aria-pressed='true']:focus-visible {
+      outline-color: CanvasText;
+    }
+  }
+
+  .pp-count {
+    margin: 0 0 18px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .pp-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+    gap: 20px;
+  }
+
+  /* A card never grows past its place in the grid to fit its content (min-width: 0), so a long
+     word wraps inside the card instead of widening it. */
+  .pp-grid li {
+    display: flex;
+    min-width: 0;
+  }
+
+  .pp-grid li[hidden] {
+    display: none;
   }
 </style>

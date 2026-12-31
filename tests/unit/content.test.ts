@@ -477,12 +477,13 @@ describe('content schema rules', () => {
 });
 
 // Components only render: the copy is in the content files, not in the markup or the scripts.
-// New components are found automatically, so they are built content-first too. The other pages
-// (prompts, news, work, about, privacy, styleguide) are stand-ins until Steps 9 to 12 build them.
+// New components are found automatically, so they are built content-first too. The homepage and
+// the prompts page are checked; the other pages (news, work, about, privacy) are stand-ins until
+// Steps 10 to 12 build them, and whether the styleguide page ships is decided at Step 12.
 // Known limits (a heuristic, not a parser): the literal-words and attribute checks skip the
 // frontmatter, data-* and value attributes; the repeated-copy check reads the whole file but
 // matches only copy of 6 characters or more with a space or punctuation; component subfolders
-// aren't scanned. Reviews cover the rest.
+// aren't scanned (the scripts' lib folder is). Reviews cover the rest.
 const listDir = (dir: string, ext: string): string[] =>
   readdirSync(join(ROOT, dir))
     .filter((n) => n.endsWith(ext))
@@ -491,8 +492,13 @@ const COPY_FREE_TEMPLATES = [
   ...listDir('src/components', '.astro'),
   ...listDir('src/layouts', '.astro'),
   'src/pages/index.astro',
+  'src/pages/prompts.astro',
 ];
-const COPY_FREE_SCRIPTS = [...listDir('src/scripts', '.ts'), 'public/js/menu.js'];
+const COPY_FREE_SCRIPTS = [
+  ...listDir('src/scripts', '.ts'),
+  ...listDir('src/scripts/lib', '.ts'),
+  'public/js/menu.js',
+];
 
 /** The file without comments, so a comment can describe the copy it renders. */
 const withoutComments = (src: string): string =>
