@@ -25,7 +25,7 @@ type Entry = {
 // The site's copy and numbers live in these content files (docs/editing-content.md), so each claim
 // is checked against the words the pages are built from. Adding a file here is a reviewed change.
 const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
-  'src/content/footer.json', // the consulting year
+  'src/content/footer.json', // the footer (no numbers today; a future one needs an entry)
   'src/content/signup.json', // the weekly-cadence heading (Codex R7-7, Marlon 2026-12-23)
   'src/content/hero.json', // the hero's experience, degree, following, sample data and headline
   'src/content/steps.json', // the step count and time estimates (Step 6)
@@ -40,7 +40,6 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
 // its generic label. Adding a form is a reviewed change to this test.
 const ALLOWED_EVIDENCE_SOURCES: ReadonlySet<string> = new Set([
   'Marlon, private evidence register v3',
-  'Approved site copy (footer, every page) and the approved mockups',
   'Approved site copy (the signup band heading, approved by Marlon on 2026-12-22)',
   "Approved site copy (the hero's first button)",
   'Approved site copy (the hero headline)',
@@ -676,18 +675,6 @@ describe('evidence register', () => {
       'double-clicking it',
     ]) {
       expect(uncoveredNumbers(t, []), t).toBe(0);
-    }
-  });
-
-  it('the footer year line has its approved entry', () => {
-    const footer = plain(readSource('src/content/footer.json'));
-    const years = footer.match(/\b20\d\d\b/g) ?? [];
-    expect(years.length, 'the footer copy names a year').toBeGreaterThan(0);
-    for (const year of years) {
-      const covered = register.entries.some(
-        (e) => e.approved && e.usedIn.includes('src/content/footer.json') && e.claim.includes(year),
-      );
-      expect(covered, `footer year ${year}`).toBe(true);
     }
   });
 });

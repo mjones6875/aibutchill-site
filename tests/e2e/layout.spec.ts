@@ -6,7 +6,10 @@ import { escapeRegExp, footer, header, signup } from './site-copy';
 const navLabel = (href: string): string => header.nav.find((l) => l.href === href)?.label ?? href;
 const ROUTES: [string, string | null][] = [
   ['/', navLabel('/')],
-  ['/prompts', navLabel('/prompts')],
+  ['/services', navLabel('/services')],
+  ['/learn', navLabel('/learn')],
+  // The prompts page sits under Learn but has no menu item of its own.
+  ['/prompts', null],
   ['/news', navLabel('/news')],
   ['/work', navLabel('/work')],
   ['/about', navLabel('/about')],
@@ -293,9 +296,9 @@ test.describe('phone, 390px', () => {
       ).toBe(true);
     }
     await mainNav(page)
-      .getByRole('link', { name: navLabel('/prompts'), exact: true })
+      .getByRole('link', { name: navLabel('/services'), exact: true })
       .click();
-    await expect(page).toHaveURL(/\/prompts$/);
+    await expect(page).toHaveURL(/\/services$/);
   });
 
   // Codex CX-13 verification: both at once, the menu script blocked on a short landscape screen.
@@ -318,7 +321,7 @@ test.describe('phone, 390px', () => {
       expect((await link.boundingBox())?.height ?? 0, name).toBeGreaterThanOrEqual(44);
     }
     await mainNav(page).getByRole('link', { name: header.cta.label, exact: true }).click();
-    await expect(page).toHaveURL(/\/prompts$/);
+    await expect(page).toHaveURL(new RegExp(`${escapeRegExp(header.cta.href)}$`));
     await context.close();
   });
 
@@ -488,7 +491,7 @@ test.describe('phone, 390px', () => {
         ).toBe(true);
         expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
         await last.click();
-        await expect(page).toHaveURL(/\/prompts$/);
+        await expect(page).toHaveURL(new RegExp(`${escapeRegExp(header.cta.href)}$`));
         await context.close();
       });
     }

@@ -1,0 +1,27 @@
+---
+// The Learn page: the beginner hub (BUILD.md 5.1's learning sections, moved here from the homepage
+// in the business-first re-plan). The hero, kente stripe and ticker, the 4-step overview, Step 1,
+// Step 2, Step 3 (the path cards) and Step 4 (the featured prompts), each from its own content
+// file; the hero's second button jumps to the prompts section on this page. The tab title and
+// search summary are in src/content/learn.json.
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Ticker from '../components/Ticker.astro';
+import FourSteps from '../components/FourSteps.astro';
+import StepOne from '../components/StepOne.astro';
+import StepTwo from '../components/StepTwo.astro';
+import StepThree from '../components/StepThree.astro';
+import StepFour from '../components/StepFour.astro';
+import { learn } from '../lib/content';
+---
+
+<Base title={learn.pageTitle} description={learn.description} noindex>
+  <Hero />
+  <div class="kente" aria-hidden="true"></div>
+  <Ticker />
+  <FourSteps />
+  <StepOne />
+  <StepTwo />
+  <StepThree />
+  <StepFour />
+</Base>

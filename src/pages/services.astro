@@ -1,0 +1,19 @@
+---
+// The Services page: a stand-in (its title, tab title and search summary from
+// src/content/services.json) until its sections are built in the re-plan.
+import Base from '../layouts/Base.astro';
+import { services } from '../lib/content';
+---
+
+<Base title={services.pageTitle} description={services.description} noindex>
+  <section class="wrap stub">
+    <h1>{services.title}</h1>
+  </section>
+</Base>
+
+<style>
+  .stub {
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+</style>

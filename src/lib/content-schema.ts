@@ -449,6 +449,13 @@ export const stepThreeSchema = z.strictObject({
 
 export const homeSchema = z.strictObject({ pageTitle: text });
 
+// The Learn page (the beginner hub, built from the homepage's learning sections): its tab title and
+// the summary search engines show.
+export const learnSchema = z.strictObject({ pageTitle: text, description: text });
+
+// The Services page: a stand-in until its sections are built.
+export const servicesSchema = z.strictObject({ pageTitle: text, description: text, title: text });
+
 /** Every content file and its schema. The tests read this list, so a new file must join it. */
 export const CONTENT_FILES = {
   'src/content/header.json': headerSchema,
@@ -464,4 +471,6 @@ export const CONTENT_FILES = {
   'src/content/prompts.json': promptsSchema,
   'src/content/prompts-page.json': promptsPageSchema,
   'src/content/home.json': homeSchema,
+  'src/content/learn.json': learnSchema,
+  'src/content/services.json': servicesSchema,
 } as const;

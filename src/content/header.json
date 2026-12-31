@@ -8,11 +8,12 @@
   "closeLabel": "Close",
   "navLabel": "Main",
   "nav": [
-    { "label": "Learn", "href": "/" },
-    { "label": "Prompts", "href": "/prompts" },
+    { "label": "Home", "href": "/" },
+    { "label": "Services", "href": "/services" },
+    { "label": "My Work", "href": "/work" },
+    { "label": "Learn", "href": "/learn" },
     { "label": "News", "href": "/news" },
-    { "label": "My work", "href": "/work" },
     { "label": "About", "href": "/about" }
   ],
-  "cta": { "label": "Browse prompts", "href": "/prompts" }
+  "cta": { "label": "Discuss a Project", "href": "/about#contact" }
 }

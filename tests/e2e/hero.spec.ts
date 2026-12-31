@@ -402,7 +402,7 @@ test.describe('hero', () => {
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
   });
 
-  test('the first button lands on Step 1, the second goes to the prompts', async ({ page }) => {
+  test('the first button lands on Step 1, the second jumps to the prompts', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: hero.primaryButton.label }).click();
     await expect(page).toHaveURL(/#week$/);
@@ -412,7 +412,7 @@ test.describe('hero', () => {
       page
         .locator('[data-hero]')
         .getByRole('link', { name: hero.secondaryButton.label, exact: true }),
-    ).toHaveAttribute('href', '/prompts');
+    ).toHaveAttribute('href', hero.secondaryButton.href);
   });
 
   // axe only checks what is shown, and four slides start hidden, so check each one in turn,

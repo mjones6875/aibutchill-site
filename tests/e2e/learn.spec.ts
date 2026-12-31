@@ -1,0 +1,44 @@
+// The Learn page (the business-first re-plan): the beginner hub with the homepage's learning
+// sections, its own tab title and search summary, and a button at the top that jumps to the
+// prompts. Every expected word comes from the content files (site-copy.ts).
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { hero, learn, stepFour, stepOne, steps } from './site-copy';
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+test.describe('the Learn page', () => {
+  test('has its own tab title and search summary, and every learning section', async ({ page }) => {
+    await page.goto('/learn');
+    await expect(page).toHaveTitle(learn.pageTitle);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      learn.description,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    await expect(page.locator('[data-hero]')).toBeVisible();
+    for (const id of ['week', 'talk', 'start', 'prompts']) {
+      await expect(page.locator(`#${id}`), id).toBeVisible();
+    }
+    await expect(page.getByRole('heading', { name: steps.title, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: stepOne.title, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: stepFour.title, exact: true })).toBeVisible();
+  });
+
+  test('the button at the top jumps to the prompts on this page', async ({ page }) => {
+    await page.goto('/learn');
+    const jump = page
+      .locator('[data-hero]')
+      .getByRole('link', { name: hero.secondaryButton.label, exact: true });
+    // Pinned on purpose: the button must jump on this page, not leave it.
+    await expect(jump).toHaveAttribute('href', '#prompts');
+    await jump.click();
+    await expect(page).toHaveURL(/\/learn#prompts$/);
+    await expect(page.getByRole('heading', { name: stepFour.title, exact: true })).toBeInViewport();
+  });
+
+  test('passes axe', async ({ page }) => {
+    await page.goto('/learn');
+    const results = await new AxeBuilder({ page }).include('#prompts').withTags(TAGS).analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+});

@@ -2,16 +2,6 @@
   "note": "Every number shown on the site needs an approved entry here (BUILD.md section 9). Three exceptions (Marlon, 2026-12-27 and 2026-12-30): illustrative numbers inside an example the page labels as a sample need none, ordinals that only label an order (such as \"Step 4\", or the numbers in step circles and captions) are not claims and need none, and a count the page computes from what it shows (such as how many prompts a filter lists) is not a claim and needs none, as long as no content file writes the number itself. Step 11 adds the proof-chip entries and the CI check that blocks unapproved ones.",
   "entries": [
     {
-      "id": "consulting-2027",
-      "claim": "I'm exploring select AI and workflow consulting projects for 2027.",
-      "source": "Approved site copy (footer, every page) and the approved mockups",
-      "scope": "A stated plan for a calendar year, not a result, metric or status",
-      "approved": true,
-      "approvedBy": "Marlon Jones",
-      "approvedOn": "2026-12-22",
-      "usedIn": ["src/content/footer.json"]
-    },
-    {
       "id": "monday-prompt",
       "claim": "One copy-and-paste prompt every Monday. Coming soon.",
       "source": "Approved site copy (the signup band heading, approved by Marlon on 2026-12-22)",
