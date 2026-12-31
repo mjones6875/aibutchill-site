@@ -1128,14 +1128,15 @@ describe('accepted exceptions stay safe', () => {
   });
 });
 
-// AGENTS.md rule 6, word for word. Marlon decided both exceptions on December 27, 2026 (the
-// date the rule cites), and approved adding the second (ordinals) to this file in the live
-// conversation on December 28, 2026. Changing this text is a guardrail change.
+// AGENTS.md rule 6, word for word. Marlon decided the first two exceptions on December 27, 2026,
+// approved adding the second (ordinals) to this file in the live conversation on December 28,
+// 2026, and approved the third (a count the page computes) and this exact wording on
+// December 30, 2026. Changing this text is a guardrail change.
 const APPROVED_RULE_6 = [
   '6. **Truth rules.**',
   '   - No invented metrics, statuses, dates, testimonials or clients.',
   '   - Every number shown on the site needs an approved entry in `src/content/evidence.json`.',
-  '   - The two exceptions (Marlon, December 27, 2026): illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, and ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry. Any other number still does.',
+  '   - The three exceptions (Marlon, December 27, 2026, and December 30, 2026): illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry, and a count the page computes from the content it shows (such as how many prompts a filter lists) is not a claim and needs no entry, as long as no content file writes the number itself. Any other number still does.',
 ].join('\n');
 
 describe('agent rules and ownership', () => {
@@ -1197,9 +1198,9 @@ describe('agent rules and ownership', () => {
       'Never post review findings to GitHub',
       'Any change to `overrides` in `package.json` is a guardrail change',
       'Any real employer, private document, other person, contact detail or local machine detail in them, beyond what the approved site copy says, is at least a High finding',
-      // The truth rule and its two exceptions (Marlon, December 27, 2026), kept narrow.
+      // The truth rule and its three exceptions (Marlon, December 27 and 30, 2026), kept narrow.
       'Every number shown on the site needs an approved entry in `src/content/evidence.json`.',
-      'illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, and ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry. Any other number still does.',
+      'illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry, and a count the page computes from the content it shows (such as how many prompts a filter lists) is not a claim and needs no entry, as long as no content file writes the number itself. Any other number still does.',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }
@@ -1247,9 +1248,9 @@ describe('agent rules and ownership', () => {
     expect(outside.length, 'each approved address linked once').toBe(approved.length);
   });
 
-  // The limit stays locked: rule 6 is exactly the rule and its two exceptions, so a third
+  // The limit stays locked: rule 6 is exactly the rule and its three exceptions, so a fourth
   // exception, a wider one or a dropped "Any other number still does." fails here.
-  it('AGENTS.md rule 6 holds exactly the truth rule and its two exceptions', () => {
+  it('AGENTS.md rule 6 holds exactly the truth rule and its three exceptions', () => {
     const rules = read('AGENTS.md').replace(/\r\n/g, '\n');
     const start = rules.indexOf('6. **Truth rules.**');
     const end = rules.indexOf('7. **Copy.**');
@@ -1258,6 +1259,9 @@ describe('agent rules and ownership', () => {
     const rule6 = rules.slice(start, end).trim();
     expect(rule6 === APPROVED_RULE_6, 'rule 6 matches the approved text exactly').toBe(true);
     expect(rules.includes('The one exception'), 'the old one-exception wording is gone').toBe(
+      false,
+    );
+    expect(rules.includes('The two exceptions'), 'the old two-exception wording is gone').toBe(
       false,
     );
   });

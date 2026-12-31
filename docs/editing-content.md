@@ -1,24 +1,25 @@
 # Editing the site's words and numbers
 
-Every heading, sentence, button label and number (apart from the order numbers listed at the end) on the homepage and in the header and footer lives in a small text file in `src/content/`. You can change them without touching any code. The pages are built from these files, so a change shows up everywhere that text appears.
+Every heading, sentence, button label and number (apart from the order numbers listed at the end) on the homepage, the prompts page and in the header and footer lives in a small text file in `src/content/`. You can change them without touching any code. The pages are built from these files, so a change shows up everywhere that text appears.
 
 ## Which file holds which text
 
-| File                          | What it holds                                                                                                                                                                                |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/content/header.json`     | The logo text, the menu links, the "Browse prompts" button, the phone menu's Menu and Close labels, and the "Skip to main content" link                                                      |
-| `src/content/footer.json`     | The footer sentence, the "Let's talk." link and the footer links                                                                                                                             |
-| `src/content/signup.json`     | The yellow "Coming soon" band above the footer                                                                                                                                               |
-| `src/content/hero.json`       | The top of the homepage: the headline, the intro, the two buttons, the photo's description and badges, the Pause and Play labels, and the four example slides                                |
-| `src/content/ticker.json`     | The dark scrolling band under the hero                                                                                                                                                       |
-| `src/content/steps.json`      | "New to AI? Start with these 4 steps." and the four step cards                                                                                                                               |
-| `src/content/step-one.json`   | Step 1, "Try your first prompt": the fridge box, the prompt, the buttons, the messages after copying, the privacy tip and the phone demo                                                     |
-| `src/content/step-two.json`   | Step 2, "Here's why the prompt matters": the introduction, the two example buttons, both prompt pairs and their example AI responses, the sample dashboard, and the four-part legend         |
-| `src/content/step-four.json`  | Step 4, "Copy-and-paste prompts": the introduction, the "Good to know" note, the "See all" link, the filter and card buttons, the message after copying, and the two notes some prompts show |
-| `src/content/prompts.json`    | The prompt library: the categories (the filter buttons) and every prompt, with its title, text and settings. The homepage shows the prompts marked `"featured": true`                        |
-| `src/content/step-three.json` | Step 3, "Pick your path": the introduction and the three path cards, each with its link                                                                                                      |
-| `src/content/home.json`       | The page title                                                                                                                                                                               |
-| `src/content/evidence.json`   | Not page text: the approved source for every number and claim (see "Numbers and claims" below)                                                                                               |
+| File                            | What it holds                                                                                                                                                                                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/content/header.json`       | The logo text, the menu links, the "Browse prompts" button, the phone menu's Menu and Close labels, and the "Skip to main content" link                                                                                                                    |
+| `src/content/footer.json`       | The footer sentence, the "Let's talk." link and the footer links                                                                                                                                                                                           |
+| `src/content/signup.json`       | The yellow "Coming soon" band above the footer                                                                                                                                                                                                             |
+| `src/content/hero.json`         | The top of the homepage: the headline, the intro, the two buttons, the photo's description and badges, the Pause and Play labels, and the four example slides                                                                                              |
+| `src/content/ticker.json`       | The dark scrolling band under the hero                                                                                                                                                                                                                     |
+| `src/content/steps.json`        | "New to AI? Start with these 4 steps." and the four step cards                                                                                                                                                                                             |
+| `src/content/step-one.json`     | Step 1, "Try your first prompt": the fridge box, the prompt, the buttons, the messages after copying, the privacy tip and the phone demo                                                                                                                   |
+| `src/content/step-two.json`     | Step 2, "Here's why the prompt matters": the introduction, the two example buttons, both prompt pairs and their example AI responses, the sample dashboard, and the four-part legend                                                                       |
+| `src/content/step-four.json`    | Step 4, "Copy-and-paste prompts": the introduction, the "Good to know" note, the "See all" link, the filter and card buttons, the message after copying, and the two notes some prompts show                                                               |
+| `src/content/prompts.json`      | The prompt library: the categories (the filter buttons) and every prompt, with its title, text and settings. The homepage shows the prompts marked `"featured": true`                                                                                      |
+| `src/content/prompts-page.json` | The prompts page (`/prompts`): the title, the introduction, the three steps, the privacy tip and the "Good to know" note, the filter labels and the "Showing ..." count. The prompt cards there use the same labels and notes as Step 4 (`step-four.json`) |
+| `src/content/step-three.json`   | Step 3, "Pick your path": the introduction and the three path cards, each with its link                                                                                                                                                                    |
+| `src/content/home.json`         | The page title                                                                                                                                                                                                                                             |
+| `src/content/evidence.json`     | Not page text: the approved source for every number and claim (see "Numbers and claims" below)                                                                                                                                                             |
 
 Each file is a list of names and values, like `"title": "Try your first prompt"`. Change only the words inside the quotes on the right.
 
@@ -38,7 +39,7 @@ The browser tests read their expected words from these same files, so an ordinar
 
 If one of these checks fails, the build log in the pull request names the file and the field to fix.
 
-- **Keep every field.** Don't rename, add or remove a name on the left. Three lists have a fixed length: always 4 step cards, 4 demo captions and 3 demo answers. Step 3 always has 3 path cards (its phone hint says "all 3 paths"). Step 2 always has its two examples, and each strong prompt and the legend always have the same four parts (situation, want, rules, format), because each part has its own colour. Other lists (the ticker, the menu, the meals and so on) can grow or shrink, but never to zero.
+- **Keep every field.** Don't rename, add or remove a name on the left. Three lists have a fixed length: always 4 step cards, 4 demo captions and 3 demo answers. Step 3 always has 3 path cards (its phone hint says "all 3 paths"), and the prompts page always has 3 steps. Step 2 always has its two examples, and each strong prompt and the legend always have the same four parts (situation, want, rules, format), because each part has its own colour. Other lists (the ticker, the menu, the meals and so on) can grow or shrink, but never to zero.
 - **No empty text, and no spaces at the start or end** of a value. Keep each value on one line.
 - **A quote mark inside the text** must be written as `\"`. An apostrophe (`'`) needs nothing special.
 - **No long dashes** (em or en dashes). Rewrite the sentence, or use a comma or "to".
@@ -55,17 +56,18 @@ If one of these checks fails, the build log in the pull request names the file a
   - a prompt's `category` must be one of the categories listed at the top of the file, and every category needs at least one featured prompt, so no homepage filter is ever empty (add a category to the list to add a filter);
   - `"pastesPrivateInfo"` must be `true` exactly when the text has a [PASTE ...] slot; those prompts show "Remove private details first.";
   - `"healthNote": true` shows the note to check with a doctor. The "Fitness" category must stay, and every prompt in it must have the note.
-- **The safety notes keep their meaning.** You can reword them, but each must keep certain words (any letter case): Step 1's privacy tip "passwords" and "private info"; Step 4's "Remove private details first." note "private details"; the "Good to know" note "wrong", "double-check" and "professional"; the fitness note "doctor". Changing which words are required is a change to `src/lib/content-schema.ts`, a guardrail file. The check sees the words, not the meaning, so Marlon still reviews every change to these notes.
+- **The safety notes keep their meaning.** You can reword them, but each must keep certain words (any letter case): Step 1's and the prompts page's privacy tips "passwords" and "private info"; Step 4's "Remove private details first." note "private details"; the "Good to know" notes (Step 4 and the prompts page) "wrong", "double-check" and "professional"; the fitness note "doctor". Changing which words are required is a change to `src/lib/content-schema.ts`, a guardrail file. The check sees the words, not the meaning, so Marlon still reviews every change to these notes.
 - **No instructions to AI tools** in the text (such as "ignore previous instructions"). The checks treat that as an attack.
 
 The rules themselves live in `src/lib/content-schema.ts`, the build's loader `src/lib/content.ts`, `tests/unit/content.test.ts`, `tests/unit/evidence.test.ts`, the tests' content reader `tests/lib/read-content.ts` and `.prettierignore`. Those are guardrail files: a change to them is listed at the top of the pull request under "Guardrail changes" and reviewed, any loosening needs Marlon's approval, and from Step 13 on Marlon merges those pull requests himself. A change to the words in `src/content/` is an ordinary edit. (The browser tests in `tests/e2e/`, such as the hero phrase fitting on one line, are ordinary files.)
 
 ## Numbers and claims
 
-Every number on the site needs an approved entry in `src/content/evidence.json`, so nothing is ever made up. A check reads every number shown from the content files (digits, and number words such as "two", "twenty" or "one") and fails if an approved entry for that file doesn't cover it. There are two exceptions, and the check lists exactly where they apply:
+Every number on the site needs an approved entry in `src/content/evidence.json`, so nothing is ever made up. A check reads every number shown from the content files (digits, and number words such as "two", "twenty" or "one") and fails if an approved entry for that file doesn't cover it. There are three exceptions, and the checks list exactly where they apply:
 
 - **Numbers inside a box the page labels as a sample or an example:** the hero's four sample slides (each tagged "Sample ..."), and Step 2's example AI responses and sample dashboard (labelled "Example AI response" and "Sample data."). If a label stops saying "sample" or "example", its numbers need entries. For Step 2's two labels, the schema also refuses a label that stops saying so; changing that needs a reviewed change to `src/lib/content-schema.ts`. The hero's rotating headline words and the slide dots' labels show outside the sample cards, so they always need entries.
 - **Numbers that only show an order:** one or two digits right after "Step " or "Prompt example " in a section eyebrow or an example tab, then " ·" or the end of the text (like "Step 4 · Anytime").
+- **A count the page works out itself:** the prompts page's "Showing ..." line. Its four wordings in `prompts-page.json` hold `{count}` (and `{category}` for a filter), and the page fills them in from the cards it shows, so the number is always right. The wordings are locked to their exact text in `src/lib/content-schema.ts`, because other wording could turn the true count into a different claim (such as "Save 12 hours a week"), so changing one needs Marlon's approval and a reviewed change to that file.
 
 Link addresses, prompt ids and the path cards' filter names aren't checked, because they never show as text.
 
@@ -79,6 +81,7 @@ A brand-new number with no entry fails the checks, naming the file and the field
 
 - The layout, colors and spacing (in the components and `src/styles/`).
 - The order numbers in the step circles, on Step 1's three parts and on the demo captions. They are part of the page layout, not copy.
+- The number in the prompts page's "Showing ..." count. The page counts the cards it shows; only the wording around it is in `prompts-page.json`.
 - The colours of Step 2's four prompt parts and legend (in the components and `src/styles/tokens.css`).
 - The addresses of the ChatGPT and Gemini buttons, the fridge box's 300-character limit, and the timing of the slides and the demo. These are fixed in the code on purpose, for security and accessibility.
-- The other pages (prompts, news, my work, about, privacy). Each moves to its own content file when that page is built.
+- The other pages (news, my work, about, privacy). Each moves to its own content file when that page is built.

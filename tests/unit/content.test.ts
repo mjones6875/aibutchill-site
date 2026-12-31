@@ -31,9 +31,11 @@ import {
   anyHref,
   BAR_HEIGHTS,
   CONTENT_FILES,
+  COUNT_WORDINGS,
   FITNESS_CATEGORY,
   headerSchema,
   heroSchema,
+  promptsPageSchema,
   promptsSchema,
   REQUIRED_NOTE_WORDS,
   stepFourSchema,
@@ -320,6 +322,67 @@ describe('content schema rules', () => {
     expect(stepOneSchema.safeParse({ ...one, privacyText: tip }).success).toBe(true);
   });
 
+  // The prompts page's live count is filled in by the page (AGENTS.md rule 6, the third exception),
+  // and its four wordings are locked to their exact text, so the true count can't be dressed up as
+  // another claim. These include every way a red team found around a looser rule.
+  it.each([
+    ['countAll', 'Showing all prompts'],
+    ['countAll', 'Showing 12 prompts'],
+    ['countAll', 'Showing {count} of {count} prompts'],
+    ['countAll', 'Showing {count} prompts for {category}'],
+    ['countAll', 'Showing {count} {prompts}'],
+    ['countAll', 'Showing {count} prompts \u0663'],
+    ['countAll', 'Save {count} hours a week with these prompts'],
+    ['countAll', 'Prompts updated December {count}'],
+    ['countAll', 'Showing {count}K prompts'],
+    ['countAll', 'Showing l{count}OO prompts'],
+    ['countAll', 'Showing just {count} of countless prompts, with more added every day'],
+    ['countAll', 'Showing \u200f{count}\u200f prompts'],
+    ['countAll', 'Showing {count}\u0336 prompts'],
+    ['countAll', 'Top {count}+ prompts'],
+    ['countAll', 'Now showing {count} prompts'],
+    ['countAll', 'showing {count} prompts'],
+    ['countAllOne', 'Showing one prompt'],
+    ['countAllOne', 'Showing {count} prompts'],
+    ['countCategory', 'Showing {count} prompts'],
+    ['countCategory', '{count}x faster {category} results'],
+    ['countCategory', 'Showing {count} of \u0417O prompts for {category}'],
+    ['countCategory', 'Showing {count} prompts in total ({category} picked)'],
+    ['countCategoryOne', 'Showing {count} prompts for {category}'],
+    ['privacyText', "Don't share private info about other people with a chatbot."],
+    ['goodToKnow', 'AI can be off. Double-check anything important and ask a professional.'],
+  ])('the prompts page refuses a %s of %j', (field, value) => {
+    const page = readJson('src/content/prompts-page.json') as Record<string, unknown>;
+    expect(promptsPageSchema.safeParse(page).success, 'the file as it is').toBe(true);
+    expect(promptsPageSchema.safeParse({ ...page, [field]: value }).success).toBe(false);
+  });
+
+  it('each locked count wording holds the slots the page fills in, and no numeral', () => {
+    const slots = (s: string, part: string) => s.split(part).length - 1;
+    expect(Object.keys(COUNT_WORDINGS).sort()).toEqual([
+      'countAll',
+      'countAllOne',
+      'countCategory',
+      'countCategoryOne',
+    ]);
+    for (const [key, wording] of Object.entries(COUNT_WORDINGS)) {
+      const withCategory = key.startsWith('countCategory');
+      expect(slots(wording, '{count}'), key).toBe(1);
+      expect(slots(wording, '{category}'), key).toBe(withCategory ? 1 : 0);
+      expect(slots(wording, '{'), key).toBe(withCategory ? 2 : 1);
+      expect(/\p{N}/u.test(wording), key).toBe(false);
+    }
+  });
+
+  it('the prompts page has exactly 3 steps', () => {
+    const page = readJson('src/content/prompts-page.json') as { steps: object[] };
+    expect(promptsPageSchema.safeParse({ ...page, steps: page.steps.slice(0, 2) }).success).toBe(
+      false,
+    );
+    const four = [...page.steps, page.steps[0]];
+    expect(promptsPageSchema.safeParse({ ...page, steps: four }).success).toBe(false);
+  });
+
   it('the required words are plain words (letters, spaces and hyphens only)', () => {
     const words = Object.values(REQUIRED_NOTE_WORDS).flat();
     expect(words.length).toBeGreaterThan(0);
@@ -414,12 +477,13 @@ describe('content schema rules', () => {
 });
 
 // Components only render: the copy is in the content files, not in the markup or the scripts.
-// New components are found automatically, so they are built content-first too. The other pages
-// (prompts, news, work, about, privacy, styleguide) are stand-ins until Steps 9 to 12 build them.
+// New components are found automatically, so they are built content-first too. The homepage and
+// the prompts page are checked; the other pages (news, work, about, privacy) are stand-ins until
+// Steps 10 to 12 build them, and whether the styleguide page ships is decided at Step 12.
 // Known limits (a heuristic, not a parser): the literal-words and attribute checks skip the
 // frontmatter, data-* and value attributes; the repeated-copy check reads the whole file but
 // matches only copy of 6 characters or more with a space or punctuation; component subfolders
-// aren't scanned. Reviews cover the rest.
+// aren't scanned (the scripts' lib folder is). Reviews cover the rest.
 const listDir = (dir: string, ext: string): string[] =>
   readdirSync(join(ROOT, dir))
     .filter((n) => n.endsWith(ext))
@@ -428,8 +492,13 @@ const COPY_FREE_TEMPLATES = [
   ...listDir('src/components', '.astro'),
   ...listDir('src/layouts', '.astro'),
   'src/pages/index.astro',
+  'src/pages/prompts.astro',
 ];
-const COPY_FREE_SCRIPTS = [...listDir('src/scripts', '.ts'), 'public/js/menu.js'];
+const COPY_FREE_SCRIPTS = [
+  ...listDir('src/scripts', '.ts'),
+  ...listDir('src/scripts/lib', '.ts'),
+  'public/js/menu.js',
+];
 
 /** The file without comments, so a comment can describe the copy it renders. */
 const withoutComments = (src: string): string =>

@@ -28,12 +28,12 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 
 ### Milestone 3: The other pages (target: January 20, 2027)
 
-| Step | What                                     | Status | Done | PR  |
-| ---- | ---------------------------------------- | ------ | ---- | --- |
-| 9    | Prompts page                             | ⬜     |      |     |
-| 10   | News page (coming soon state)            | ⬜     |      |     |
-| 11   | My work and About                        | ⬜     |      |     |
-| 12   | Privacy and fine print, 404, SEO, images | ⬜     |      |     |
+| Step | What                                     | Status | Done       | PR       |
+| ---- | ---------------------------------------- | ------ | ---------- | -------- |
+| 9    | Prompts page                             | ✅     | 2026-12-31 | #29, #30 |
+| 10   | News page (coming soon state)            | ⬜     |            |          |
+| 11   | My work and About                        | ⬜     |            |          |
+| 12   | Privacy and fine print, 404, SEO, images | ⬜     |            |          |
 
 ### Milestone 4: Launch (target: January 31, 2027)
 

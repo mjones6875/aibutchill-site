@@ -2,22 +2,20 @@
 // Step 4 · "Copy-and-paste prompts" (BUILD.md 5.1 item 7, Step 8). Approved copy from the v2 copy
 // deck, the Main mockup and the approved "Good to know" note (2a), kept in
 // src/content/step-four.json; the prompts come from the prompt library, src/content/prompts.json
-// (BUILD.md section 7), which the prompts page will use too. The homepage shows the featured ones.
-// src/scripts/step-four.ts shows the filter buttons (they report aria-pressed), filters the
-// cards, and copies a prompt when its Copy, ChatGPT or Gemini button is tapped (write only, never
-// read), with the same message on every device (BUILD.md 5.2). The script's words reach it through
-// the data attributes below. Without JavaScript every featured prompt shows, the filters and Copy
-// stay hidden, and the links still work. The two AI app addresses are fixed here, never content,
-// and the prompt goes in with encodeURIComponent, so content can never change where a link points.
-// On phones the cards become a sideways swipe row (BUILD.md 5.1 phone layout rules).
-// A prompt with a [PASTE ...] slot shows "Remove private details first."; a prompt marked with
-// healthNote shows the approved fitness note (2b). The numbers inside the featured prompts have
-// approved entries in src/content/evidence.json (a test checks every one is covered).
+// (BUILD.md section 7), which the prompts page uses too. The homepage shows the featured ones,
+// each drawn by the shared card (src/components/PromptCard.astro: its notes, buttons and fixed AI
+// app addresses). src/scripts/step-four.ts shows the filter buttons (they report aria-pressed),
+// filters the cards, and copies a prompt when its Copy, ChatGPT or Gemini button is tapped (write
+// only, never read), with the same message on every device (BUILD.md 5.2). The script's words reach
+// it through the data attributes below. Without JavaScript every featured prompt shows, the filters
+// and Copy stay hidden, and the links still work. On phones the cards become a sideways swipe row
+// (BUILD.md 5.1 phone layout rules). The numbers inside every prompt have approved entries in
+// src/content/evidence.json (a test checks every one is covered).
 import { prompts, stepFour } from '../lib/content';
+import PromptCard from './PromptCard.astro';
 
 const t = stepFour;
 const featured = prompts.prompts.filter((p) => p.featured);
-const chatgpt = (text: string) => `https://chatgpt.com/?q=${encodeURIComponent(text)}`;
 ---
 
 <svg class="prompts-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
@@ -92,47 +90,7 @@ const chatgpt = (text: string) => `https://chatgpt.com/?q=${encodeURIComponent(t
       <ul class="prompts-row" data-swipe-row>
         {featured.map((p) => (
           <li data-prompts-card data-category={p.category}>
-            <article class="prompt-card" aria-labelledby={`prompt-${p.id}`}>
-              <span class="prompt-tag">{p.category}</span>
-              <h3 id={`prompt-${p.id}`} class="prompt-title">
-                {p.title}
-              </h3>
-              <p class="prompt-text" data-prompt-text>
-                {p.text}
-              </p>
-              {p.pastesPrivateInfo && <p class="prompt-note">{t.privateNote}</p>}
-              {p.healthNote && <p class="prompt-note">{t.healthNote}</p>}
-              <div class="prompt-buttons">
-                <button
-                  type="button"
-                  class="btn prompt-copy"
-                  data-prompt-copy
-                  data-prompt-copy-btn
-                  hidden
-                >
-                  {t.copyLabel}
-                </button>
-                <a
-                  class="btn prompt-app"
-                  href={chatgpt(p.text)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-prompt-copy
-                >
-                  {t.chatgptLabel}
-                </a>
-                <a
-                  class="btn prompt-app"
-                  href="https://gemini.google.com/app"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-prompt-copy
-                >
-                  {t.geminiLabel}
-                </a>
-              </div>
-              <div class="prompt-status" role="status" data-prompt-status></div>
-            </article>
+            <PromptCard p={p} level={3} />
           </li>
         ))}
       </ul>
@@ -318,100 +276,6 @@ const chatgpt = (text: string) => `https://chatgpt.com/?q=${encodeURIComponent(t
     display: none;
   }
 
-  /* A long word wraps inside the card, even with enlarged text (WCAG 1.4.4). */
-  .prompt-card {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card-lg);
-    padding: 28px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .prompt-tag {
-    align-self: flex-start;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    background: var(--amber-soft);
-    color: var(--amber-text);
-    border-radius: var(--radius-pill);
-    padding: 5px 12px;
-  }
-
-  .prompt-title {
-    font-weight: 700;
-    font-size: 23px;
-    line-height: 1.2;
-    margin: 0;
-  }
-
-  .prompt-text {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    line-height: 1.7;
-    color: var(--text-2);
-    overflow-wrap: anywhere;
-  }
-
-  .prompt-note {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--warn-text);
-  }
-
-  .prompt-buttons {
-    margin-top: auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  /* A button never runs wider than its card: its label wraps instead (the card's long-word
-     wrapping is inherited). */
-  .prompt-buttons .btn {
-    min-height: var(--tap);
-    max-width: 100%;
-    font-size: 14px;
-    line-height: 1.2;
-    text-align: center;
-  }
-
-  .prompt-copy {
-    padding: 0 18px;
-    background: var(--accent);
-    color: var(--surface);
-  }
-
-  .prompt-copy[hidden] {
-    display: none;
-  }
-
-  .prompt-app {
-    padding: 0 16px;
-    background: transparent;
-    color: var(--text);
-    box-shadow: inset 0 0 0 1.5px var(--line-strong);
-  }
-
-  /* The status region is always present (so screen readers hear it), and draws a box only once
-     the script puts a message in it. */
-  .prompt-status:not(:empty) {
-    background: var(--success-soft);
-    color: var(--success-text);
-    border-radius: 14px;
-    padding: 10px 14px;
-    font-size: 14px;
-    font-weight: 600;
-  }
-
   /* Phones: a sideways swipe row inside the panel; the page itself never scrolls sideways. */
   @media (max-width: 640px) {
     .prompts {
@@ -444,15 +308,6 @@ const chatgpt = (text: string) => `https://chatgpt.com/?q=${encodeURIComponent(t
     .prompts-row li {
       flex: 0 0 84%;
       scroll-snap-align: start;
-    }
-
-    .prompt-card {
-      padding: 22px;
-    }
-
-    .prompt-text {
-      font-size: 15px;
-      line-height: 1.65;
     }
   }
 </style>

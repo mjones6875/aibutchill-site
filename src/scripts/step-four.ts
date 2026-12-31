@@ -1,13 +1,18 @@
-// Step 4 of the homepage, the featured prompts (BUILD.md 5.1 item 7 and 5.2, Step 8). Without this
-// script every featured prompt shows, and the filter and Copy buttons stay hidden. With it:
+// Step 4 of the homepage, the featured prompts (BUILD.md 5.1 item 7 and 5.2, Step 8), and the prompts
+// page, every prompt (BUILD.md 5.2, Step 9). Without this script every prompt there shows, and the
+// filter and Copy buttons stay hidden. With it:
 // - the filter buttons show; each shows its category's cards (or all), and aria-pressed tells
 //   which filter is on; a link to this section picks the filter it names (a path card in Step 3),
 //   or All if it names none
+// - where the section has a count line (the prompts page), each filter pick writes how many cards
+//   it shows, in the page's own wording (src/scripts/lib/count.ts)
 // - each card's Copy, ChatGPT and Gemini buttons copy its prompt to the clipboard on a tap (write
 //   only, never read); the message is the same on every device, and Copy reads "Copied!" for a
 //   moment; if the clipboard refuses, the prompt is selected and the message says how to copy it,
 //   for a touch screen or a keyboard
 // Text is set with textContent only. If any part is missing, it changes nothing.
+
+import { countText, type CountWordings } from './lib/count';
 
 // A module, so its names stay its own (the other page scripts use some of the same names).
 export {};
@@ -33,7 +38,14 @@ function initFilters(section: HTMLElement): void {
   const filters = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-prompts-filter]'));
   const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-prompts-card]'));
   const hint = section.querySelector<HTMLElement>('[data-prompts-hint]');
+  const count = section.querySelector<HTMLElement>('[data-prompts-count]');
+  const wordings: CountWordings | undefined = count
+    ? textsFrom(section, ['countAll', 'countAllOne', 'countCategory', 'countCategoryOne'])
+    : undefined;
   if (!group || filters.length === 0 || cards.length === 0) return;
+  // A count line without its words would keep a number the filters make untrue, so the filters
+  // stay off and every card shows, as without this script.
+  if (count && !wordings) return;
 
   const pick = (category: string): void => {
     filters.forEach((f) => {
@@ -42,8 +54,11 @@ function initFilters(section: HTMLElement): void {
     cards.forEach((card) => {
       card.hidden = category !== '' && card.dataset['category'] !== category;
     });
+    const shown = cards.filter((card) => !card.hidden).length;
     // The phone swipe hint only while there is more than one card to swipe to.
-    if (hint) hint.hidden = cards.filter((card) => !card.hidden).length < 2;
+    if (hint) hint.hidden = shown < 2;
+    // The count of the cards really shown, never a number from the content.
+    if (count && wordings) count.textContent = countText(wordings, shown, category);
   };
   filters.forEach((f) => {
     f.addEventListener('click', () => {

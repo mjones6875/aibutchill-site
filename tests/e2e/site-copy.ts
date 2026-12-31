@@ -17,6 +17,7 @@ export const stepTwo = loadContent('src/content/step-two.json');
 export const stepThree = loadContent('src/content/step-three.json');
 export const stepFour = loadContent('src/content/step-four.json');
 export const prompts = loadContent('src/content/prompts.json');
+export const promptsPage = loadContent('src/content/prompts-page.json');
 export const home = loadContent('src/content/home.json');
 
 /** The Step 1 prompt for a fridge list, the same way StepOne.astro and step-one.ts build it. */

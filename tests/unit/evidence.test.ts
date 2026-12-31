@@ -33,6 +33,7 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/content/step-two.json', // Step 2's estimate and the prompts' and legend's numbers (Step 7)
   'src/content/step-three.json', // Step 3's estimate, the number of paths and two "one" phrases (Step 8)
   'src/content/prompts.json', // the numbers inside every copy-and-paste prompt (Steps 8 and 9)
+  'src/content/prompts-page.json', // the prompts page's "Pick one" lead (Step 9)
 ]);
 // Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,
 // word for word. None names an employer or a person, and the private register appears only under
@@ -45,6 +46,7 @@ const ALLOWED_EVIDENCE_SOURCES: ReadonlySet<string> = new Set([
   'Approved site copy (the hero headline)',
   'Approved site copy (the homepage steps)',
   'Approved site copy (the prompt library)',
+  'Approved site copy (the prompts page)',
   'A made-up example in the approved site copy',
 ]);
 const sourceAllowed = (source: string): boolean => ALLOWED_EVIDENCE_SOURCES.has(source);

@@ -1,0 +1,164 @@
+---
+// One copy-and-paste prompt card (BUILD.md 5.1 item 7 and 5.2), shared by the homepage's Step 4 and
+// the prompts page. Its labels and the two notes come from src/content/step-four.json, so editing a
+// label changes both pages. src/scripts/step-four.ts makes Copy work (write only, never read) and
+// shows the message after copying, once the page around the card provides what the script looks
+// for: a [data-prompts] section carrying the script's words as data attributes, a
+// [data-prompts-card] item around each card, and the script itself (as StepFour does). The two AI
+// app addresses are fixed here, never content, and the prompt goes in with encodeURIComponent, so
+// content can never change where a link points. A prompt with a [PASTE ...] slot shows "Remove
+// private details first."; a prompt marked with healthNote shows the approved fitness note (2b).
+// The heading level fits the page: a section heading's child on the homepage, a page heading's
+// child on the prompts page.
+import type { prompts } from '../lib/content';
+import { stepFour } from '../lib/content';
+
+type Props = { p: (typeof prompts)['prompts'][number]; level: 2 | 3 };
+const { p, level } = Astro.props;
+const t = stepFour;
+const Heading = level === 2 ? 'h2' : 'h3';
+const chatgpt = (text: string) => `https://chatgpt.com/?q=${encodeURIComponent(text)}`;
+---
+
+<article class="prompt-card" aria-labelledby={`prompt-${p.id}`}>
+  <span class="prompt-tag">{p.category}</span>
+  <Heading id={`prompt-${p.id}`} class="prompt-title">
+    {p.title}
+  </Heading>
+  <p class="prompt-text" data-prompt-text>
+    {p.text}
+  </p>
+  {p.pastesPrivateInfo && <p class="prompt-note">{t.privateNote}</p>}
+  {p.healthNote && <p class="prompt-note">{t.healthNote}</p>}
+  <div class="prompt-buttons">
+    <button type="button" class="btn prompt-copy" data-prompt-copy data-prompt-copy-btn hidden>
+      {t.copyLabel}
+    </button>
+    <a
+      class="btn prompt-app"
+      href={chatgpt(p.text)}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-prompt-copy
+    >
+      {t.chatgptLabel}
+    </a>
+    <a
+      class="btn prompt-app"
+      href="https://gemini.google.com/app"
+      target="_blank"
+      rel="noopener noreferrer"
+      data-prompt-copy
+    >
+      {t.geminiLabel}
+    </a>
+  </div>
+  <div class="prompt-status" role="status" data-prompt-status></div>
+</article>
+
+<style>
+  /* A long word wraps inside the card, even with enlarged text (WCAG 1.4.4). */
+  .prompt-card {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card-lg);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .prompt-tag {
+    align-self: flex-start;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--amber-soft);
+    color: var(--amber-text);
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+  }
+
+  .prompt-title {
+    font-weight: 700;
+    font-size: 23px;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .prompt-text {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  .prompt-note {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--warn-text);
+  }
+
+  .prompt-buttons {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* A button never runs wider than its card: its label wraps instead (the card's long-word
+     wrapping is inherited). */
+  .prompt-buttons .btn {
+    min-height: var(--tap);
+    max-width: 100%;
+    font-size: 14px;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .prompt-copy {
+    padding: 0 18px;
+    background: var(--accent);
+    color: var(--surface);
+  }
+
+  .prompt-copy[hidden] {
+    display: none;
+  }
+
+  .prompt-app {
+    padding: 0 16px;
+    background: transparent;
+    color: var(--text);
+    box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  }
+
+  /* The status region is always present (so screen readers hear it), and draws a box only once
+     the script puts a message in it. */
+  .prompt-status:not(:empty) {
+    background: var(--success-soft);
+    color: var(--success-text);
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 640px) {
+    .prompt-card {
+      padding: 22px;
+    }
+
+    .prompt-text {
+      font-size: 15px;
+      line-height: 1.65;
+    }
+  }
+</style>
