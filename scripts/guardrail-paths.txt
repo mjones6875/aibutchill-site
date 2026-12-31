@@ -4,7 +4,8 @@
 # AGENTS.md Code Review Rules list exactly these entries.
 # The content rules are guardrails too (Codex CX-37): the content schema, the build's content
 # loader, the content and evidence tests, their shared reader and the formatter exclusion.
-# The content files themselves (src/content/*.json) stay freely editable.
+# The content files themselves (src/content/*.json) stay freely editable, apart from the
+# evidence register, which approves every number the site shows (SA-353 red team).
 #
 # Format: one entry per line. "dir/" means everything in that folder, a plain path means
 # that exact file, and "**/name" means a file with that name in any folder.
@@ -16,6 +17,7 @@ tests/unit/evidence.test.ts
 tests/lib/read-content.ts
 src/lib/content-schema.ts
 src/lib/content.ts
+src/content/evidence.json
 .prettierignore
 eslint.config.js
 package.json

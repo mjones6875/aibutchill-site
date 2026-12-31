@@ -7,9 +7,19 @@
 // docs/editing-content.md explains which file holds which text.
 import { z } from 'astro/zod';
 
+// The characters visible text may use (SA-353, Marlon 2026-12-31), an allowlist: the letters A to
+// Z, the accented Latin letters (such as é, ñ and ü; not Ø or ø, which look like slashed zeros, nor
+// Æ, Ð, Þ, ß and their small forms, which have no plain letter to compare), the digits 0 to 9, the
+// space, the punctuation ! " $ % & ' ( ) + , - . / : ; ? [ ], the symbols · → ↗, and curly quotes.
+// Look-alike letters from other scripts, emoji, other digits, invisible characters and braces can't
+// reach a page (the count wordings, which hold braces, are exact text locked below). Allowing
+// another character is a change to this guardrail file.
+const ALLOWED_TEXT =
+  /^[A-Za-z\u00C0-\u00C5\u00C7-\u00CF\u00D1-\u00D6\u00D9-\u00DD\u00E0-\u00E5\u00E7-\u00EF\u00F1-\u00F6\u00F9-\u00FD\u00FF0-9 !"$%&'()+,./:;?[\]\u00B7\u2192\u2197\u2018\u2019\u201C\u201D-]*$/u;
+
 /**
- * One piece of visible text: never empty, no spaces at either end, on one line, and no control
- * characters (line and paragraph separators included).
+ * One piece of visible text: never empty, no spaces at either end, on one line, no control
+ * characters (line and paragraph separators included), and only the allowed characters.
  */
 export const text = z
   .string()
@@ -18,6 +28,10 @@ export const text = z
   .refine(
     (s) => !/[\p{Cc}\u2028\u2029]/u.test(s),
     'must be on one line, with no control characters',
+  )
+  .refine(
+    (s) => ALLOWED_TEXT.test(s),
+    'must use only the letters, digits, punctuation and symbols the site allows (see docs/editing-content.md)',
   );
 
 // Links: an outside page over https on an approved site, a path on this site, or an anchor on the

@@ -146,18 +146,91 @@ const NUMBER_WORDS = [
   'twice',
   'couple',
 ];
-// The counting words also match their plurals ("millions", "dozens").
-const PLURALS: ReadonlySet<string> = new Set([
-  'ten',
-  'dozen',
-  'hundred',
-  'thousand',
-  'million',
-  'billion',
-  'trillion',
-]);
-const NUMBER_PATTERN = NUMBER_WORDS.map((w) => (PLURALS.has(w) ? `${w}s?` : w)).join('|');
-const NUMBER = new RegExp(`\\p{N}+|(?<![\\p{L}])(?:${NUMBER_PATTERN})(?![\\p{L}])`, 'giu');
+// Ordinals and other counting words count as numbers too (SA-353). "first" stays out on purpose:
+// the copy uses it only as "before anything else".
+const ORDINAL_WORDS = [
+  'second',
+  'third',
+  'fourth',
+  'fifth',
+  'sixth',
+  'seventh',
+  'eighth',
+  'ninth',
+  'tenth',
+  'eleventh',
+  'twelfth',
+  'thirteenth',
+  'fourteenth',
+  'fifteenth',
+  'sixteenth',
+  'seventeenth',
+  'eighteenth',
+  'nineteenth',
+  'twentieth',
+  'thirtieth',
+  'fortieth',
+  'fiftieth',
+  'sixtieth',
+  'seventieth',
+  'eightieth',
+  'ninetieth',
+  'hundredth',
+  'thousandth',
+  'millionth',
+  'billionth',
+];
+const MORE_COUNTING_WORDS = ['single', 'triple', 'quadruple', 'thrice'];
+// Forms the endings below don't make ("halved", "doubling", "twenties", "sixes"), and "quarter".
+const IRREGULAR_FORMS = [
+  'halve',
+  'halves',
+  'halved',
+  'halving',
+  'doubling',
+  'tripling',
+  'quadrupling',
+  'twenties',
+  'thirties',
+  'forties',
+  'fifties',
+  'sixties',
+  'seventies',
+  'eighties',
+  'nineties',
+  'sixes',
+  'zeroes',
+  'quarter',
+  'quarters',
+];
+// Each kind of word takes only its own endings, so ordinary words stay ordinary ("tend", "the ones
+// I use", "coupled"): the number words take a plural and "-fold" ("millions", "tenfold"), except
+// "one" ("-fold" only) and the words that have neither (once, twice, half, couple); the ordinals
+// take a plural ("thirds"); "triple" and "quadruple" take "-s" and "-d" ("tripled"). "double"
+// counts too ("doubled"), except in "double-check" (a required safety word), "double-click" and
+// "double-tap".
+const NO_ENDINGS: ReadonlySet<string> = new Set(['once', 'twice', 'half', 'couple']);
+const NUMBER_PATTERN = [
+  ...NUMBER_WORDS.map((w) =>
+    NO_ENDINGS.has(w) ? w : w === 'one' ? `${w}(?:fold)?` : `${w}(?:s|fold)?`,
+  ),
+  ...ORDINAL_WORDS.map((w) => `${w}s?`),
+  ...MORE_COUNTING_WORDS.map((w) => (w === 'triple' || w === 'quadruple' ? `${w}[sd]?` : w)),
+  ...IRREGULAR_FORMS,
+  'double(?!-(?:check|click|tap))[sd]?',
+].join('|');
+// Listed words written together count as one number ("twentyfour").
+const NUMBER = new RegExp(`\\p{N}+|(?<![\\p{L}])(?:${NUMBER_PATTERN})+(?![\\p{L}])`, 'giu');
+/**
+ * The text with each accented letter replaced by its plain letter (é by e, í by i), one character
+ * for one, so the positions don't move: an accent can't hide a number word ("fíve"). Visible text
+ * holds only the allowed characters (src/lib/content-schema.ts), whose accented letters are all in
+ * this range.
+ */
+const unaccented = (s: string): string =>
+  s.replace(/[\u00C0-\u00FF]/g, (ch) => ch.normalize('NFD').charAt(0));
+/** The numbers in a text, found with its accents removed. */
+const numbersIn = (s: string): RegExpMatchArray[] => [...unaccented(s).matchAll(NUMBER)];
 /**
  * Where the approved claims occur in the text as whole phrases (no letter or digit right before or
  * after, like containsClaim), so "2 min" never covers the "2" in "2 mini". Blank claims match
@@ -180,7 +253,7 @@ const claimRanges = (text: string, claims: string[]): [number, number][] => {
 /** How many numbers in the text sit outside every occurrence of the approved claims. */
 const uncoveredNumbers = (text: string, claims: string[]): number => {
   const covered = claimRanges(text, claims);
-  return [...text.matchAll(NUMBER)].filter(
+  return numbersIn(text).filter(
     (m) =>
       !covered.some(([from, to]) => (m.index ?? 0) >= from && (m.index ?? 0) + m[0].length <= to),
   ).length;
@@ -262,7 +335,7 @@ const uncoveredIn = (file: string, data: unknown, claims: string[]): string[] =>
   const covered = claimRanges(joined, claims);
   return parts.flatMap(([path, v], i) => {
     if (samples.some((x) => x.fields.test(path))) return [];
-    const bad = [...v.matchAll(NUMBER)].some((m) => {
+    const bad = numbersIn(v).some((m) => {
       const at = (starts[i] ?? 0) + (m.index ?? 0);
       if (covered.some(([a, b]) => at >= a && at + m[0].length <= b)) return false;
       // An ordinal is one or two digits after "Step " or "Prompt example ", then " ·" or the end,
@@ -369,7 +442,7 @@ describe('evidence register', () => {
       const data = checkedContent(sample.file);
       if (!sample.says.test(String(valueAt(data, sample.label) ?? ''))) return;
       const inside = shownTexts(data).filter(
-        ([path, v]) => sample.fields.test(path) && [...v.matchAll(NUMBER)].length > 0,
+        ([path, v]) => sample.fields.test(path) && numbersIn(v).length > 0,
       );
       expect(inside.length, 'numbers it covers').toBeGreaterThan(0);
     },
@@ -537,6 +610,58 @@ describe('evidence register', () => {
       expect(uncoveredNumbers(t, []), t).toBe(1);
     }
     expect(uncoveredNumbers('tennis and teens', []), 'not inside other words').toBe(0);
+    // Ordinals and other counting words (SA-353).
+    for (const t of [
+      'Our twelfth year',
+      'a second opinion',
+      'thirds of users',
+      'the hundredth client',
+      'a single dashboard',
+      'triple the output',
+      'quadruple the speed',
+      'checked thrice',
+      'Ninetieth place',
+    ]) {
+      expect(uncoveredNumbers(t, []), t).toBeGreaterThan(0);
+    }
+    for (const t of ['Remove private details first.', 'double-check anything important']) {
+      expect(uncoveredNumbers(t, []), t).toBe(0);
+    }
+    expect(uncoveredNumbers('fourthly', []), 'not inside other words').toBe(0);
+    // Other forms of listed words, words written together, and accents (SA-353 red team).
+    for (const t of [
+      'double your output',
+      'Doubled the leads',
+      'tripled their leads',
+      'halved the admin time',
+      'two halves',
+      'doubling every month',
+      'twentyfour hours',
+      'onehundred clients',
+      'a tenthousand list',
+      'a tenfold return',
+      'clients in their twenties',
+      'Save f\u00EDve hours',
+      'a m\u00EFllion readers',
+      'tw\u00F3 options',
+      'rolled sixes',
+      'a quarter of my clients',
+      'twent\u00FD clients',
+    ]) {
+      expect(uncoveredNumbers(t, []), t).toBeGreaterThan(0);
+    }
+    for (const t of [
+      'double-check anything',
+      'Double-check it',
+      'Caf\u00E9 menus',
+      'fold the towels',
+      'AI tools tend to help',
+      'the ones I use',
+      'coupled with a review',
+      'double-click the file',
+    ]) {
+      expect(uncoveredNumbers(t, []), t).toBe(0);
+    }
   });
 
   it('the footer year line has its approved entry', () => {
