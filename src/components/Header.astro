@@ -1,10 +1,10 @@
 ---
-// Site header (BUILD.md 3): sticky on every screen, active tab from the route,
-// mobile menu at 860px and narrower. The menu script (public/js/menu.js, loaded in <head> by
-// Base.astro) adds html.js-menu before the body renders; only then is the phone nav collapsed
-// behind the Menu button. Without that class (no JavaScript, or the script failed), the links
-// show stacked (Codex CX-13). The copy is in src/content/header.json; the menu script reads the
-// button's two labels from its data attributes.
+// Site header (BUILD.md 3): sticky on every screen, active tab from the route, mobile menu at 999px
+// and narrower (the six links and the button need about 950px on one row). The menu script
+// (public/js/menu.js, loaded in <head> by Base.astro) adds html.js-menu before the body renders;
+// only then is the phone nav collapsed behind the Menu button. Without that class (no JavaScript,
+// or the script failed), the links show stacked (Codex CX-13). The copy is in
+// src/content/header.json; the menu script reads the button's two labels from its data attributes.
 import { header } from '../lib/content';
 
 const links = header.nav;
@@ -74,7 +74,7 @@ const isActive = (href: string) =>
           {link.label}
         </a>
       ))}
-      {/* Until signup opens in Phase 2, the header button points to the prompt library. */}
+      {/* Until the Phase 2 project form, the header button opens the About contact section. */}
       <a href={header.cta.href} class="btn btn-primary nav-cta">
         {header.cta.label}
       </a>
@@ -206,7 +206,7 @@ const isActive = (href: string) =>
     display: none;
   }
 
-  @media (max-width: 860px) {
+  @media (max-width: 999.98px) {
     /* Default on phones: the links stacked in one column, always reachable. No wrapping, so a
        height-capped open menu scrolls instead of splitting into columns. */
     .mainnav {

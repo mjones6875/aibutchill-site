@@ -7,7 +7,7 @@
 //    removes the class again, so the links show instead of a dead button.
 //
 // An inline panel, not a modal, so there is no focus trap. It closes on the Close button,
-// Escape (focus returns to the Menu button), tapping a link, resizing above 860px, or keyboard
+// Escape (focus returns to the Menu button), tapping a link, widening to 1000px, or keyboard
 // focus moving outside the header (so the tall open menu can never hide a focused element;
 // Codex R7-5). Focus is not moved in that case.
 // Text is only ever set with textContent.
@@ -65,7 +65,7 @@
         if (target && target.closest && target.closest('a')) setOpen(false);
       });
 
-      var wide = window.matchMedia('(min-width: 861px)');
+      var wide = window.matchMedia('(min-width: 1000px)');
       var closeWhenWide = function (event) {
         if (event.matches) setOpen(false);
       };

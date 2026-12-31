@@ -6,7 +6,10 @@ import { escapeRegExp, footer, header, signup } from './site-copy';
 const navLabel = (href: string): string => header.nav.find((l) => l.href === href)?.label ?? href;
 const ROUTES: [string, string | null][] = [
   ['/', navLabel('/')],
-  ['/prompts', navLabel('/prompts')],
+  ['/services', navLabel('/services')],
+  ['/learn', navLabel('/learn')],
+  // The prompts page sits under Learn but has no menu item of its own.
+  ['/prompts', null],
   ['/news', navLabel('/news')],
   ['/work', navLabel('/work')],
   ['/about', navLabel('/about')],
@@ -235,7 +238,49 @@ test.describe('phone, 390px', () => {
     await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'closed');
   });
 
-  test('widening the window past 860px closes the menu', async ({ page }) => {
+  // The full menu shows from 1000px, on one row, so the header stays short enough that the skip
+  // link's target lands below it; at 999px the Menu button takes over.
+  test('the full menu fits one row from 1000px, and collapses at 999px', async ({ page }) => {
+    // Wherever the full menu shows, it fits on one row.
+    for (const width of [900, 950, 999, 1000, 1100, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/');
+      if (await menuButton(page).isVisible()) continue;
+      const rows = await page
+        .locator('.topbar')
+        .evaluate((el) => el.getBoundingClientRect().height);
+      // 96px is main's scroll-margin-top (Base.astro): a taller header would cover the skip target.
+      expect(rows, `header height at ${width}px`).toBeLessThan(96);
+    }
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.goto('/');
+    await expect(menuButton(page)).toBeHidden();
+    await expect(
+      mainNav(page).getByRole('link', { name: header.cta.label, exact: true }),
+    ).toBeVisible();
+    // Scrolled down first, so the jump really moves the page.
+    await page.evaluate(() => window.scrollTo(0, 2000));
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: header.skipLink, exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main')).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY), 'the page moved to main').toBeLessThan(2000);
+    const gap = await page.evaluate(() => {
+      const bar = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+      return (document.querySelector('main')?.getBoundingClientRect().top ?? 0) - bar;
+    });
+    expect(gap, 'the skip link lands below the header').toBeGreaterThanOrEqual(0);
+    await page.setViewportSize({ width: 999, height: 800 });
+    await expect(menuButton(page)).toBeVisible();
+    // The script closes the menu at the same width the CSS shows the full menu.
+    await menuButton(page).click();
+    await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'open');
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await expect(page.locator('.topbar')).toHaveAttribute('data-menu', 'closed');
+    await expect(page.locator('.menubtn')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('widening the window to 1000px or more closes the menu', async ({ page }) => {
     await page.goto('/');
     await menuButton(page).click();
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -293,9 +338,9 @@ test.describe('phone, 390px', () => {
       ).toBe(true);
     }
     await mainNav(page)
-      .getByRole('link', { name: navLabel('/prompts'), exact: true })
+      .getByRole('link', { name: navLabel('/services'), exact: true })
       .click();
-    await expect(page).toHaveURL(/\/prompts$/);
+    await expect(page).toHaveURL(/\/services$/);
   });
 
   // Codex CX-13 verification: both at once, the menu script blocked on a short landscape screen.
@@ -318,7 +363,7 @@ test.describe('phone, 390px', () => {
       expect((await link.boundingBox())?.height ?? 0, name).toBeGreaterThanOrEqual(44);
     }
     await mainNav(page).getByRole('link', { name: header.cta.label, exact: true }).click();
-    await expect(page).toHaveURL(/\/prompts$/);
+    await expect(page).toHaveURL(new RegExp(`${escapeRegExp(header.cta.href)}$`));
     await context.close();
   });
 
@@ -488,7 +533,7 @@ test.describe('phone, 390px', () => {
         ).toBe(true);
         expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
         await last.click();
-        await expect(page).toHaveURL(/\/prompts$/);
+        await expect(page).toHaveURL(new RegExp(`${escapeRegExp(header.cta.href)}$`));
         await context.close();
       });
     }
