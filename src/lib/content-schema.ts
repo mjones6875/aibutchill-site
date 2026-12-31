@@ -453,6 +453,26 @@ export const homeSchema = z.strictObject({ pageTitle: text });
 // the summary search engines show.
 export const learnSchema = z.strictObject({ pageTitle: text, description: text });
 
+// The About page's contact section, which the header's "Discuss a Project" button and the footer's
+// link open until the project form arrives in Phase 2. Its two addresses are fixed here (Marlon,
+// 2026-12-31): the email address and the LinkedIn profile the footer also links to, so changing
+// either is a change to this guardrail file (and to the pinned list in tests/unit/policy.test.ts).
+export const CONTACT_EMAIL = 'mailto:hello@aibutchill.com';
+export const CONTACT_LINKEDIN = 'https://www.linkedin.com/in/marlon-jones-67763088';
+export const contactSchema = z.strictObject({
+  title: text,
+  text,
+  email: z.strictObject({
+    label: text,
+    href: z.literal(CONTACT_EMAIL, 'must be the approved email address'),
+  }),
+  linkedin: z.strictObject({
+    label: text,
+    href: z.literal(CONTACT_LINKEDIN, 'must be the approved LinkedIn address'),
+  }),
+  formNote: text,
+});
+
 // The Services page: a stand-in until its sections are built.
 export const servicesSchema = z.strictObject({ pageTitle: text, description: text, title: text });
 
@@ -473,4 +493,5 @@ export const CONTENT_FILES = {
   'src/content/home.json': homeSchema,
   'src/content/learn.json': learnSchema,
   'src/content/services.json': servicesSchema,
+  'src/content/contact.json': contactSchema,
 } as const;

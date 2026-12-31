@@ -1,15 +1,16 @@
 ---
-// Stand-in page so the header, menu and footer can be tested on every route.
-// Replaced by the real page in Step 11.
+// Stand-in page so the header, menu and footer can be tested on every route, with the contact
+// section the header button and the footer link open. The rest is built in Step 11.
 import Base from '../layouts/Base.astro';
+import ContactSection from '../components/ContactSection.astro';
 ---
 
 <Base title="About me · AI, but chill" noindex>
   <section class="wrap stub">
     <h1>About me</h1>
   </section>
-  {/* Target of the footer 'Let's talk' link until the real contact section lands in Step 11 (Codex CX-16). */}
-  <section id="contact" class="wrap" aria-label="Contact"></section>
+  {/* The contact section: the target of the header's button and the footer's link. */}
+  <ContactSection />
 </Base>
 
 <style>
