@@ -69,7 +69,7 @@ Every number on the site needs an approved entry in `src/content/evidence.json`,
 
 Link addresses, prompt ids and the path cards' filter names aren't checked, because they never show as text.
 
-The numbers inside the featured copy-and-paste prompts and the category names count too. The prompts that aren't featured aren't shown yet; when the prompts page shows them, their numbers need entries first.
+The numbers inside every copy-and-paste prompt, featured or not, and the category names count too, so a new number in any prompt needs an entry first.
 
 If you change a number or a claim that has an entry (for example "2 minutes", "4.0 GPA" or "500K+"), the checks fail until the entry's `claim` matches the new wording word for word. Update the entry in the same pull request, and only with Marlon's approval of the new number.
 

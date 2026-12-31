@@ -412,6 +412,66 @@
       "usedIn": ["src/content/prompts.json"]
     },
     {
+      "id": "prompt-lunch-3-lunches",
+      "claim": "Give me 3 lunches, the prep order, and how to store each one",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-30",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-meeting-points",
+      "claim": "Give me the 3 points I should make, 2 questions they might ask me with short answers, and one sentence to open with",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-30",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-walking-4-week",
+      "claim": "Build me a 4-week plan that slowly adds time, with one easy way to stay motivated each week",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-30",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-weekend-three-ideas",
+      "claim": "Give me one active idea, one chill idea, and one rainy-day backup",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-30",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-social-5-posts",
+      "claim": "Write 5 short social media posts for this week",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-30",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompt-social-each-one",
+      "claim": "Make each one helpful",
+      "source": "Approved site copy (the prompt library)",
+      "scope": "An instruction to the AI inside a copy-and-paste prompt, not a claim",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-30",
+      "usedIn": ["src/content/prompts.json"]
+    },
+    {
       "id": "step-3-three-paths",
       "claim": "Swipe to see all 3 paths →",
       "source": "Approved site copy (the homepage steps)",
