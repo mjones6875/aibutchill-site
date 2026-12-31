@@ -2,9 +2,9 @@
 // This keeps the entries well formed and true to the copy they cover (Codex PR7-11), and checks
 // that every number shown from the content files is covered (Codex CX-41). Step 11 adds the
 // proof-chip check.
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { CONTENT_FILES } from '../../src/lib/content-schema';
 import { loadContent, readJsonInside, readTextInside } from '../lib/read-content';
@@ -32,7 +32,7 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/content/step-one.json', // Step 1's estimate, prompt and demo numbers (Step 6)
   'src/content/step-two.json', // Step 2's estimate and the prompts' and legend's numbers (Step 7)
   'src/content/step-three.json', // Step 3's estimate, the number of paths and two "one" phrases (Step 8)
-  'src/content/prompts.json', // the numbers inside the featured copy-and-paste prompts (Step 8)
+  'src/content/prompts.json', // the numbers inside every copy-and-paste prompt (Steps 8 and 9)
 ]);
 // Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,
 // word for word. None names an employer or a person, and the private register appears only under
@@ -247,12 +247,7 @@ const shownTexts = (value: unknown, path = ''): [string, string][] => {
  * span a label and its value (like "Revenue $4,820").
  */
 const uncoveredIn = (file: string, data: unknown, claims: string[]): string[] => {
-  let shown = data;
-  if (file === 'src/content/prompts.json') {
-    const lib = data as { prompts?: { featured?: boolean }[] };
-    shown = { ...lib, prompts: (lib.prompts ?? []).map((p) => (p.featured ? p : null)) };
-  }
-  const parts = shownTexts(shown);
+  const parts = shownTexts(data);
   const samples = LABELLED_SAMPLES.filter(
     (x) => x.file === file && x.says.test(String(valueAt(data, x.label) ?? '')),
   );
@@ -336,29 +331,27 @@ describe('evidence register', () => {
     },
   );
 
-  // Every number in a featured prompt (digits, or a number word) must sit inside an approved claim
-  // for prompts.json, so featuring a prompt can never put an unapproved number on the page. A
-  // failure names the prompt and the field, never the text.
-  it('every number in a featured prompt is covered by an approved entry', () => {
+  // Every number in every prompt of the library (digits, or a number word) must sit inside an
+  // approved claim for prompts.json, featured or not, since the homepage and the prompts page show
+  // them (Codex R23-5). A failure names the prompt and the field, never the text.
+  it('every number in every prompt is covered by an approved entry', () => {
     const file = 'src/content/prompts.json';
     const lib = loadContent(file);
     const claims = register.entries
       .filter((e) => e.approved && e.usedIn.includes(file))
       .map((e) => e.claim);
-    const featured = lib.prompts.filter((p) => p.featured);
-    expect(featured.length, 'featured prompts').toBeGreaterThan(0);
-    const uncovered = featured.flatMap((p) =>
+    expect(lib.prompts.length, 'prompts in the library').toBeGreaterThan(0);
+    const uncovered = lib.prompts.flatMap((p) =>
       (['title', 'text'] as const)
         .filter((field) => uncoveredNumbers(p[field], claims) > 0)
         .map((field) => `${p.id}.${field}`),
     );
-    expect(uncovered, 'featured prompt numbers with no approved entry').toEqual([]);
+    expect(uncovered, 'prompt numbers with no approved entry').toEqual([]);
   });
 
-  // Every number shown on the site's pages (the header, footer and homepage content files) needs
-  // an approved entry for its file, unless it sits in a labelled sample or is an ordinal (AGENTS.md
-  // rule 6; Codex CX-41). The prompts that aren't featured aren't shown until Step 9, which then
-  // needs their entries first. A failure names the file and the field, never the text.
+  // Every number shown on the site's pages (every listed content file) needs an approved entry for
+  // its file, unless it sits in a labelled sample or is an ordinal (AGENTS.md rule 6; Codex CX-41).
+  // A failure names the file and the field, never the text.
   it.each(Object.keys(CONTENT_FILES))('every number shown from %s is covered', (file) => {
     const claims = register.entries
       .filter((e) => e.approved && e.usedIn.includes(file))
@@ -401,27 +394,35 @@ describe('evidence register', () => {
       'src/content/footer.json pitch',
     ]);
     expect(uncoveredIn('src/content/footer.json', footer2, ['In 2 weeks'])).toEqual([]);
-    // Prompts: a featured prompt and a category label count; a prompt not shown yet doesn't.
-    const lib = structuredClone(checkedContent('src/content/prompts.json')) as {
-      categories: string[];
-      prompts: { featured: boolean; title: string }[];
-    };
-    const libClaims = register.entries
-      .filter((e) => e.usedIn.includes('src/content/prompts.json'))
-      .map((e) => e.claim);
-    expect(uncoveredIn('src/content/prompts.json', lib, libClaims)).toEqual([]);
-    const hidden = lib.prompts.findIndex((p) => !p.featured);
-    const shown = lib.prompts.findIndex((p) => p.featured);
-    const lib2 = structuredClone(lib);
-    expect(hidden, 'a prompt not shown yet').toBeGreaterThanOrEqual(0);
-    expect(shown, 'a featured prompt').toBeGreaterThanOrEqual(0);
-    if (lib2.prompts[hidden]) lib2.prompts[hidden].title = 'Plan 9 meals';
-    expect(uncoveredIn('src/content/prompts.json', lib2, libClaims)).toEqual([]);
-    if (lib2.prompts[shown]) lib2.prompts[shown].title = 'Plan 9 meals';
-    lib2.categories[0] = 'Top 10';
-    expect(uncoveredIn('src/content/prompts.json', lib2, libClaims)).toEqual([
-      'src/content/prompts.json categories[0]',
-      `src/content/prompts.json prompts[${shown}].title`,
+    // Prompts, on a fixed fixture (Codex R23-5, R23b-5): every prompt counts, featured or not, and
+    // so does a category label, in the filters and on each card's tag; a prompt id is not shown,
+    // so its digits don't count.
+    const P = 'src/content/prompts.json';
+    const lib = (
+      featuredTitle: string,
+      otherTitle: string,
+      category: string,
+      otherText = 'Plan [IT].',
+    ) => ({
+      categories: [category],
+      prompts: [
+        { id: 'money-1', category, title: featuredTitle, text: 'Plan [IT].', featured: true },
+        { id: 'money-2', category, title: otherTitle, text: otherText, featured: false },
+      ],
+    });
+    expect(uncoveredIn(P, lib('A budget', 'A bill', 'Money'), [])).toEqual([]);
+    expect(uncoveredIn(P, lib('A budget', 'Plan 9 meals', 'Money'), [])).toEqual([
+      `${P} prompts[1].title`,
+    ]);
+    expect(uncoveredIn(P, lib('A budget', 'A bill', 'Money', 'Plan 3 meals [IT].'), [])).toEqual([
+      `${P} prompts[1].text`,
+    ]);
+    expect(uncoveredIn(P, lib('Plan 9 meals', 'Plan 9 meals', 'Top 10'), [])).toEqual([
+      `${P} categories[0]`,
+      `${P} prompts[0].category`,
+      `${P} prompts[0].title`,
+      `${P} prompts[1].category`,
+      `${P} prompts[1].title`,
     ]);
   });
 
@@ -499,11 +500,8 @@ describe('evidence register', () => {
     expect(uncoveredNumbers('Plan 5 dinners', [''])).toBe(1);
   });
 
-  // The prompts that aren't featured are exempt only while no page shows them: only Step 4 reads
-  // the prompt library, and it shows the featured prompts alone. The prompts page (Step 9) ends
-  // this on purpose, and must bring the entries for those prompts' numbers first. This is a
-  // tripwire, not a parser: the loader's exports are an allowlist, and any import of the loader
-  // that could reach the library (a namespace import, or named prompts) counts as a read.
+  // The build's loader (src/lib/content.ts) exports one load line per content file, each checked
+  // against that file's schema, and nothing else.
   it('the content loader exports exactly the content files, nothing else', () => {
     const loader = readTextInside('src/lib/content.ts');
     const exports = loader.split('\n').filter((l) => /^\s*export\b/.test(l));
@@ -513,41 +511,6 @@ describe('evidence register', () => {
     expect(names.every(Boolean), 'every export is one load line').toBe(true);
     expect(exports.length).toBe(Object.keys(CONTENT_FILES).length);
     expect(names).toContain('prompts');
-  });
-
-  it('only the homepage Step 4 shows prompts, and only the featured ones', () => {
-    const files = readdirSync(join(ROOT, 'src'), { recursive: true, withFileTypes: true })
-      .filter(
-        (d) => (d.isFile() || d.isSymbolicLink()) && /\.(?:astro|[cm]?[jt]sx?|mdx?)$/.test(d.name),
-      )
-      .map((d) =>
-        join(d.parentPath, d.name)
-          .slice(ROOT.length + 1)
-          .split(sep)
-          .join('/'),
-      )
-      .filter((f) => f !== 'src/lib/content.ts' && f !== 'src/lib/content-schema.ts');
-    expect(files.length, 'source files read').toBeGreaterThan(10);
-    const loaderImports = (src: string): string[] =>
-      [
-        ...src.matchAll(/import\s+([^;]*?)\s*from\s*['"][^'"]*lib\/content(?:\.[cm]?[jt]s)?['"]/g),
-      ].map((m) => m[1] ?? '');
-    const readsLibrary = (src: string): boolean =>
-      loaderImports(src).some((what) => !/^\{[^}]*\}$/.test(what) || /\bprompts\b/.test(what)) ||
-      /['"][^'"]*content\/prompts\.json['"]/.test(src) ||
-      /prompts\s*\??\.\s*prompts/.test(src);
-    // The tripwire's own cases.
-    expect(readsLibrary("import { prompts } from '../lib/content.ts';")).toBe(true);
-    expect(readsLibrary("import * as c from '../lib/content';")).toBe(true);
-    expect(readsLibrary("import c from '../lib/content';")).toBe(true);
-    expect(readsLibrary('const lib = prompts?.prompts;')).toBe(true);
-    expect(readsLibrary("import { stepThree } from '../lib/content';")).toBe(false);
-    expect(files.filter((f) => readsLibrary(readTextInside(f)))).toEqual([
-      'src/components/StepFour.astro',
-    ]);
-    const four = readTextInside('src/components/StepFour.astro');
-    expect(four.split('prompts.prompts').length - 1, 'reads of the whole library').toBe(1);
-    expect(four).toContain('const featured = prompts.prompts.filter((p) => p.featured);');
   });
 
   it('the number check finds digits and number words, and only inside approved phrases', () => {
