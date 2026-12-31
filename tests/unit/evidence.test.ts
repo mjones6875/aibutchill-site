@@ -146,8 +146,9 @@ const NUMBER_WORDS = [
   'twice',
   'couple',
 ];
-// Ordinals and other counting words count as numbers too (SA-353). "first" stays out on purpose:
-// the copy uses it only as "before anything else".
+// Ordinals and other counting words count as numbers too (SA-353). "first" on its own stays out on
+// purpose (the copy uses it only as "before anything else"); after another number word it counts
+// ("twentyfirst", see NUMBER).
 const ORDINAL_WORDS = [
   'second',
   'third',
@@ -179,6 +180,7 @@ const ORDINAL_WORDS = [
   'thousandth',
   'millionth',
   'billionth',
+  'trillionth',
 ];
 const MORE_COUNTING_WORDS = ['single', 'triple', 'quadruple', 'thrice'];
 // Forms the endings below don't make ("halved", "doubling", "twenties", "sixes"), and "quarter".
@@ -207,8 +209,9 @@ const IRREGULAR_FORMS = [
 // I use", "coupled"): the number words take a plural and "-fold" ("millions", "tenfold"), except
 // "one" ("-fold" only) and the words that have neither (once, twice, half, couple); the ordinals
 // take a plural ("thirds"); "triple" and "quadruple" take "-s" and "-d" ("tripled"). "double"
-// counts too ("doubled"), except in "double-check" (a required safety word), "double-click" and
-// "double-tap".
+// counts too ("doubled"), except in the whole words "double-check" (a required safety word),
+// "double-click" and "double-tap" and their forms ("double-checked", "double-tapped"), so
+// "double-tapered" still counts.
 const NO_ENDINGS: ReadonlySet<string> = new Set(['once', 'twice', 'half', 'couple']);
 const NUMBER_PATTERN = [
   ...NUMBER_WORDS.map((w) =>
@@ -217,10 +220,14 @@ const NUMBER_PATTERN = [
   ...ORDINAL_WORDS.map((w) => `${w}s?`),
   ...MORE_COUNTING_WORDS.map((w) => (w === 'triple' || w === 'quadruple' ? `${w}[sd]?` : w)),
   ...IRREGULAR_FORMS,
-  'double(?!-(?:check|click|tap))[sd]?',
+  'double(?!-(?:check(?:s|ed|ing)?|click(?:s|ed|ing)?|tap(?:s|ped|ping)?)(?![\\p{L}]))[sd]?',
 ].join('|');
-// Listed words written together count as one number ("twentyfour").
-const NUMBER = new RegExp(`\\p{N}+|(?<![\\p{L}])(?:${NUMBER_PATTERN})+(?![\\p{L}])`, 'giu');
+// Listed words written together count as one number ("twentyfour"), and so does "first" after
+// another number word ("twentyfirst").
+const NUMBER = new RegExp(
+  `\\p{N}+|(?<![\\p{L}])(?:${NUMBER_PATTERN})(?:${NUMBER_PATTERN}|firsts?)*(?![\\p{L}])`,
+  'giu',
+);
 /**
  * The text with each accented letter replaced by its plain letter (é by e, í by i), one character
  * for one, so the positions don't move: an accent can't hide a number word ("fíve"). Visible text
@@ -647,6 +654,11 @@ describe('evidence register', () => {
       'rolled sixes',
       'a quarter of my clients',
       'twent\u00FD clients',
+      'the twentyfirst client',
+      'our trillionth request',
+      'a double-tapered line',
+      'a double-checkered floor',
+      'the twentyfirsts',
     ]) {
       expect(uncoveredNumbers(t, []), t).toBeGreaterThan(0);
     }
@@ -659,6 +671,9 @@ describe('evidence register', () => {
       'the ones I use',
       'coupled with a review',
       'double-click the file',
+      'double-checked it',
+      'double-tapped the icon',
+      'double-clicking it',
     ]) {
       expect(uncoveredNumbers(t, []), t).toBe(0);
     }
