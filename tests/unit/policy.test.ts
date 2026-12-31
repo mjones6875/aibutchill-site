@@ -1220,12 +1220,17 @@ describe('agent rules and ownership', () => {
   // content files are freely editable (apart from the evidence register), but changing, adding or
   // removing an outside address (such as Marlon's LinkedIn profile) is a visible guardrail change.
   // A failure names counts, not URLs.
+  // Each address with the exact number of times it is linked: the LinkedIn profile from the footer
+  // and the About page's contact section, the email address from the contact section (Marlon,
+  // 2026-12-31).
   it('the content files link only to the approved outside addresses, exactly', () => {
-    const approved = [
-      'https://cmgetfit.com',
-      'https://github.com/mjones6875',
-      'https://www.linkedin.com/in/marlon-jones-67763088',
-    ];
+    const uses: Record<string, number> = {
+      'https://cmgetfit.com': 1,
+      'https://github.com/mjones6875': 1,
+      'https://www.linkedin.com/in/marlon-jones-67763088': 2,
+      'mailto:hello@aibutchill.com': 1,
+    };
+    const approved = Object.keys(uses);
     const hrefs = (value: unknown): string[] => {
       if (Array.isArray(value)) return value.flatMap(hrefs);
       if (value && typeof value === 'object') {
@@ -1246,7 +1251,15 @@ describe('agent rules and ownership', () => {
     const missing = approved.filter((h) => !outside.includes(h)).length;
     expect(unapproved, 'outside links that are not an approved address').toBe(0);
     expect(missing, 'approved outside addresses no longer linked').toBe(0);
-    expect(outside.length, 'each approved address linked once').toBe(approved.length);
+    for (const [address, times] of Object.entries(uses)) {
+      expect(
+        outside.filter((h) => h === address).length,
+        'an approved address linked the approved number of times',
+      ).toBe(times);
+    }
+    expect(outside.length, 'outside links in all').toBe(
+      Object.values(uses).reduce((a, b) => a + b, 0),
+    );
   });
 
   // The limit stays locked: rule 6 is exactly the rule and its three exceptions, so a fourth

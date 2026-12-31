@@ -1,0 +1,79 @@
+---
+// The About page's contact section (the re-plan's approved A2 copy, in src/content/contact.json):
+// the header's "Discuss a Project" button and the footer's link open it until the project form
+// arrives in Phase 2. The two addresses are fixed in the schema (src/lib/content-schema.ts), and
+// the email link is a plain mailto: link.
+import { contact } from '../lib/content';
+
+const t = contact;
+---
+
+<section id="contact" class="wrap contact" aria-labelledby="contact-title">
+  <div class="panel contact-panel">
+    <h2 id="contact-title" class="contact-title">
+      {t.title}
+    </h2>
+    <p class="contact-text">{t.text}</p>
+    <div class="contact-actions">
+      <a class="btn btn-primary" href={t.email.href}>
+        {t.email.label}
+      </a>
+      <a class="btn btn-secondary" href={t.linkedin.href}>
+        {t.linkedin.label}
+      </a>
+    </div>
+    <p class="contact-note">{t.formNote}</p>
+  </div>
+</section>
+
+<style>
+  /* Lands below the sticky header when a link jumps here. */
+  .contact {
+    padding-top: 24px;
+    padding-bottom: 72px;
+    scroll-margin-top: 96px;
+  }
+
+  @media (max-width: 400px) {
+    .contact {
+      scroll-margin-top: 160px;
+    }
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .contact-panel {
+    max-width: 760px;
+    overflow-wrap: anywhere;
+  }
+
+  .contact-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    margin: 0 0 14px;
+  }
+
+  .contact-text {
+    margin: 0 0 22px;
+    color: var(--muted);
+  }
+
+  .contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .contact-actions .btn {
+    min-height: var(--tap);
+    max-width: 100%;
+  }
+
+  .contact-note {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+</style>

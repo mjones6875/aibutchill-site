@@ -10,6 +10,7 @@ import heroData from '../content/hero.json';
 import homeData from '../content/home.json';
 import learnData from '../content/learn.json';
 import servicesData from '../content/services.json';
+import contactData from '../content/contact.json';
 import signupData from '../content/signup.json';
 import stepOneData from '../content/step-one.json';
 import stepTwoData from '../content/step-two.json';
@@ -50,3 +51,4 @@ export const promptsPage = load('src/content/prompts-page.json', promptsPageData
 export const home = load('src/content/home.json', homeData);
 export const learn = load('src/content/learn.json', learnData);
 export const services = load('src/content/services.json', servicesData);
+export const contact = load('src/content/contact.json', contactData);

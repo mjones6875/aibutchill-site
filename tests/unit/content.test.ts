@@ -36,6 +36,7 @@ import {
   headerSchema,
   heroSchema,
   promptsPageSchema,
+  contactSchema,
   promptsSchema,
   REQUIRED_NOTE_WORDS,
   stepFourSchema,
@@ -186,7 +187,10 @@ describe('content schema rules', () => {
     ['a bare word', 'prompts'],
     ['an anchor with a space', '#my week'],
     ['an empty link', ''],
-    ['a mailto link (not allowed until Step 11 approves one)', 'mailto:someone@example.com'],
+    [
+      'a mailto link (only the contact section has one, its own fixed address)',
+      'mailto:someone@example.com',
+    ],
   ])('a link refuses %s', (_label, href) => {
     expect(anyHref.safeParse(href).success).toBe(false);
   });
@@ -440,6 +444,23 @@ describe('content schema rules', () => {
     l.categories[0] = '{count}';
     for (const p of l.prompts) if (p['category'] === old) p['category'] = '{count}';
     expect(promptsSchema.safeParse(l).success).toBe(false);
+  });
+
+  // The contact section's two addresses are fixed (Marlon, 2026-12-31).
+  it.each([
+    ['email', 'mailto:someone@example.com'],
+    ['email', 'mailto:hello@aibutchill.com?subject=Hi'],
+    ['email', 'https://www.linkedin.com/in/marlon-jones-67763088'],
+    ['linkedin', 'https://www.linkedin.com/in/someone-else'],
+    ['linkedin', 'mailto:hello@aibutchill.com'],
+  ])('the contact section refuses a %s address of %j', (field, href) => {
+    const c = readJson('src/content/contact.json') as Record<
+      string,
+      { label: string; href: string }
+    >;
+    expect(contactSchema.safeParse(c).success, 'the file as it is').toBe(true);
+    const changed = { ...c, [field]: { ...c[field], href } };
+    expect(contactSchema.safeParse(changed).success).toBe(false);
   });
 
   it('the required words are plain words (letters, spaces and hyphens only)', () => {
