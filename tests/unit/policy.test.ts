@@ -1217,8 +1217,9 @@ describe('agent rules and ownership', () => {
   });
 
   // Where the site's outside links point, address by address (Marlon, December 28, 2026): the
-  // content files are freely editable, but changing, adding or removing an outside address (such
-  // as Marlon's LinkedIn profile) is a visible guardrail change. A failure names counts, not URLs.
+  // content files are freely editable (apart from the evidence register), but changing, adding or
+  // removing an outside address (such as Marlon's LinkedIn profile) is a visible guardrail change.
+  // A failure names counts, not URLs.
   it('the content files link only to the approved outside addresses, exactly', () => {
     const approved = [
       'https://cmgetfit.com',
@@ -1368,13 +1369,16 @@ describe('agent rules and ownership', () => {
       'LICENSE',
       '.gitignore',
       'eslint.config.js',
-      // The content rules (Codex CX-37); the content files themselves stay freely editable.
+      // The content rules (Codex CX-37); the content files themselves stay freely editable, apart
+      // from the evidence register below.
       'src/lib/content-schema.ts',
       'src/lib/content.ts',
       'tests/unit/content.test.ts',
       'tests/unit/evidence.test.ts',
       'tests/lib/read-content.ts',
       '.prettierignore',
+      // The evidence register approves every number shown, so changing it is reviewed too.
+      'src/content/evidence.json',
     ]) {
       expect(guardrails, must).toContain(must);
     }

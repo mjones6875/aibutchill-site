@@ -383,6 +383,65 @@ describe('content schema rules', () => {
     expect(promptsPageSchema.safeParse({ ...page, steps: four }).success).toBe(false);
   });
 
+  // Visible text may use only the allowed characters (SA-353): each of these is refused.
+  it.each([
+    ['a look-alike Cyrillic letter', 'Trusted by tw\u0435nty clients.'],
+    ['a look-alike Greek letter', 'Ab\u03bfut me'],
+    ['an emoji number', 'Rated \u{1F4AF} by clients.'],
+    ['a keycap digit', 'Tip 1\uFE0F\u20E3'],
+    ['full-width digits', 'Showing \uFF11\uFF12 prompts'],
+    ['digits in another script', 'Use \u0663 eggs.'],
+    ['a superscript digit', 'Top 10\u00B2'],
+    ['a no-break space', 'Save\u00A0time'],
+    ['a narrow no-break space', 'Save\u202Ftime'],
+    ['an opening brace', 'Showing {count} prompts'],
+    ['a closing brace', 'Done}'],
+    ['a multiplication sign', '3\u00D7 faster'],
+    ['a less-than sign', 'Less <b>busywork</b>'],
+    ['an at sign', 'Email me at me@example.com'],
+    ['a hash sign', 'Ranked #1'],
+    ['an asterisk', 'Results*'],
+    ['a fraction character', 'Add \u00BD a cup'],
+    ['a slashed capital O, like a zero', 'l\u00D8\u00D8% satisfaction'],
+    ['a slashed small o', 'Bj\u00f8rn'],
+    ['a division sign', '10\u00F7 2'],
+    ['an eth, like a D', '\u00D0ouble the leads'],
+    ['a small eth', '\u00f0ozen'],
+    ['a thorn', '\u00DEree'],
+    ['an ash', '\u00C6ther'],
+    ['a sharp s', 'Stra\u00DFe'],
+  ])('visible text refuses %s', (_label, value) => {
+    expect(text.safeParse(value).success).toBe(false);
+  });
+
+  it('visible text accepts the allowed characters, accented letters included', () => {
+    for (const value of [
+      'Plain words, digits 0123456789 and ! " $ % & \' ( ) + , - . / : ; ? [ ]',
+      'Step 4 · Anytime',
+      'Try your first prompt →',
+      'ChatGPT ↗',
+      'Caf\u00e9, Jos\u00e9, ni\u00f1o, M\u00fcller and \u00c0 la carte',
+      // The first and last letter of each allowed range.
+      '\u00C0 \u00C5 \u00C7 \u00CF \u00D1 \u00D6 \u00D9 \u00DD \u00E0 \u00E5 \u00E7 \u00EF \u00F1 \u00F6 \u00F9 \u00FD \u00FF',
+      '\u2018Curly\u2019 and \u201Cdouble\u201D quotes',
+    ]) {
+      expect(text.safeParse(value).success, value).toBe(true);
+    }
+  });
+
+  // A category name is visible text too, so it can't hold a slot the count fills in (SA-362).
+  it('the prompt library refuses a category named {count}', () => {
+    const l = structuredClone(readJson('src/content/prompts.json')) as {
+      categories: string[];
+      prompts: Record<string, unknown>[];
+    };
+    expect(promptsSchema.safeParse(l).success, 'the file as it is').toBe(true);
+    const old = l.categories[0] ?? '';
+    l.categories[0] = '{count}';
+    for (const p of l.prompts) if (p['category'] === old) p['category'] = '{count}';
+    expect(promptsSchema.safeParse(l).success).toBe(false);
+  });
+
   it('the required words are plain words (letters, spaces and hyphens only)', () => {
     const words = Object.values(REQUIRED_NOTE_WORDS).flat();
     expect(words.length).toBeGreaterThan(0);
