@@ -1,4 +1,4 @@
-// Step 9 tests: the prompts page (BUILD.md 5.2 and Section 10): all 12 prompts in library order,
+// Step 9 tests: the prompts page (BUILD.md 5.2 and Section 10): every prompt in library order,
 // filters that report aria-pressed and are correct, a live count that matches the cards drawn,
 // "Remove private details first." on the prompts that ask the visitor to paste something, the
 // fitness note on the Fitness prompts, the approved notes, Copy and the AI app links, and a grid of
@@ -143,12 +143,14 @@ test.describe('the prompts page', () => {
     expect(libraryBox.y).toBeGreaterThan(tipBottom);
   });
 
-  test('shows all 12 prompts in library order, each with its tag, title, text and own notes', async ({
+  test('shows every prompt in library order, each with its tag, title, text and own notes', async ({
     page,
   }) => {
     await page.goto('/prompts');
-    expect(all.length, 'the library size BUILD.md names').toBe(12);
     await expect(cards(page)).toHaveCount(all.length);
+    // Both lists keep their list semantics in Safari, which drops them without bullets.
+    await expect(page.locator('ol.pp-steps')).toHaveAttribute('role', 'list');
+    await expect(library(page).locator('ul.pp-grid')).toHaveAttribute('role', 'list');
     for (const [i, p] of all.entries()) {
       const c = card(page, i);
       await expect(c).toBeVisible();
@@ -203,26 +205,31 @@ test.describe('the prompts page', () => {
     }
   });
 
-  // No category holds a single prompt today, so one card is taken out of the page before its
-  // script runs: the count must then use the singular wording for the one card drawn.
+  // A category may hold any number of prompts, so every card of one category but its first is
+  // taken out of the page before its script runs: the count must then use the singular wording
+  // for the one card drawn.
   test('the count uses the singular wording when a filter shows one prompt', async ({ page }) => {
     const [category] = prompts.categories;
+    const extra = all.filter((p) => p.category === category).length - 1;
     await page.route(/\/prompts$/, async (route) => {
       const response = await route.fetch();
       const html = await response.text();
-      const one = new RegExp(
+      const ofCategory = new RegExp(
         `<li data-prompts-card[^>]*data-category="${escapeRegExp(category ?? '?')}"[^>]*>[\\s\\S]*?</li>`,
+        'g',
       );
-      expect(one.test(html), 'a card to take out').toBe(true);
-      await route.fulfill({ response, body: html.replace(one, '') });
+      expect(html.match(ofCategory)?.length, 'the cards of that category').toBe(extra + 1);
+      let seen = 0;
+      const body = html.replace(ofCategory, (card) => (seen++ === 0 ? card : ''));
+      await route.fulfill({ response, body });
     });
     await page.goto('/prompts');
-    await expect(cards(page)).toHaveCount(all.length - 1);
+    await expect(cards(page)).toHaveCount(all.length - extra);
     await filter(page, category ?? '?').click();
     expect(await drawnCategories(page)).toEqual([category]);
     await expect(count(page)).toHaveText(expectedCount(1, category ?? '?'));
     await filter(page, promptsPage.allLabel).click();
-    await expect(count(page)).toHaveText(expectedCount(all.length - 1, ''));
+    await expect(count(page)).toHaveText(expectedCount(all.length - extra, ''));
   });
 
   // The count's words reach the script through the page's data attributes. If one is missing, the

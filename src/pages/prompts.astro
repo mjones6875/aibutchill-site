@@ -51,7 +51,7 @@ const all = prompts.prompts;
   </section>
 
   <section class="wrap pp-how">
-    <ol class="pp-steps">
+    <ol class="pp-steps" role="list">
       {t.steps.map((s, i) => (
         <li class="pp-step">
           <span class="pp-step-n" aria-hidden="true">
@@ -118,7 +118,7 @@ const all = prompts.prompts;
       <p class="pp-count" aria-live="polite" data-prompts-count>
         {countText(t, all.length, '')}
       </p>
-      <ul class="pp-grid">
+      <ul class="pp-grid" role="list">
         {all.map((p) => (
           <li data-prompts-card data-category={p.category}>
             <PromptCard p={p} level={2} />
@@ -220,6 +220,8 @@ const all = prompts.prompts;
     padding-bottom: 28px;
   }
 
+  /* role="list" on the lists below keeps their list semantics in Safari, which drops them from a
+     list drawn without bullets. */
   .pp-steps {
     list-style: none;
     margin: 0;
