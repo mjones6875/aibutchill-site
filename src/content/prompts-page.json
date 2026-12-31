@@ -1,0 +1,31 @@
+{
+  "pageTitle": "Copy-and-paste prompts · AI, but chill",
+  "eyebrow": "Step 4 · Anytime",
+  "title": "Copy-and-paste prompts",
+  "lead": "Ready-made prompts for everyday life. Pick one, fill in the brackets, send it.",
+  "intro": "I've tried these prompts myself so you don't have to start from scratch. Anything in [BRACKETS] is where your own info goes.",
+  "steps": [
+    {
+      "title": "Choose a prompt",
+      "text": "Pick a topic and find something you want to try."
+    },
+    {
+      "title": "Open ChatGPT or Gemini",
+      "text": "Paste the prompt into the message box if it isn't already there."
+    },
+    {
+      "title": "Make it yours",
+      "text": "Replace anything in [BRACKETS] with your own details, then press Send."
+    }
+  ],
+  "privacyTitle": "Quick privacy tip:",
+  "privacyText": "Don't share passwords, account numbers, or private info about other people with an AI chatbot. For work documents, check your company's AI rules first. Made-up names and sample numbers work fine.",
+  "goodToKnowTitle": "Good to know:",
+  "goodToKnow": "AI can get things wrong. Use its answers as a starting point, double-check anything important, and talk to a professional for money, health or legal decisions.",
+  "filtersLabel": "Filter prompts",
+  "allLabel": "All",
+  "countAll": "Showing {count} prompts",
+  "countAllOne": "Showing {count} prompt",
+  "countCategory": "Showing {count} prompts for {category}",
+  "countCategoryOne": "Showing {count} prompt for {category}"
+}

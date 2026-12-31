@@ -31,9 +31,11 @@ import {
   anyHref,
   BAR_HEIGHTS,
   CONTENT_FILES,
+  COUNT_WORDINGS,
   FITNESS_CATEGORY,
   headerSchema,
   heroSchema,
+  promptsPageSchema,
   promptsSchema,
   REQUIRED_NOTE_WORDS,
   stepFourSchema,
@@ -318,6 +320,67 @@ describe('content schema rules', () => {
     const one = readJson('src/content/step-one.json') as Record<string, unknown>;
     const tip = 'Never paste passwords, or private info about anyone else.';
     expect(stepOneSchema.safeParse({ ...one, privacyText: tip }).success).toBe(true);
+  });
+
+  // The prompts page's live count is filled in by the page (AGENTS.md rule 6, the third exception),
+  // and its four wordings are locked to their exact text, so the true count can't be dressed up as
+  // another claim. These include every way a red team found around a looser rule.
+  it.each([
+    ['countAll', 'Showing all prompts'],
+    ['countAll', 'Showing 12 prompts'],
+    ['countAll', 'Showing {count} of {count} prompts'],
+    ['countAll', 'Showing {count} prompts for {category}'],
+    ['countAll', 'Showing {count} {prompts}'],
+    ['countAll', 'Showing {count} prompts \u0663'],
+    ['countAll', 'Save {count} hours a week with these prompts'],
+    ['countAll', 'Prompts updated December {count}'],
+    ['countAll', 'Showing {count}K prompts'],
+    ['countAll', 'Showing l{count}OO prompts'],
+    ['countAll', 'Showing just {count} of countless prompts, with more added every day'],
+    ['countAll', 'Showing \u200f{count}\u200f prompts'],
+    ['countAll', 'Showing {count}\u0336 prompts'],
+    ['countAll', 'Top {count}+ prompts'],
+    ['countAll', 'Now showing {count} prompts'],
+    ['countAll', 'showing {count} prompts'],
+    ['countAllOne', 'Showing one prompt'],
+    ['countAllOne', 'Showing {count} prompts'],
+    ['countCategory', 'Showing {count} prompts'],
+    ['countCategory', '{count}x faster {category} results'],
+    ['countCategory', 'Showing {count} of \u0417O prompts for {category}'],
+    ['countCategory', 'Showing {count} prompts in total ({category} picked)'],
+    ['countCategoryOne', 'Showing {count} prompts for {category}'],
+    ['privacyText', "Don't share private info about other people with a chatbot."],
+    ['goodToKnow', 'AI can be off. Double-check anything important and ask a professional.'],
+  ])('the prompts page refuses a %s of %j', (field, value) => {
+    const page = readJson('src/content/prompts-page.json') as Record<string, unknown>;
+    expect(promptsPageSchema.safeParse(page).success, 'the file as it is').toBe(true);
+    expect(promptsPageSchema.safeParse({ ...page, [field]: value }).success).toBe(false);
+  });
+
+  it('each locked count wording holds the slots the page fills in, and no numeral', () => {
+    const slots = (s: string, part: string) => s.split(part).length - 1;
+    expect(Object.keys(COUNT_WORDINGS).sort()).toEqual([
+      'countAll',
+      'countAllOne',
+      'countCategory',
+      'countCategoryOne',
+    ]);
+    for (const [key, wording] of Object.entries(COUNT_WORDINGS)) {
+      const withCategory = key.startsWith('countCategory');
+      expect(slots(wording, '{count}'), key).toBe(1);
+      expect(slots(wording, '{category}'), key).toBe(withCategory ? 1 : 0);
+      expect(slots(wording, '{'), key).toBe(withCategory ? 2 : 1);
+      expect(/\p{N}/u.test(wording), key).toBe(false);
+    }
+  });
+
+  it('the prompts page has exactly 3 steps', () => {
+    const page = readJson('src/content/prompts-page.json') as { steps: object[] };
+    expect(promptsPageSchema.safeParse({ ...page, steps: page.steps.slice(0, 2) }).success).toBe(
+      false,
+    );
+    const four = [...page.steps, page.steps[0]];
+    expect(promptsPageSchema.safeParse({ ...page, steps: four }).success).toBe(false);
   });
 
   it('the required words are plain words (letters, spaces and hyphens only)', () => {

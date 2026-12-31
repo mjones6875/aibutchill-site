@@ -1,5 +1,5 @@
 {
-  "note": "Every number shown on the site needs an approved entry here (BUILD.md section 9). Two exceptions (Marlon, 2026-12-27): illustrative numbers inside an example the page labels as a sample need none, and ordinals that only label an order (such as \"Step 4\", or the numbers in step circles and captions) are not claims and need none. Step 11 adds the proof-chip entries and the CI check that blocks unapproved ones.",
+  "note": "Every number shown on the site needs an approved entry here (BUILD.md section 9). Three exceptions (Marlon, 2026-12-27 and 2026-12-30): illustrative numbers inside an example the page labels as a sample need none, ordinals that only label an order (such as \"Step 4\", or the numbers in step circles and captions) are not claims and need none, and a count the page computes from what it shows (such as how many prompts a filter lists) is not a claim and needs none, as long as no content file writes the number itself. Step 11 adds the proof-chip entries and the CI check that blocks unapproved ones.",
   "entries": [
     {
       "id": "consulting-2027",
@@ -470,6 +470,16 @@
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-30",
       "usedIn": ["src/content/prompts.json"]
+    },
+    {
+      "id": "prompts-page-pick-one",
+      "claim": "Pick one, fill in the brackets, send it.",
+      "source": "Approved site copy (the prompts page)",
+      "scope": "An invitation to pick one of the prompts, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2026-12-30",
+      "usedIn": ["src/content/prompts-page.json"]
     },
     {
       "id": "step-3-three-paths",

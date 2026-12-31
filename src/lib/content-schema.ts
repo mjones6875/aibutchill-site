@@ -375,6 +375,42 @@ export const stepFourSchema = z.strictObject({
   healthNote: noteWith('healthNote'),
 });
 
+// The prompts page (BUILD.md 5.2, Step 9). The live count is filled in by the page from the cards it
+// shows, so the number is always the true count and is never written in the content (AGENTS.md rule
+// 6, the third exception). The four wordings are locked to their exact approved text (Marlon,
+// 2026-12-30): any other wording could dress the true count up as another claim ("Save {count} hours
+// a week"), so changing one is a change to this guardrail file.
+export const COUNT_WORDINGS = {
+  countAll: 'Showing {count} prompts',
+  countAllOne: 'Showing {count} prompt',
+  countCategory: 'Showing {count} prompts for {category}',
+  countCategoryOne: 'Showing {count} prompt for {category}',
+} as const;
+const countWording = (key: keyof typeof COUNT_WORDINGS) =>
+  z.literal(
+    COUNT_WORDINGS[key],
+    'must be the approved count wording exactly: the page fills in the true count',
+  );
+
+export const promptsPageSchema = z.strictObject({
+  pageTitle: text,
+  eyebrow: text,
+  title: text,
+  lead: text,
+  intro: text,
+  steps: z.array(z.strictObject({ title: text, text })).length(3),
+  privacyTitle: text,
+  privacyText: noteWith('privacyTip'),
+  goodToKnowTitle: text,
+  goodToKnow: noteWith('goodToKnow'),
+  filtersLabel: text,
+  allLabel: text,
+  countAll: countWording('countAll'),
+  countAllOne: countWording('countAllOne'),
+  countCategory: countWording('countCategory'),
+  countCategoryOne: countWording('countCategoryOne'),
+});
+
 // Step 3, the path cards. Each card links to a section on this page; a card can also name a
 // prompt category, which the featured prompts below then show (a test checks it is one). Always 3
 // cards: the phone hint says "all 3 paths".
@@ -412,5 +448,6 @@ export const CONTENT_FILES = {
   'src/content/step-three.json': stepThreeSchema,
   'src/content/step-four.json': stepFourSchema,
   'src/content/prompts.json': promptsSchema,
+  'src/content/prompts-page.json': promptsPageSchema,
   'src/content/home.json': homeSchema,
 } as const;
