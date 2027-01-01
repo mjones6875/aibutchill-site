@@ -28,6 +28,45 @@ test.describe('the contact section', () => {
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
   });
 
+  // A visitor without a mail app can still copy the address: it shows as plain text under the
+  // buttons, the same address the email link opens, and it can be selected.
+  test('shows the email address as text a visitor can select, under the buttons', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/about');
+    const section = page.locator('#contact');
+    const address = section.locator('.contact-address');
+    const expected = contact.email.href.replace(/^mailto:/, '');
+    await expect(address).toHaveText(expected);
+    await expect(address).toBeVisible();
+    await expect(address.locator('a')).toHaveCount(0);
+    const selected = await address.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+      return sel?.toString() ?? '';
+    });
+    expect(selected, 'the address can be selected').toBe(expected);
+    const [buttons, text] = [
+      await section.locator('.contact-actions').boundingBox(),
+      await address.boundingBox(),
+    ];
+    if (!buttons || !text) throw new Error('the buttons or the address are not drawn');
+    expect(text.y, 'under the buttons').toBeGreaterThanOrEqual(buttons.y + buttons.height);
+    const fits = await address.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return (
+        r.left >= 0 &&
+        r.right <= document.documentElement.clientWidth &&
+        el.scrollWidth <= el.clientWidth + 1
+      );
+    });
+    expect(fits, 'the address fits a 320px screen').toBe(true);
+  });
+
   test('the header button lands on it, with a way to get in touch in view', async ({ page }) => {
     test.skip(test.info().project.name === 'phone', 'the phone menu hides the button');
     await page.goto('/');

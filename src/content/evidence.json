@@ -12,13 +12,13 @@
       "usedIn": ["src/content/signup.json"]
     },
     {
-      "id": "experience-7-years",
-      "claim": "I've spent over seven years in data, technology and business",
+      "id": "experience-9-years",
+      "claim": "I've spent over nine years in data, technology and business",
       "source": "Marlon, private evidence register v3",
       "scope": "Total working years across data, analytics, AI and sales leadership roles",
       "approved": true,
       "approvedBy": "Marlon Jones",
-      "approvedOn": "2026-12-20",
+      "approvedOn": "2026-12-31",
       "usedIn": ["src/content/hero.json"]
     },
     {
