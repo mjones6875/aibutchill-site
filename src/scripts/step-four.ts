@@ -1,6 +1,6 @@
-// Step 4 of the homepage, the featured prompts (BUILD.md 5.1 item 7 and 5.2, Step 8), and the prompts
-// page, every prompt (BUILD.md 5.2, Step 9). Without this script every prompt there shows, and the
-// filter and Copy buttons stay hidden. With it:
+// Step 4 of the Learn page, the featured prompts (BUILD.md 5.1 item 7 and 5.2, Step 8), and the
+// prompts page, every prompt (BUILD.md 5.2, Step 9). Without this script every prompt there shows,
+// and the filter and Copy buttons stay hidden. With it:
 // - the filter buttons show; each shows its category's cards (or all), and aria-pressed tells
 //   which filter is on; a link to this section picks the filter it names (a path card in Step 3),
 //   or All if it names none

@@ -1,0 +1,176 @@
+---
+// "From busywork to a working process" (the re-plan's approved H4 copy, in src/content/home.json):
+// the five steps of working together, as the v4 mockup's numbered cards in a panel. Each circle's
+// number is the step's place in the list (an ordinal, AGENTS.md rule 6), so the copy never numbers
+// the steps. On phones (640px and narrower) the steps become a sideways swipe row; the page itself
+// never scrolls sideways. The steps hold no links, so the row itself takes keyboard focus (named by
+// the section heading) and the arrow keys scroll it.
+import { home } from '../lib/content';
+
+const t = home.how;
+---
+
+<section class="wrap home-how" aria-labelledby="home-how-title">
+  <div class="panel">
+    <div class="home-how-head">
+      <h2 id="home-how-title" class="home-how-title">
+        {t.title}
+      </h2>
+      <p class="home-how-lead">
+        <svg
+          class="home-how-check"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+        </svg>
+        <span>{t.intro}</span>
+      </p>
+    </div>
+    <div
+      class="home-how-scroll"
+      role="group"
+      tabindex="0"
+      aria-labelledby="home-how-title"
+      data-home-row
+    >
+      <ol class="home-how-row" role="list">
+        {t.steps.map((s, i) => (
+          <li class="home-step">
+            <span class="home-step-n" aria-hidden="true">
+              {i + 1}
+            </span>
+            <strong class="home-step-name">{s.name}</strong>
+            <span class="home-step-text">{s.text}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-how {
+    padding-bottom: 64px;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .home-how-head,
+  .home-step {
+    overflow-wrap: anywhere;
+  }
+
+  .home-how-head {
+    max-width: 760px;
+    margin-bottom: 22px;
+  }
+
+  .home-how-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+
+  .home-how-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .home-how-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  /* Room for the 3px focus ring and its 3px gap around the row. */
+  .home-how-scroll {
+    padding: 8px;
+    margin: -8px;
+  }
+
+  .home-how-row {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+  }
+
+  /* A card never grows past its place in the row (min-width: 0), so a long word wraps inside it. */
+  .home-step {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .home-step-n {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--amber);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    flex: none;
+  }
+
+  .home-step-name {
+    font-family: var(--font-heading);
+    font-size: 21px;
+    line-height: 1.2;
+  }
+
+  .home-step-text {
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  /* Phones: a sideways swipe row; the page itself never scrolls sideways. */
+  @media (max-width: 640px) {
+    .home-how-scroll {
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: 8px;
+      scrollbar-width: none;
+    }
+
+    .home-how-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .home-how-row {
+      display: flex;
+      gap: 14px;
+    }
+
+    .home-step {
+      flex: 0 0 84%;
+      scroll-snap-align: start;
+    }
+  }
+</style>

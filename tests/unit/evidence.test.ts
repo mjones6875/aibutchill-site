@@ -413,8 +413,8 @@ describe('evidence register', () => {
   );
 
   // Every number in every prompt of the library (digits, or a number word) must sit inside an
-  // approved claim for prompts.json, featured or not, since the homepage and the prompts page show
-  // them (Codex R23-5). A failure names the prompt and the field, never the text.
+  // approved claim for prompts.json, featured or not, since the Learn page and the prompts page
+  // show them (Codex R23-5). A failure names the prompt and the field, never the text.
   it('every number in every prompt is covered by an approved entry', () => {
     const file = 'src/content/prompts.json';
     const lib = loadContent(file);

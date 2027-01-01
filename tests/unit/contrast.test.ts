@@ -42,6 +42,9 @@ const PAIRS: [string, string, number][] = [
   ['accent', 'surface', 4.5],
   ['accent', 'accent-soft', 4.5],
   ['#ffffff', 'accent', 4.5],
+  // The homepage's navy band: its secondary text, and the amber focus ring there (3 for a ring).
+  ['on-accent-muted', 'accent', 4.5],
+  ['amber', 'accent', 3],
   ['amber-text', 'amber-soft', 4.5],
   ['amber-ink', 'surface', 4.5],
   ['amber-ink', 'accent-soft', 4.5],

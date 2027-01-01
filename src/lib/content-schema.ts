@@ -293,10 +293,11 @@ export const stepTwoSchema = z.strictObject({
   }),
 });
 
-// The prompt library (BUILD.md section 7), shown on the homepage (featured) and the prompts page.
+// The prompt library (BUILD.md section 7), shown on the Learn page (featured) and the prompts page.
 // Every prompt has a fill-in slot in [BRACKETS]; a prompt that asks the visitor to paste something
-// ([PASTE ...]) must be marked, so it shows "Remove private details first."; every category has
-// a featured prompt, so no homepage filter is ever empty. Messages name the field, never the text.
+// ([PASTE ...]) must be marked, so it shows "Remove private details first."; every category has a
+// featured prompt, so no filter on the Learn page is ever empty. Messages name the field, never the
+// text.
 const PROMPT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PASTE_SLOT = /\[PASTE\b/i;
 const prompt = z.strictObject({
@@ -360,7 +361,8 @@ export const promptsSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['categories', i],
-          message: 'needs at least one featured prompt, or its homepage filter would be empty',
+          message:
+            'needs at least one featured prompt, or its filter on the Learn page would be empty',
         });
       }
     });
@@ -447,7 +449,36 @@ export const stepThreeSchema = z.strictObject({
     .length(3),
 });
 
-export const homeSchema = z.strictObject({ pageTitle: text });
+// The business homepage (the re-plan's approved H1 to H8 copy), top to bottom. Its links stay on
+// this site. The layout needs exactly 3 service cards (each with its own icon), 5 steps (numbered
+// by their place) and 3 values; the problems list can grow or shrink, but never to zero.
+const nameText = z.strictObject({ name: text, text });
+export const homeSchema = z.strictObject({
+  pageTitle: text,
+  description: text,
+  hero: z.strictObject({
+    eyebrow: text,
+    headline: text,
+    sub: text,
+    primaryButton: siteLink,
+    secondaryButton: siteLink,
+  }),
+  problems: z.strictObject({ title: text, intro: text, items: z.array(nameText).min(1) }),
+  services: z.strictObject({
+    title: text,
+    intro: text,
+    cards: z.array(z.strictObject({ name: text, text, outcome: text, link: siteLink })).length(3),
+  }),
+  how: z.strictObject({ title: text, intro: text, steps: z.array(nameText).length(5) }),
+  proof: z.strictObject({ title: text, intro: text, note: text, link: siteLink }),
+  founder: z.strictObject({
+    title: text,
+    text,
+    values: z.array(nameText).length(3),
+    link: siteLink,
+  }),
+  cta: z.strictObject({ heading: text, text, button: siteLink }),
+});
 
 // The Learn page (the beginner hub, built from the homepage's learning sections): its tab title and
 // the summary search engines show.

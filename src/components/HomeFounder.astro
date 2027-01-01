@@ -1,0 +1,152 @@
+---
+// "Hi, I'm Marlon." (the re-plan's approved H6 copy, in src/content/home.json): the founder
+// section, laid out as the v4 mockup's photo beside the text, with the three values and a link to
+// About. Until the new portrait arrives it reuses the hero's graduation photo, with the hero's
+// approved description (src/content/hero.json), like the mockup. Astro's Picture writes the AVIF
+// and WebP copies and strips the photo's metadata.
+import { Picture } from 'astro:assets';
+import photo from '../assets/marlon-grad.jpg';
+import { home, hero } from '../lib/content';
+
+const t = home.founder;
+---
+
+<section class="wrap home-founder" aria-labelledby="home-founder-title">
+  <div class="home-founder-art">
+    <div class="deco home-founder-circle" aria-hidden="true"></div>
+    <Picture
+      src={photo}
+      formats={['avif', 'webp']}
+      widths={[440, 880]}
+      sizes="(max-width: 520px) 100vw, 440px"
+      alt={hero.photo.alt}
+      loading="lazy"
+      class="home-founder-photo"
+    />
+  </div>
+  <div class="home-founder-copy">
+    <h2 id="home-founder-title" class="home-founder-title">
+      {t.title}
+    </h2>
+    <p class="home-founder-text">{t.text}</p>
+    <ul class="home-founder-values" role="list">
+      {t.values.map((v) => (
+        <li class="home-founder-value">
+          <svg
+            class="home-founder-check"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12.5l4.5 4.5L19 7.5"></path>
+          </svg>
+          <span>
+            <strong>{v.name}</strong> {v.text}
+          </span>
+        </li>
+      ))}
+    </ul>
+    <a class="home-founder-link" href={t.link.href}>
+      {t.link.label}
+    </a>
+  </div>
+</section>
+
+<style>
+  .home-founder {
+    position: relative;
+    padding-top: 72px;
+    padding-bottom: 64px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 44px;
+    align-items: center;
+  }
+
+  .home-founder-art {
+    position: relative;
+    flex: 1 1 320px;
+    min-width: 0;
+    max-width: 440px;
+  }
+
+  .home-founder-circle {
+    width: 90%;
+    aspect-ratio: 1;
+    left: -20px;
+    top: -10px;
+    background: var(--amber-soft);
+  }
+
+  .home-founder-art :global(.home-founder-photo) {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: clamp(340px, 90vw, 460px);
+    object-fit: cover;
+    object-position: 50% 38%;
+    border-radius: 200px 200px 32px 32px;
+    box-shadow: 0 30px 70px -30px rgba(31, 29, 26, 0.4);
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .home-founder-copy {
+    flex: 1 1 440px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .home-founder-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+  }
+
+  .home-founder-text {
+    margin: 0 0 16px;
+    color: var(--muted);
+  }
+
+  .home-founder-values {
+    list-style: none;
+    margin: 0 0 22px;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .home-founder-value {
+    display: flex;
+    gap: 10px;
+  }
+
+  .home-founder-value strong {
+    display: block;
+    color: var(--text);
+  }
+
+  .home-founder-check {
+    flex: none;
+    margin-top: 4px;
+    color: var(--accent);
+  }
+
+  /* A 44px tap target (AGENTS.md accessibility). */
+  .home-founder-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-weight: 700;
+    color: var(--accent);
+  }
+</style>

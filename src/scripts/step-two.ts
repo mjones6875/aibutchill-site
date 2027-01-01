@@ -1,4 +1,4 @@
-// Step 2 of the homepage (BUILD.md 5.1 item 5, Step 7). Without this script the first example
+// Step 2 of the Learn page (BUILD.md 5.1 item 5, Step 7). Without this script the first example
 // shows and the buttons that pick an example stay hidden. With it:
 // - the buttons show, and each one shows its example and hides the other
 // - aria-pressed tells which example is shown

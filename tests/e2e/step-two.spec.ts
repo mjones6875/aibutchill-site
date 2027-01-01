@@ -1,4 +1,4 @@
-// Step 7 tests: Step 2 of the homepage, "Here's why the prompt matters" (BUILD.md 5.1 item 5 and
+// Step 7 tests: Step 2 of the Learn page, "Here's why the prompt matters" (BUILD.md 5.1 item 5 and
 // Section 10): the example buttons switch and report aria-pressed, the responses are labelled
 // "Example AI response", the dashboard is labelled "Sample data", and the four-part legend is a
 // 2x2 grid on phones. Every expected word comes from src/content/step-two.json (site-copy.ts).
@@ -64,7 +64,7 @@ const runningAnimations = (page: Page) =>
 
 test.describe('Step 2', () => {
   test('shows its heading and introduction from the content file', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const heading = page.getByRole('heading', { level: 2, name: stepTwo.title, exact: true });
     await expect(heading).toBeVisible();
     await expect(talk(page).locator('.talk-eyebrow')).toHaveText(stepTwo.eyebrow);
@@ -74,7 +74,7 @@ test.describe('Step 2', () => {
   });
 
   test('two buttons switch the examples and report aria-pressed', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(talk(page).getByRole('group', { name: stepTwo.tabsLabel })).toBeVisible();
     await expect(talk(page).getByRole('button')).toHaveCount(2);
     await expect(tab(page, 0)).toHaveAttribute('aria-pressed', 'true');
@@ -95,7 +95,7 @@ test.describe('Step 2', () => {
   });
 
   test('the buttons work from the keyboard, with a visible focus ring', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await tab(page, 0).focus();
     // A real Tab press moves to the second button, and Enter and Space both pick.
     await page.keyboard.press('Tab');
@@ -118,7 +118,7 @@ test.describe('Step 2', () => {
   });
 
   test('the example buttons are at least 44px tall and wide', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     for (const i of [0, 1]) {
       const box = await tab(page, i).boundingBox();
       expect(box?.height ?? 0, `button ${i} height`).toBeGreaterThanOrEqual(44);
@@ -127,7 +127,7 @@ test.describe('Step 2', () => {
   });
 
   test('each example shows its prompts, its labelled response and why', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     for (const [i, ex] of EXAMPLES.entries()) {
       await tab(page, i).click();
       const shown = examples(page).nth(i);
@@ -167,7 +167,7 @@ test.describe('Step 2', () => {
   });
 
   test('the first strong response lists the answers from the content file', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const items = examples(page).nth(0).locator('.talk-answer li');
     await expect(items).toHaveCount(stepTwo.dinner.strong.answer.length);
     for (const [i, a] of stepTwo.dinner.strong.answer.entries()) {
@@ -179,7 +179,7 @@ test.describe('Step 2', () => {
   test('the dashboard is labelled as sample data, and its text matches its bars as drawn', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await tab(page, 1).click();
     await settle(page);
     const dash = examples(page).nth(1).locator('.talk-dash');
@@ -256,7 +256,7 @@ test.describe('Step 2', () => {
   });
 
   test('the four-part legend shows each part, as a 2x2 grid on phones', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const items = legendItems(page);
     await expect(items).toHaveCount(4);
     for (const [i, part] of PARTS.entries()) {
@@ -287,7 +287,7 @@ test.describe('Step 2', () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto('/');
+      await page.goto('/learn');
       await tab(page, 1).click();
       await settle(page);
       const boxes = await examples(page)
@@ -320,7 +320,7 @@ test.describe('Step 2', () => {
 
   test('at 320px the legend stays 2x2 and every part fits the screen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    await page.goto('/');
+    await page.goto('/learn');
     for (const i of [0, 1]) {
       await tab(page, i).click();
       await settle(page);
@@ -345,7 +345,7 @@ test.describe('Step 2', () => {
   });
 
   test('axe passes on both examples', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     for (const i of [0, 1]) {
       await tab(page, i).click();
       await settle(page);
@@ -361,7 +361,7 @@ test.describe('Step 2', () => {
     page,
   }) => {
     type Held = Window & { heldBars?: Animation[] };
-    await page.goto('/');
+    await page.goto('/learn');
     await page.evaluate(() => {
       const w = window as Held;
       w.heldBars = [];
@@ -434,7 +434,7 @@ test.describe('Step 2 in forced-colours mode', () => {
     page,
   }) => {
     await page.emulateMedia({ forcedColors: 'active' });
-    await page.goto('/');
+    await page.goto('/learn');
     expect(
       await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
       'forced colours on',
@@ -467,7 +467,7 @@ test.describe('Step 2 in forced-colours mode', () => {
 
   test('the picked example button still looks different from the other', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
-    await page.goto('/');
+    await page.goto('/learn');
     expect(
       await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
       'forced colours on',
@@ -506,7 +506,7 @@ test.describe('Step 2 with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('switching examples moves nothing', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await tab(page, 1).click();
     await expect(examples(page).nth(1)).toBeVisible();
     expect(await runningAnimations(page), 'running animations in Step 2').toBe(0);
@@ -528,7 +528,7 @@ test.describe('Step 2 without JavaScript', () => {
   test('the first example and the legend show, and the buttons that need the script stay hidden', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(talk(page).getByRole('button')).toHaveCount(0);
     await expect(examples(page).nth(0)).toBeVisible();
     await expect(examples(page).nth(1)).toBeHidden();
@@ -549,7 +549,7 @@ test.describe('Step 2 with its scripts blocked', () => {
       blocked.push(route.request().url());
       await route.abort();
     });
-    await page.goto('/');
+    await page.goto('/learn');
     expect(
       blocked.some((u) => u.includes('StepTwo')),
       'the Step 2 script was blocked',

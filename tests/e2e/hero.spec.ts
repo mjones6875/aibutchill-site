@@ -129,7 +129,7 @@ const visibleSlides = (page: Page) =>
 
 test.describe('hero', () => {
   test('every phrase stays on one line and inside its column', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     for (const [i, phrase] of WORDS.entries()) {
       await dots(page).nth(i).click();
       await expect(word(page)).toHaveText(phrase);
@@ -152,7 +152,7 @@ test.describe('hero', () => {
   test('rotates every 3.6 seconds, and the dots follow', async ({ page }) => {
     // The first change must come at exactly 3600 ms, not a moment before.
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
     await page.clock.runFor(3599);
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
@@ -168,7 +168,7 @@ test.describe('hero', () => {
 
   test('the Pause button stops all motion, and Play starts it again', async ({ page }) => {
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(pauseButton(page)).toHaveText(hero.pauseLabel);
     await leaveHero(page);
     const floating = await page
@@ -203,7 +203,7 @@ test.describe('hero', () => {
 
   test('focusing anything in the hero pauses it', async ({ page }) => {
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await page.getByRole('link', { name: hero.workLink.label }).focus();
     await page.clock.runFor(12000);
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
@@ -215,7 +215,7 @@ test.describe('hero', () => {
   test('hovering the hero pauses it', async ({ page }) => {
     test.skip(test.info().project.name !== 'desktop', 'a pointer hover');
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await page.locator('.hero-art').hover();
     await page.clock.runFor(12000);
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
@@ -232,7 +232,7 @@ test.describe('hero', () => {
     }) => {
       test.skip(how === 'hover' && test.info().project.name !== 'desktop', 'a pointer hover');
       await pausedClock(page);
-      await page.goto('/');
+      await page.goto('/learn');
       await leaveHero(page);
       const floats = page.locator('.hero-float, .hero-float-2');
       const states = () =>
@@ -298,7 +298,7 @@ test.describe('hero', () => {
         await route.fulfill({ response, body });
       });
       try {
-        await page.goto('/', { waitUntil: 'commit' });
+        await page.goto('/learn', { waitUntil: 'commit' });
         if (how === 'hover') await page.locator('.hero-art').hover();
         else await page.getByRole('link', { name: hero.workLink.label }).focus();
         await expect(page.locator('html')).not.toHaveClass(/\bmotion-ok\b/);
@@ -326,7 +326,7 @@ test.describe('hero', () => {
   }
 
   test('a dot shows its slide and says which one is current', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(dots(page)).toHaveCount(5);
     await dots(page).nth(3).click();
     await expect(word(page)).toHaveText(WORDS[3] ?? '');
@@ -342,7 +342,7 @@ test.describe('hero', () => {
     page,
   }) => {
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(dots(page).nth(1)).toHaveAttribute('aria-pressed', 'false');
     const result = await dots(page)
       .nth(1)
@@ -381,7 +381,7 @@ test.describe('hero', () => {
     page,
   }) => {
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     const slide = (i: number) => page.locator('[data-hero-slide]').nth(i);
     await expect(slide(0)).toBeVisible();
     expect(await slide(0).evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
@@ -392,7 +392,7 @@ test.describe('hero', () => {
 
   test('turning reduced motion on while the page is open holds on the photo', async ({ page }) => {
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await dots(page).nth(2).click();
     await leaveHero(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -403,11 +403,11 @@ test.describe('hero', () => {
   });
 
   test('the first button lands on Step 1, the second jumps to the prompts', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await page.getByRole('link', { name: hero.primaryButton.label }).click();
     await expect(page).toHaveURL(/#week$/);
     await expect(page.getByRole('heading', { name: stepOne.title })).toBeInViewport();
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(
       page
         .locator('[data-hero]')
@@ -418,7 +418,7 @@ test.describe('hero', () => {
   // axe only checks what is shown, and four slides start hidden, so check each one in turn,
   // once its fade-in and bar growth have finished (mid-fade colors are washed out on purpose).
   test('every slide passes the accessibility checks (axe, WCAG 2.2 AA)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     for (const [i, phrase] of WORDS.entries()) {
       await dots(page).nth(i).click();
       await expect(word(page)).toHaveText(phrase);
@@ -442,7 +442,7 @@ test.describe('hero', () => {
   });
 
   test('the photo is served as AVIF and WebP with its alt text', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const photo = page.getByRole('img', {
       name: PHOTO_ALT,
     });
@@ -473,7 +473,7 @@ test.describe('hero', () => {
         deviceScaleFactor: density,
       });
       await pausedClock(p);
-      await p.goto('/');
+      await p.goto('/learn');
       await expect(word(p)).toHaveText(WORDS[0] ?? '');
       const fit = await p.locator('.hero-photo').evaluate(async (node) => {
         const img = node as HTMLImageElement;
@@ -511,7 +511,7 @@ test.describe('hero', () => {
     for (const width of [320, 390, 640, 700, 1024, 1100, 1280]) {
       const p = await browser.newPage({ viewport: { width, height: 900 } });
       await pausedClock(p);
-      await p.goto('/');
+      await p.goto('/learn');
       await p.mouse.move(width - 1, 1);
       const where = () =>
         p.evaluate(() => {
@@ -559,7 +559,7 @@ test.describe('hero', () => {
     // The rotation timer is paused, so only the dots change slides; CSS animations still run on
     // real time, so the wait ages anything that started at page load.
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     const sinceGrowthStarted = () =>
       page
         .locator('[data-hero-slide]:not([hidden]) .hero-bar-fill')
@@ -582,7 +582,7 @@ test.describe('hero', () => {
     page,
   }) => {
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await dots(page).nth(2).click();
     const chart = page.locator('.hero-bars');
     await expect(chart).toBeVisible();
@@ -644,7 +644,7 @@ test.describe('hero', () => {
   });
 
   test('"See my work" has a 44px tap target', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const box = await page.getByRole('link', { name: hero.workLink.label }).boundingBox();
     expect(box?.height ?? 0, '"See my work" tap target').toBeGreaterThanOrEqual(44);
   });
@@ -655,7 +655,7 @@ test.describe('hero and ticker with reduced motion', () => {
 
   test('nothing moves, the photo holds, and the ticker is one still row', async ({ page }) => {
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
     expect(await visibleSlides(page)).toEqual([{ i: 0, shown: true }]);
     await expect(pauseButton(page)).toBeHidden();
@@ -686,7 +686,7 @@ test.describe('hero and ticker with reduced motion', () => {
   });
 
   test('the still ticker passes the accessibility checks (axe, WCAG 2.2 AA)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const results = await new AxeBuilder({ page })
       .include('.ticker')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -701,7 +701,7 @@ test.describe('hero and ticker without JavaScript', () => {
   test('the photo slide shows, the controls stay hidden and the ticker is still', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(word(page)).toHaveText(WORDS[0] ?? '');
     expect(await visibleSlides(page)).toEqual([{ i: 0, shown: true }]);
     await expect(page.locator('[data-hero-controls]')).toBeHidden();
@@ -715,7 +715,7 @@ test.describe('hero and ticker without JavaScript', () => {
 
 test.describe('ticker', () => {
   test('lists the approved items once for screen readers', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const ticker = page.getByRole('region', { name: tickerCopy.label });
     await expect(ticker.getByRole('listitem')).toHaveCount(tickerCopy.items.length);
     await expect(ticker.locator('ul').first().getByRole('listitem')).toHaveText(tickerCopy.items);
@@ -723,7 +723,7 @@ test.describe('ticker', () => {
   });
 
   test('while moving, the repeat closes the loop and the row does not scroll', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const state = await page.locator('.ticker').evaluate((el) => ({
       repeatShown: getComputedStyle(el.querySelectorAll('ul')[1] ?? el).display === 'flex',
       noScroll: getComputedStyle(el).overflowX === 'hidden',
@@ -738,7 +738,7 @@ test.describe('the hero chart in forced-colours mode', () => {
   test('the bars stay visible against the card, and the low month stands out', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     expect(
       await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
       'forced colours on',
@@ -775,7 +775,7 @@ test.describe('the hero dots in forced-colours mode', () => {
   test('every dot stays visible, and the shown slide is marked', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     expect(
       await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
       'forced colours on',

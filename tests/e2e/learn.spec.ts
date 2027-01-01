@@ -1,6 +1,6 @@
-// The Learn page (the business-first re-plan): the beginner hub with the homepage's learning
-// sections, its own tab title and search summary, and a button at the top that jumps to the
-// prompts. Every expected word comes from the content files (site-copy.ts).
+// The Learn page (the business-first re-plan): the beginner hub with the learning sections that
+// were on the homepage, its own tab title and search summary, and a button at the top that jumps to
+// the prompts. Every expected word comes from the content files (site-copy.ts).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { hero, learn, stepFour, stepOne, steps } from './site-copy';

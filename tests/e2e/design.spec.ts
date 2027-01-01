@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const PAGES = ['/', '/styleguide'];
+const PAGES = ['/', '/learn', '/styleguide'];
 
 for (const path of PAGES) {
   test(`${path} makes no requests to other sites (fonts are self-hosted)`, async ({
