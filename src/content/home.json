@@ -6,9 +6,44 @@
     "headline": "Less busywork. More business.",
     "sub": "I help small businesses simplify repetitive tasks, connect the tools they use, and turn scattered information into reports and workflows they can trust.",
     "primaryButton": { "label": "Discuss a Project", "href": "/about#contact" },
-    "secondaryButton": { "label": "Explore AI Basics", "href": "/learn" }
+    "secondaryButton": { "label": "Explore AI Basics", "href": "/learn" },
+    "tagline": "Built for real workflows, with clear checks and people in control.",
+    "photoAlt": "Laptop displaying an illustrative automation dashboard in a warm workspace.",
+    "example": {
+      "title": "The weekly report",
+      "tag": "Example workflow",
+      "beforeLabel": "Before",
+      "before": "Pull exports from different apps, fix column formats, compare figures, and email the report around for approval.",
+      "afterLabel": "After",
+      "after": "The data comes together automatically, unusual figures get flagged, and you review the report before it goes out.",
+      "chips": ["Connected apps", "Automatic checks", "You approve it"]
+    }
   },
+  "paths": {
+    "title": "Practical AI for people and businesses",
+    "intro": "Pick the path that fits what you need.",
+    "business": {
+      "label": "For businesses",
+      "heading": "I need to automate something.",
+      "links": [
+        { "label": "Explore services", "href": "/services" },
+        { "label": "See my work", "href": "/work" },
+        { "label": "Discuss a project", "href": "/about#contact" }
+      ]
+    },
+    "learner": {
+      "label": "For learners",
+      "heading": "I want to understand AI.",
+      "links": [
+        { "label": "Start learning", "href": "/learn" },
+        { "label": "Browse prompts", "href": "/prompts" },
+        { "label": "AI news coming soon", "href": "/news" }
+      ]
+    }
+  },
+  "swipeHint": "Swipe to see more →",
   "problems": {
+    "eyebrow": "Problems I solve",
     "title": "Sound familiar?",
     "intro": "The everyday tasks that take time away from running your business.",
     "items": [
@@ -35,6 +70,7 @@
     ]
   },
   "services": {
+    "eyebrow": "Services",
     "title": "How I can help",
     "intro": "Start with the work that slows you down. I design practical solutions around your process and the tools you already use.",
     "cards": [
@@ -42,23 +78,27 @@
         "name": "Reporting and data automation",
         "text": "Clean up spreadsheets, combine data, prepare recurring reports, and flag information that needs a closer look.",
         "outcome": "Outcome: Less time preparing reports by hand.",
-        "link": { "label": "Explore this service", "href": "/services#reporting" }
+        "link": { "label": "Explore this service", "href": "/services#reporting" },
+        "photoAlt": "Laptop showing an illustrative business report dashboard on a sunlit desk."
       },
       {
         "name": "Business process automation",
         "text": "Connect everyday apps and help routine requests, documents, reminders, and approvals move to the right place.",
         "outcome": "Outcome: Fewer manual handoffs and missed steps.",
-        "link": { "label": "Explore this service", "href": "/services#process" }
+        "link": { "label": "Explore this service", "href": "/services#process" },
+        "photoAlt": "Person viewing a simplified automated workflow diagram on a desktop monitor."
       },
       {
         "name": "AI-assisted operations",
         "text": "Use AI to help find information, review documents, and summarize issues, with people checking important results.",
         "outcome": "Outcome: Faster access to information your team can review.",
-        "link": { "label": "Explore this service", "href": "/services#ai-ops" }
+        "link": { "label": "Explore this service", "href": "/services#ai-ops" },
+        "photoAlt": "Laptop showing an illustrative AI document summary with edit and approve options."
       }
     ]
   },
   "how": {
+    "eyebrow": "How it works",
     "title": "From busywork to a working process",
     "intro": "I keep the process clear, show you what is being built, and test it before you rely on it.",
     "steps": [
@@ -85,12 +125,14 @@
     ]
   },
   "proof": {
+    "eyebrow": "Proof in practice",
     "title": "See the work behind the words",
     "intro": "Explore projects in business operations, data, and AI. Each example explains the problem, the approach, and what was actually delivered.",
     "note": "Independent client case studies will be added as those projects are completed and approved for sharing.",
     "link": { "label": "Explore My Work", "href": "/work" }
   },
   "founder": {
+    "eyebrow": "Meet the founder",
     "title": "Hi, I'm Marlon.",
     "text": "My background is in data, automation, and practical AI. I also help run a wellness business, so I understand how quickly routine tasks can pile up. I like building useful systems that people can understand, check, and keep using.",
     "values": [

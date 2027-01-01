@@ -1,8 +1,8 @@
 ---
-// "Hi, I'm Marlon." (the re-plan's approved H6 copy, in src/content/home.json): the founder
-// section, laid out as the v4 mockup's photo beside the text, with the three values and a link to
-// About. Until the new portrait arrives it reuses the hero's graduation photo, with the hero's
-// approved description (src/content/hero.json), like the mockup. Astro's Picture writes the AVIF
+// "Hi, I'm Marlon." (the re-plan's approved H6 copy and the round-2 eyebrow, in
+// src/content/home.json): the founder section, laid out as the v4 mockup's photo beside the text,
+// with the three values and a link to About. It shows the real graduation photo (Marlon,
+// 2027-01-01), with the hero's approved description (src/content/hero.json), like the mockup. Astro's Picture writes the AVIF
 // and WebP copies and strips the photo's metadata.
 import { Picture } from 'astro:assets';
 import photo from '../assets/marlon-grad.jpg';
@@ -25,6 +25,7 @@ const t = home.founder;
     />
   </div>
   <div class="home-founder-copy">
+    <p class="eyebrow eyebrow-amber">{t.eyebrow}</p>
     <h2 id="home-founder-title" class="home-founder-title">
       {t.title}
     </h2>

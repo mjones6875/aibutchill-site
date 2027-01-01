@@ -1,7 +1,8 @@
 ---
-// "Sound familiar?" (the re-plan's approved H2 copy, in src/content/home.json): the everyday
-// problems a business owner should recognise, as the v4 mockup's cards. On phones (640px and
-// narrower) the cards become a sideways swipe row; the page itself never scrolls sideways. The
+// "Sound familiar?" (the re-plan's approved H2 copy and the round-2 eyebrow and swipe hint, in
+// src/content/home.json): the everyday problems a business owner should recognise, as the v4
+// mockup's cards. On phones (640px and narrower) the cards become a sideways swipe row, with the
+// hint above it (shown on phones only); the page itself never scrolls sideways. The
 // cards hold no links, so the row itself takes keyboard focus (named by the section heading) and
 // the arrow keys scroll it. The icons are decoration, by place in the list (they repeat after the
 // fifth card).
@@ -13,6 +14,7 @@ const t = home.problems;
 <section class="home-problems" aria-labelledby="home-problems-title">
   <div class="wrap">
     <div class="home-problems-head">
+      <p class="eyebrow eyebrow-amber">{t.eyebrow}</p>
       <h2 id="home-problems-title" class="home-problems-title">
         {t.title}
       </h2>
@@ -35,6 +37,7 @@ const t = home.problems;
         <span>{t.intro}</span>
       </p>
     </div>
+    <p class="swipe-hint">{home.swipeHint}</p>
     <div
       class="home-problems-scroll"
       role="group"

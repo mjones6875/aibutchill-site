@@ -239,6 +239,25 @@ describe('content schema rules', () => {
     expect([...classes].sort((a, b) => a - b)).toEqual([...BAR_HEIGHTS].sort((a, b) => a - b));
   });
 
+  // The Learn hero's link for business visitors stays on this site.
+  it.each([
+    [
+      'an outside address',
+      (h: Record<string, unknown>) =>
+        void (h['helpLink'] = { label: 'x', href: 'https://github.com' }),
+    ],
+    [
+      'an anchor instead of a page',
+      (h: Record<string, unknown>) => void (h['helpLink'] = { label: 'x', href: '#prompts' }),
+    ],
+    ['no help link', (h: Record<string, unknown>) => void delete h['helpLink']],
+  ])('the Learn hero refuses a help link with %s', (_label, change) => {
+    const h = structuredClone(readJson('src/content/hero.json')) as Record<string, unknown>;
+    expect(heroSchema.safeParse(h).success, 'the file as it is').toBe(true);
+    change(h);
+    expect(heroSchema.safeParse(h).success).toBe(false);
+  });
+
   it('the chart refuses a bar height with no CSS class', () => {
     const hero = readJson('src/content/hero.json') as { dashboard: { bars: object[] } };
     const bars = [{ month: 'Jan', height: 50, low: false }];
@@ -557,20 +576,34 @@ describe('content schema rules', () => {
     expect(stepsSchema.safeParse({ ...steps, cards: steps.cards.slice(0, 3) }).success).toBe(false);
   });
 
-  // The business homepage's layout needs exactly 3 service cards (each with its own icon), 5 steps
-  // (numbered by their place) and 3 values, and at least one problem; its links stay on this site.
+  // The business homepage's layout needs exactly 3 service cards (each with its own icon and
+  // photo), 5 steps (numbered by their place) and 3 values, and at least one problem, chip and path
+  // link; its links stay on this site, and the example card's tag says it is an example.
+  type Section = { eyebrow?: string };
+  type PathCard = { links: { href: string }[]; extra?: string };
   type Home = {
-    hero: { primaryButton: { href: string } };
-    problems: { items: object[] };
-    services: { cards: { link: { href: string } }[] };
-    how: { steps: object[] };
-    founder: { values: object[] };
+    hero: {
+      primaryButton: { href: string };
+      tagline?: string;
+      photoAlt?: string;
+      example: { tag: string; chips: string[]; extra?: string };
+    };
+    paths: { business: PathCard; learner: PathCard };
+    swipeHint?: string;
+    problems: Section & { items: object[] };
+    services: Section & { cards: { link: { href: string }; photoAlt?: string }[] };
+    how: Section & { steps: object[] };
+    proof: Section;
+    founder: Section & { values: object[] };
     cta?: object;
     extra?: string;
   };
   const homeFile = (): Home => structuredClone(readJson('src/content/home.json')) as Home;
-  it('the homepage file passes its schema', () => {
+  it('the homepage file passes its schema, and an example tag may be worded another way', () => {
     expect(homeSchema.safeParse(homeFile()).success).toBe(true);
+    const h = homeFile();
+    h.hero.example.tag = 'An example of a workflow';
+    expect(homeSchema.safeParse(h).success).toBe(true);
   });
   it.each<[string, (h: Home) => void]>([
     ['2 service cards', (h) => void h.services.cards.pop()],
@@ -587,6 +620,28 @@ describe('content schema rules', () => {
     ],
     ['an unknown field', (h) => void (h.extra = 'x')],
     ['a missing section', (h) => void delete h.cta],
+    ['a missing tagline', (h) => void delete h.hero.tagline],
+    ['a missing hero photo description', (h) => void delete h.hero.photoAlt],
+    ['an example tag that does not say example', (h) => void (h.hero.example.tag = 'Workflow')],
+    [
+      'an example tag with "example" only inside a longer word',
+      (h) => void (h.hero.example.tag = 'Examples ahead'),
+    ],
+    ['an example with no chips', (h) => void (h.hero.example.chips = [])],
+    ['an unknown field in the example', (h) => void (h.hero.example.extra = 'x')],
+    ['a path with no links', (h) => void (h.paths.business.links = [])],
+    [
+      'an outside link on a path',
+      (h) => void (h.paths.learner.links[0]!.href = 'https://github.com'),
+    ],
+    ['an unknown field in a path', (h) => void (h.paths.learner.extra = 'x')],
+    ['a missing swipe hint', (h) => void delete h.swipeHint],
+    ['a missing problems eyebrow', (h) => void delete h.problems.eyebrow],
+    ['a missing services eyebrow', (h) => void delete h.services.eyebrow],
+    ['a missing steps eyebrow', (h) => void delete h.how.eyebrow],
+    ['a missing proof eyebrow', (h) => void delete h.proof.eyebrow],
+    ['a missing founder eyebrow', (h) => void delete h.founder.eyebrow],
+    ['a service card with no photo description', (h) => void delete h.services.cards[1]!.photoAlt],
   ])('the homepage refuses %s', (_label, change) => {
     const h = homeFile();
     change(h);
@@ -596,6 +651,8 @@ describe('content schema rules', () => {
   // The Services page always has 3 services (the homepage's 3 cards link to them, each with its own
   // icon); each id is an anchor, lowercase words and dashes, used once; its links stay on this site.
   type Services = {
+    lead?: string;
+    limits?: { points: string[]; extra?: string };
     labels: { example?: string };
     services: { id: string; problems: string[]; deliverables: string[]; oversight?: string }[];
     faqs: object[];
@@ -624,6 +681,10 @@ describe('content schema rules', () => {
     ['a missing label', (s) => void delete s.labels.example],
     ['an outside link', (s) => void (s.cta.button.href = 'https://cmgetfit.com')],
     ['an unknown field', (s) => void (s.extra = 'x')],
+    ['a missing lead', (s) => void delete s.lead],
+    ['a missing "What AI won\'t do" section', (s) => void delete s.limits],
+    ['no points in "What AI won\'t do"', (s) => void (s.limits!.points = [])],
+    ['an unknown field in "What AI won\'t do"', (s) => void (s.limits!.extra = 'x')],
   ])('the Services page refuses %s', (_label, change) => {
     const s = servicesFile();
     change(s);

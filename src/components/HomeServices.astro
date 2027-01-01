@@ -1,19 +1,27 @@
 ---
-// "How I can help" (the re-plan's approved H3 copy, in src/content/home.json): the three services
-// at a glance, as the v4 mockup's cards, each linking to its own section on the Services page.
-// The cards sit side by side on wide screens and stack on phones. The icons are decoration, by
-// place in the list (always 3 cards; src/components/ServiceIcon.astro). The service photos come
-// later.
+// "How I can help" (the re-plan's approved H3 copy and the round-2 eyebrow, in
+// src/content/home.json): the three services at a glance, as the v4 mockup's cards, each linking to
+// its own section on the Services page. The cards sit side by side on wide screens and stack on
+// phones. Each card shows its illustration (P2 to P4, AI-generated images of made-up screens),
+// chosen by place in the list like its icon (always 3 cards; src/components/ServiceIcon.astro),
+// with the description from the content. The image masters carry no metadata
+// (tests/unit/images.test.ts).
+import { Picture } from 'astro:assets';
+import reportingPhoto from '../assets/home-service-reporting.jpg';
+import processPhoto from '../assets/home-service-process.jpg';
+import aiOpsPhoto from '../assets/home-service-operations.jpg';
 import { home } from '../lib/content';
 import ServiceIcon from './ServiceIcon.astro';
 
 const t = home.services;
+const photos = [reportingPhoto, processPhoto, aiOpsPhoto];
 ---
 
 <section class="wrap home-services" aria-labelledby="home-services-title">
   <div class="deco home-services-circle" aria-hidden="true"></div>
   <div class="home-services-inner">
     <div class="home-services-head">
+      <p class="eyebrow eyebrow-amber">{t.eyebrow}</p>
       <h2 id="home-services-title" class="home-services-title">
         {t.title}
       </h2>
@@ -39,6 +47,15 @@ const t = home.services;
     <ul class="home-services-grid" role="list">
       {t.cards.map((c, i) => (
         <li class="home-service">
+          <Picture
+            src={photos[i % photos.length] ?? reportingPhoto}
+            formats={['avif', 'webp']}
+            widths={[400, 800]}
+            sizes="(max-width: 720px) 100vw, 380px"
+            alt={c.photoAlt}
+            loading="lazy"
+            class="home-service-photo"
+          />
           <ServiceIcon i={i} />
           <h3 class="home-service-name">{c.name}</h3>
           <p class="home-service-text">{c.text}</p>
@@ -127,6 +144,15 @@ const t = home.services;
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+
+  .home-service :global(.home-service-photo) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 18px;
   }
 
   .home-service-name {

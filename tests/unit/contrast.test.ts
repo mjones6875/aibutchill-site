@@ -99,6 +99,11 @@ const PAIRS: [string, string, number][] = [
   // the band.
   ['text', 'paper-alt', 4.5],
   ['accent', 'paper-alt', 4.5],
+  // Round 2 (re-plan PR 4): the example card's Before label and chips, and the amber labels on the
+  // navy path card and the navy "What AI won't do" card.
+  ['warn-text', 'inset', 4.5],
+  ['text', 'amber-soft', 4.5],
+  ['amber', 'accent', 4.5],
   // Focus rings must stand out from what's behind them (WCAG 1.4.11, 3:1).
   ['accent', 'paper', 3],
   ['accent', 'surface', 3],

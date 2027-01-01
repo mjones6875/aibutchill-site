@@ -1,0 +1,159 @@
+---
+// The Before / After card beside the homepage's hero text (the round-2 H1.example copy Marlon
+// approved, in src/content/home.json), as the v4 mockup's card: the title and its tag saying it is
+// an example (the schema requires that), the Before box, an arrow, the After box and the chips. The
+// card is a named group (its title and tag), not a heading, so the page's outline stays the
+// sections. The boxes and chips keep a transparent border, which forced-colour modes draw.
+import { home } from '../lib/content';
+
+const e = home.hero.example;
+---
+
+<div class="home-example" role="group" aria-labelledby="home-example-title home-example-tag">
+  <div class="home-example-head">
+    <strong id="home-example-title" class="home-example-title">
+      {e.title}
+    </strong>
+    <span id="home-example-tag" class="home-example-tag">
+      {e.tag}
+    </span>
+  </div>
+  <div class="home-example-box home-example-before">
+    <span class="home-example-label">{e.beforeLabel}</span>
+    <p class="home-example-text">{e.before}</p>
+  </div>
+  <svg
+    class="home-example-arrow"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 4v16M6 14l6 6 6-6"></path>
+  </svg>
+  <div class="home-example-box home-example-after">
+    <span class="home-example-label">{e.afterLabel}</span>
+    <p class="home-example-text">{e.after}</p>
+  </div>
+  <ul class="home-example-chips" role="list">
+    {e.chips.map((c) => (
+      <li class="home-example-chip">{c}</li>
+    ))}
+  </ul>
+</div>
+
+<style>
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .home-example {
+    position: relative;
+    z-index: 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 32px;
+    padding: 26px;
+    box-shadow: 0 30px 70px -34px rgba(31, 29, 26, 0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .home-example-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .home-example-title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+  }
+
+  .home-example-tag {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+  }
+
+  .home-example-box {
+    border: 1px solid transparent;
+    border-radius: 18px;
+    padding: 14px 16px;
+  }
+
+  .home-example-before {
+    background: var(--inset);
+  }
+
+  .home-example-after {
+    background: var(--success-soft);
+  }
+
+  .home-example-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .home-example-before .home-example-label {
+    color: var(--warn-text);
+  }
+
+  .home-example-after .home-example-label {
+    color: var(--success-text);
+  }
+
+  .home-example-text {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: var(--text);
+  }
+
+  .home-example-arrow {
+    align-self: center;
+    color: var(--accent);
+  }
+
+  .home-example-chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .home-example-chip {
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--amber-soft);
+    color: var(--text);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+  }
+
+  /* Forced-colour modes keep an SVG's own colour (measured), so the arrow takes the text colour. */
+  @media (forced-colors: active) {
+    .home-example-arrow {
+      color: CanvasText;
+    }
+  }
+</style>

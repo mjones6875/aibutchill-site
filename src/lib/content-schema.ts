@@ -113,6 +113,8 @@ export const heroSchema = z.strictObject({
   secondaryButton: localLink,
   workText: text,
   workLink: localLink,
+  // The link for business visitors, beside the work link, to the Services page.
+  helpLink: siteLink,
   dotsLabel: text,
   pauseLabel: text,
   playLabel: text,
@@ -449,10 +451,18 @@ export const stepThreeSchema = z.strictObject({
     .length(3),
 });
 
-// The business homepage (the re-plan's approved H1 to H8 copy), top to bottom. Its links stay on
-// this site. The layout needs exactly 3 service cards (each with its own icon), 5 steps (numbered
-// by their place) and 3 values; the problems list can grow or shrink, but never to zero.
+// The business homepage (the re-plan's approved H1 to H8 copy and the round-2 copy Marlon approved
+// on 2027-01-01), top to bottom. Its links stay on this site. The layout needs exactly 3 service
+// cards (each with its own icon and photo), 5 steps (numbered by their place) and 3 values; the
+// problems list, the example's chips and each path's links can grow or shrink, but never to zero.
+// The hero's example card shows an illustration, not a real result, so its tag must say it is an
+// example. Nothing on the page is exempt from the evidence check: a number here needs an entry.
 const nameText = z.strictObject({ name: text, text });
+const exampleTag = text.refine(
+  (s) => /\bexample\b/i.test(s),
+  'must say it is an example (like "Example workflow"): the card shows an illustration, not a real result',
+);
+const pathCard = z.strictObject({ label: text, heading: text, links: z.array(siteLink).min(1) });
 export const homeSchema = z.strictObject({
   pageTitle: text,
   description: text,
@@ -462,16 +472,43 @@ export const homeSchema = z.strictObject({
     sub: text,
     primaryButton: siteLink,
     secondaryButton: siteLink,
+    tagline: text,
+    photoAlt: text,
+    example: z.strictObject({
+      title: text,
+      tag: exampleTag,
+      beforeLabel: text,
+      before: text,
+      afterLabel: text,
+      after: text,
+      chips: z.array(text).min(1),
+    }),
   }),
-  problems: z.strictObject({ title: text, intro: text, items: z.array(nameText).min(1) }),
-  services: z.strictObject({
+  paths: z.strictObject({ title: text, intro: text, business: pathCard, learner: pathCard }),
+  swipeHint: text,
+  problems: z.strictObject({
+    eyebrow: text,
     title: text,
     intro: text,
-    cards: z.array(z.strictObject({ name: text, text, outcome: text, link: siteLink })).length(3),
+    items: z.array(nameText).min(1),
   }),
-  how: z.strictObject({ title: text, intro: text, steps: z.array(nameText).length(5) }),
-  proof: z.strictObject({ title: text, intro: text, note: text, link: siteLink }),
+  services: z.strictObject({
+    eyebrow: text,
+    title: text,
+    intro: text,
+    cards: z
+      .array(z.strictObject({ name: text, text, outcome: text, link: siteLink, photoAlt: text }))
+      .length(3),
+  }),
+  how: z.strictObject({
+    eyebrow: text,
+    title: text,
+    intro: text,
+    steps: z.array(nameText).length(5),
+  }),
+  proof: z.strictObject({ eyebrow: text, title: text, intro: text, note: text, link: siteLink }),
   founder: z.strictObject({
+    eyebrow: text,
     title: text,
     text,
     values: z.array(nameText).length(3),
@@ -504,8 +541,8 @@ export const contactSchema = z.strictObject({
   formNote: text,
 });
 
-// The Services page (the re-plan's approved SV1 to SV4 copy and the six labels Marlon approved on
-// 2026-12-31), top to bottom. Always 3 services, as the homepage has 3 service cards (each with its
+// The Services page (the re-plan's approved SV1 to SV4 copy, the six labels Marlon approved on
+// 2026-12-31, and the round-2 lead and "What AI won't do" he approved on 2027-01-01), top to bottom. Always 3 services, as the homepage has 3 service cards (each with its
 // own icon); each service's id is its anchor on the page, which its homepage card links to, so the
 // ids start with a letter and use lowercase letters, digits and single dashes, each used once among
 // the services (the page's tests check no id is used twice on the page). The oversight line is
@@ -517,6 +554,7 @@ export const servicesSchema = z
     description: text,
     eyebrow: text,
     title: text,
+    lead: text,
     intro: text,
     labels: z.strictObject({
       problems: text,
@@ -544,6 +582,7 @@ export const servicesSchema = z
         }),
       )
       .length(3),
+    limits: z.strictObject({ eyebrow: text, title: text, points: z.array(text).min(1) }),
     faqTitle: text,
     faqs: z.array(z.strictObject({ question: text, answer: text })).min(1),
     cta: z.strictObject({ heading: text, text, button: siteLink }),

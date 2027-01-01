@@ -1,10 +1,16 @@
 ---
-// The business homepage's first screen (the re-plan's approved H1 copy, in src/content/home.json):
-// the eyebrow, the headline, the sub and two buttons, laid out as the v4 mockup's Home hero. The
-// headline breaks after its first sentence (". "), and the second line gets the amber highlight;
-// a headline with one sentence shows on one line. The mockup's byline and example card have no
-// approved copy yet, so they are left out.
+// The business homepage's first screen (the re-plan's approved H1 copy and the round-2 tagline and
+// example card, in src/content/home.json), laid out as the v4 mockup's Home hero: on the left the
+// eyebrow, the headline, the sub, two buttons and the tagline; on the right the workspace
+// illustration (P1, an AI-generated image with no figures on its screen, described in the content)
+// with the Before / After example card over its lower edge. The two sides stack on narrow screens.
+// The headline breaks after its first sentence (". "), and the second line gets the amber
+// highlight; a headline with one sentence shows on one line. Astro's Picture writes the AVIF and
+// WebP copies; the image's master carries no metadata (tests/unit/images.test.ts).
+import { Picture } from 'astro:assets';
+import photo from '../assets/home-hero-workspace.jpg';
 import { home } from '../lib/content';
+import HomeExample from './HomeExample.astro';
 
 const t = home.hero;
 const cut = t.headline.indexOf('. ');
@@ -34,6 +40,22 @@ const rest = cut === -1 ? '' : t.headline.slice(cut + 2);
         {t.secondaryButton.label}
       </a>
     </div>
+    <p class="home-hero-tagline">{t.tagline}</p>
+  </div>
+  <div class="home-hero-art">
+    <div class="deco home-hero-circle" aria-hidden="true"></div>
+    <div class="deco home-hero-ring" aria-hidden="true"></div>
+    <Picture
+      src={photo}
+      formats={['avif', 'webp']}
+      widths={[560, 1120]}
+      sizes="(max-width: 960px) 100vw, 560px"
+      alt={t.photoAlt}
+      loading="eager"
+      fetchpriority="high"
+      class="home-hero-photo"
+    />
+    <HomeExample />
   </div>
 </section>
 
@@ -42,6 +64,10 @@ const rest = cut === -1 ? '' : t.headline.slice(cut + 2);
     position: relative;
     padding-top: 64px;
     padding-bottom: 56px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 48px;
+    align-items: center;
   }
 
   .home-hero-dots {
@@ -55,7 +81,7 @@ const rest = cut === -1 ? '' : t.headline.slice(cut + 2);
   .home-hero-copy {
     position: relative;
     z-index: 1;
-    max-width: 820px;
+    flex: 1 1 480px;
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -68,7 +94,7 @@ const rest = cut === -1 ? '' : t.headline.slice(cut + 2);
   .home-hero-title {
     font-family: var(--font-heading);
     font-weight: 800;
-    font-size: clamp(46px, 5.6vw, 80px);
+    font-size: clamp(44px, 5vw, 72px);
     line-height: 1;
     letter-spacing: -0.03em;
     margin: 0 0 18px;
@@ -98,5 +124,62 @@ const rest = cut === -1 ? '' : t.headline.slice(cut + 2);
 
   .home-hero-actions .btn {
     max-width: 100%;
+  }
+
+  .home-hero-tagline {
+    margin: 18px 0 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .home-hero-art {
+    position: relative;
+    flex: 1 1 420px;
+    min-width: 0;
+    padding: 24px 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .home-hero-circle {
+    width: 86%;
+    aspect-ratio: 1;
+    right: -40px;
+    top: -10px;
+    background: var(--amber-soft);
+  }
+
+  .home-hero-ring {
+    width: 70%;
+    aspect-ratio: 1;
+    left: -30px;
+    bottom: -30px;
+    border: 2px solid var(--accent);
+    opacity: 0.35;
+  }
+
+  .home-hero-art :global(.home-hero-photo) {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 32px;
+    box-shadow: 0 30px 70px -30px rgba(31, 29, 26, 0.4);
+  }
+
+  /* The example card sits over the illustration's lower edge, a little to the left. */
+  .home-hero-art :global(.home-example) {
+    margin: -96px 0 0 -16px;
+    max-width: 92%;
+  }
+
+  @media (max-width: 640px) {
+    .home-hero-art :global(.home-example) {
+      margin: -40px 10px 0;
+      max-width: none;
+    }
   }
 </style>

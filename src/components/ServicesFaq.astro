@@ -3,12 +3,13 @@
 // Marlon approved, in src/content/services.json), as the v4 mockup's list of questions that open
 // to their answers. Each is a native details element, so it opens and closes by pointer, by Enter
 // or Space, and without JavaScript. Each question is a 44px target (the mockup drew them smaller).
+// It sits beside "What AI won't do" on wide screens (src/pages/services.astro).
 import { services } from '../lib/content';
 
 const t = services;
 ---
 
-<section class="wrap services-faq" aria-labelledby="services-faq-title">
+<section class="services-faq" aria-labelledby="services-faq-title">
   <div class="services-faq-inner">
     <h2 id="services-faq-title" class="services-faq-title">
       {t.faqTitle}
@@ -24,12 +25,12 @@ const t = services;
 
 <style>
   .services-faq {
-    padding-bottom: 64px;
+    flex: 1 1 420px;
+    min-width: 0;
   }
 
   /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
   .services-faq-inner {
-    max-width: 760px;
     min-width: 0;
     overflow-wrap: anywhere;
     display: flex;

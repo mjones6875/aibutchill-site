@@ -1,0 +1,164 @@
+---
+// The two ways in, right under the homepage's hero (the round-2 H1b copy Marlon approved, in
+// src/content/home.json), as the v4 mockup's pair of cards: the business card on the navy island
+// and the learner card on white, each with its small label, the visitor's statement and its links
+// to pages that exist (the News link says it is coming soon). The cards sit side by side on wide
+// screens and stack on phones. The arrows are decoration (an SVG, never text), so each link's name
+// is its label. The navy card is a dark island, so its focus ring turns amber (.on-dark); in
+// forced-colour modes its transparent border draws its edge.
+import { home } from '../lib/content';
+
+const t = home.paths;
+const cards = [
+  { card: t.business, dark: true },
+  { card: t.learner, dark: false },
+];
+---
+
+<section class="wrap home-paths" aria-labelledby="home-paths-title">
+  <div class="home-paths-head">
+    <h2 id="home-paths-title" class="home-paths-title">
+      {t.title}
+    </h2>
+    <p class="home-paths-intro">{t.intro}</p>
+  </div>
+  <ul class="home-paths-grid" role="list">
+    {cards.map(({ card, dark }) => (
+      <li class:list={['home-path', { 'home-path-dark on-dark': dark }]}>
+        <p class="home-path-label">{card.label}</p>
+        <h3 class="home-path-heading">{card.heading}</h3>
+        <ul class="home-path-links" role="list">
+          {card.links.map((l) => (
+            <li>
+              <a class="home-path-link" href={l.href}>
+                {l.label}
+                <svg
+                  class="home-path-arrow"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6"></path>
+                </svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .home-paths {
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .home-paths-head,
+  .home-path {
+    overflow-wrap: anywhere;
+  }
+
+  .home-paths-head {
+    text-align: center;
+    max-width: 700px;
+    margin: 0 auto 26px;
+  }
+
+  .home-paths-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+
+  .home-paths-intro {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .home-paths-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    gap: 20px;
+  }
+
+  /* A card never grows past its place in the grid (min-width: 0), so a long word wraps inside it. */
+  .home-path {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 32px;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .home-path-dark {
+    background: var(--accent);
+    color: #fff;
+    border: 2px solid transparent;
+  }
+
+  .home-path-label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--amber-ink);
+  }
+
+  .home-path-dark .home-path-label {
+    color: var(--amber);
+  }
+
+  .home-path-heading {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 30px;
+    line-height: 1.15;
+  }
+
+  .home-path-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  /* A 44px tap target (AGENTS.md accessibility). */
+  .home-path-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--tap);
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .home-path-dark .home-path-link {
+    color: #fff;
+  }
+
+  .home-path-arrow {
+    flex: none;
+  }
+</style>

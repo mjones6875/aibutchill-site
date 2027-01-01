@@ -56,6 +56,27 @@
   margin: 0 0 16px;
 }
 
+/* The amber section label above a heading (the v4 mockup's pills). */
+.eyebrow-amber {
+  background: var(--amber);
+  color: var(--text);
+}
+
+/* The hint above a swipe row: shown only on phones (640px and narrower), where the row scrolls. */
+.swipe-hint {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .swipe-hint {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

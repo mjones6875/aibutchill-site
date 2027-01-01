@@ -1,6 +1,8 @@
 // The business homepage (the business-first re-plan): every section in the v4 mockup's order with
-// its approved words, every link, the services in columns on wide screens and stacked on phones,
-// the problems and the steps as swipe rows on phones that the keyboard can scroll, forced colours,
+// its approved words (round 1 and round 2), the hero's tagline and example card beside the text,
+// the two paths, the section eyebrows, every link, the illustrations loaded with their
+// descriptions, the services in columns on wide screens and stacked on phones, the problems and
+// the steps as swipe rows on phones (with their hint) that the keyboard can scroll, forced colours,
 // 320px and doubled text, no JavaScript, and axe. Every expected word comes from the content files
 // (site-copy.ts); every check reads what is drawn.
 import AxeBuilder from '@axe-core/playwright';
@@ -15,14 +17,20 @@ const services = (page: Page) => page.locator('.home-service');
 const steps = (page: Page) => page.locator('ol.home-how-row > li');
 const values = (page: Page) => page.locator('.home-founder-value');
 const rows = (page: Page) => page.locator('[data-home-row]');
+const example = (page: Page) => page.locator('.home-example');
+const paths = (page: Page) => page.locator('.home-path');
+const hints = (page: Page) => page.locator('.swipe-hint');
 const ctaLink = (page: Page) => page.locator('.cta-band').getByRole('link');
 // The first link with this name (the hero's Discuss a Project button comes before the closing one).
 const link = (page: Page, name: string) =>
   main(page).getByRole('link', { name, exact: true }).first();
+/** The two path cards' links, business first, as the content lists them. */
+const PATH_LINKS = [...home.paths.business.links, ...home.paths.learner.links];
 
 /** The section headings, top to bottom, as the mockup orders them. */
 const HEADINGS = [
   home.hero.headline,
+  home.paths.title,
   home.problems.title,
   home.services.title,
   home.how.title,
@@ -64,18 +72,20 @@ const rowsOutsideScreen = (page: Page) =>
 /** Each drawn card's contents that sit outside the card, or hold text wider than their own box. */
 const cardSpill = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('.home-problem, .home-service, .home-step')].flatMap(
-      (card, i) => {
-        const box = card.getBoundingClientRect();
-        return [...card.querySelectorAll('*')]
-          .filter((el) => {
-            const r = el.getBoundingClientRect();
-            const wider = el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
-            return r.width > 0 && (r.left < box.left - 0.5 || r.right > box.right + 0.5 || wider);
-          })
-          .map((el) => `card ${i}: ${el.getAttribute('class') ?? el.tagName}`);
-      },
-    ),
+    [
+      ...document.querySelectorAll(
+        '.home-example, .home-path, .home-problem, .home-service, .home-step',
+      ),
+    ].flatMap((card, i) => {
+      const box = card.getBoundingClientRect();
+      return [...card.querySelectorAll('*')]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          const wider = el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+          return r.width > 0 && (r.left < box.left - 0.5 || r.right > box.right + 0.5 || wider);
+        })
+        .map((el) => `card ${i}: ${el.getAttribute('class') ?? el.tagName}`);
+    }),
   );
 
 // The parts that must always sit inside the screen. The problem and step cards are left out: on
@@ -84,6 +94,15 @@ const cardSpill = (page: Page) =>
 const PARTS = [
   '.home-hero-copy > *',
   '.home-hero-actions .btn',
+  // The illustration and the card, not their box: its decorative circles run past its edge on
+  // purpose (measured: to 340px on a 320px screen), and the page clips them.
+  '.home-hero-art img',
+  '.home-example',
+  '.home-example > *',
+  '.home-paths-head > *',
+  '.home-path',
+  '.home-path > *',
+  '.swipe-hint',
   '.home-problems-head > *',
   '.home-services-head > *',
   '.home-service',
@@ -164,6 +183,147 @@ test.describe('the business homepage', () => {
     await expect(page.locator('.home-hero-sub')).toHaveText(h.sub);
   });
 
+  test('the tagline sits under the buttons, and the example card beside the text on a wide screen', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const tagline = page.locator('.home-hero-tagline');
+    await expect(tagline).toHaveText(home.hero.tagline);
+    const [actions, line] = [
+      await page.locator('.home-hero-actions').boundingBox(),
+      await tagline.boundingBox(),
+    ];
+    if (!actions || !line) throw new Error('the buttons or the tagline are not drawn');
+    expect(line.y, 'the tagline is under the buttons').toBeGreaterThanOrEqual(
+      actions.y + actions.height - 1,
+    );
+    // The card's words, in the mockup's order, and the tag saying it is an example.
+    const e = home.hero.example;
+    const card = example(page);
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAccessibleName(`${e.title} ${e.tag}`);
+    await expect(card.locator('.home-example-title')).toHaveText(e.title);
+    await expect(card.locator('.home-example-tag')).toHaveText(e.tag);
+    expect(e.tag, 'the tag says it is an example').toMatch(/\bexample\b/i);
+    await expect(card.locator('.home-example-label')).toHaveText([e.beforeLabel, e.afterLabel]);
+    await expect(card.locator('.home-example-text')).toHaveText([e.before, e.after]);
+    await expect(card.locator('ul.home-example-chips')).toHaveAttribute('role', 'list');
+    await expect(card.locator('.home-example-chip')).toHaveText(e.chips);
+    const tops = await card
+      .locator('.home-example-before, .home-example-arrow, .home-example-after, ul')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+    expect(
+      tops.every((y, i) => y > (tops[i - 1] ?? -1)),
+      `before, arrow, after, chips: ${tops}`,
+    ).toBe(true);
+    // Beside the text on a wide screen, under it on a phone; over the illustration's lower edge.
+    const [copy, box, photo] = [
+      await page.locator('.home-hero-copy').boundingBox(),
+      await card.boundingBox(),
+      await page.locator('.home-hero-art img').boundingBox(),
+    ];
+    if (!copy || !box || !photo) throw new Error('a hero part is not drawn');
+    if (isPhone()) expect(box.y, 'under the text').toBeGreaterThan(copy.y + copy.height - 1);
+    else expect(box.x, 'beside the text').toBeGreaterThanOrEqual(copy.x + copy.width - 1);
+    expect(box.y, 'over the illustration').toBeLessThan(photo.y + photo.height);
+    expect(box.y, 'below the illustration top').toBeGreaterThan(photo.y);
+  });
+
+  test('the two paths show their labels, statements and links, the business card on navy', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page.locator('.home-paths-intro')).toHaveText(home.paths.intro);
+    await expect(page.locator('ul.home-paths-grid')).toHaveAttribute('role', 'list');
+    await expect(paths(page)).toHaveCount(2);
+    for (const [i, c] of [home.paths.business, home.paths.learner].entries()) {
+      const card = paths(page).nth(i);
+      await expect(card.locator('.home-path-label')).toHaveText(c.label);
+      await expect(card.getByRole('heading', { level: 3 })).toHaveText(c.heading);
+      await expect(card.locator('ul.home-path-links')).toHaveAttribute('role', 'list');
+      const drawn = await card.getByRole('link').evaluateAll((els) =>
+        els.map((el) => ({
+          label: el.textContent?.trim() ?? '',
+          href: el.getAttribute('href') ?? '',
+        })),
+      );
+      expect(drawn, `card ${i} links`).toEqual(c.links);
+      // Each link's name is its label alone: the arrow is decoration.
+      for (const l of c.links) {
+        await expect(card.getByRole('link', { name: l.label, exact: true })).toHaveCount(1);
+      }
+    }
+    // The business card is the navy island (amber focus ring), the learner card is light.
+    const bg = await paths(page).evaluateAll((els) =>
+      els.map((el) => ({
+        color: getComputedStyle(el).backgroundColor,
+        dark: el.classList.contains('on-dark'),
+      })),
+    );
+    const accent = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--accent)';
+      document.body.append(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    });
+    expect(bg[0]).toEqual({ color: accent, dark: true });
+    expect(bg[1]?.dark).toBe(false);
+    expect(bg[1]?.color).not.toBe(accent);
+    // Side by side on a wide screen, stacked on a phone.
+    const lefts = await paths(page).evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().left)),
+    );
+    expect(new Set(lefts).size, 'columns').toBe(isPhone() ? 1 : 2);
+  });
+
+  test('each section below the paths shows its eyebrow right above its heading', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    for (const s of [home.problems, home.services, home.how, home.proof, home.founder]) {
+      const h = main(page).getByRole('heading', { level: 2, name: s.title, exact: true });
+      const eyebrow = page.locator('.eyebrow-amber', { hasText: s.eyebrow }).first();
+      await expect(eyebrow, s.title).toHaveText(s.eyebrow);
+      await expect(eyebrow, s.title).toBeVisible();
+      // The eyebrow comes just before its heading, in the same part of the page.
+      const sameParent = await eyebrow.evaluate(
+        (el, title) => el.nextElementSibling?.textContent?.trim() === title,
+        s.title,
+      );
+      expect(sameParent, `${s.title}: the eyebrow is just before its heading`).toBe(true);
+      const [a, b] = [await eyebrow.boundingBox(), await h.boundingBox()];
+      if (!a || !b) throw new Error(`${s.title}: not drawn`);
+      expect(b.y, `${s.title}: drawn above its heading`).toBeGreaterThanOrEqual(a.y + a.height - 1);
+      expect(b.y - (a.y + a.height), `${s.title}: close above it`).toBeLessThan(40);
+    }
+  });
+
+  test('the swipe hint shows above each row on a phone, and not on a wide screen', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(hints(page)).toHaveCount(2);
+    await expect(hints(page)).toHaveText([home.swipeHint, home.swipeHint]);
+    for (const i of [0, 1]) {
+      const hint = hints(page).nth(i);
+      if (!isPhone()) {
+        await expect(hint, `hint ${i}`).toBeHidden();
+        continue;
+      }
+      await expect(hint, `hint ${i}`).toBeVisible();
+      // Each hint sits right above its own row.
+      const isBeforeRow = await hint.evaluate(
+        (el) => el.nextElementSibling?.hasAttribute('data-home-row') === true,
+      );
+      expect(isBeforeRow, `hint ${i} is just before its row`).toBe(true);
+      const [a, b] = [await hint.boundingBox(), await rows(page).nth(i).boundingBox()];
+      if (!a || !b) throw new Error(`hint ${i} or its row is not drawn`);
+      expect(b.y, `hint ${i} above its row`).toBeGreaterThanOrEqual(a.y + a.height - 1);
+    }
+  });
+
   test('the problems, services, steps, proof, founder and closing words are all drawn', async ({
     page,
   }) => {
@@ -207,15 +367,30 @@ test.describe('the business homepage', () => {
     }
   });
 
-  test('the founder photo loads, with the approved description', async ({ page }) => {
+  test('every image loads, with its approved description', async ({ page }) => {
     await page.goto('/');
-    const img = page.locator('.home-founder-art img');
-    await img.scrollIntoViewIfNeeded();
-    await expect(img).toHaveAttribute('alt', hero.photo.alt);
-    await expect(img).toBeVisible();
-    await expect
-      .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
-      .toBe(true);
+    const images: [string, string][] = [
+      ['.home-hero-art img', home.hero.photoAlt],
+      ...home.services.cards.map(
+        (c, i) => [`.home-service >> nth=${i} >> img`, c.photoAlt] as [string, string],
+      ),
+      ['.home-founder-art img', hero.photo.alt],
+    ];
+    expect(await main(page).locator('img').count(), 'no other image').toBe(images.length);
+    for (const [sel, alt] of images) {
+      const img = page.locator(sel);
+      await img.scrollIntoViewIfNeeded();
+      await expect(img, sel).toHaveAttribute('alt', alt);
+      await expect(img, sel).toBeVisible();
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), sel)
+        .toBe(true);
+    }
+    // Each service card shows its own illustration (by place, like its icon).
+    const sources = await services(page)
+      .locator('img')
+      .evaluateAll((els) => els.map((el) => (el as HTMLImageElement).currentSrc));
+    expect(new Set(sources).size, 'three different illustrations').toBe(3);
   });
 
   test('every link goes where the content says, and is at least 44px tall', async ({ page }) => {
@@ -223,6 +398,7 @@ test.describe('the business homepage', () => {
     const expected = [
       home.hero.primaryButton,
       home.hero.secondaryButton,
+      ...PATH_LINKS,
       ...home.services.cards.map((c) => c.link),
       home.proof.link,
       home.founder.link,
@@ -313,6 +489,7 @@ test.describe('the business homepage', () => {
     const stops = [
       link(page, home.hero.primaryButton.label),
       link(page, home.hero.secondaryButton.label),
+      ...PATH_LINKS.map((l) => paths(page).getByRole('link', { name: l.label, exact: true })),
       rows(page).nth(0),
       ...home.services.cards.map((_c, i) => services(page).nth(i).getByRole('link')),
       rows(page).nth(1),
@@ -330,22 +507,34 @@ test.describe('the business homepage', () => {
       expect(ring.style, `stop ${i} focus ring`).toBe('solid');
       expect(ring.width, `stop ${i} focus ring`).toBeGreaterThan(0);
     }
-    // On the navy band the ring turns amber, or it would vanish into the band.
-    const onBand = await ctaLink(page).evaluate((el) => {
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--amber)';
-      document.body.append(probe);
-      const amber = getComputedStyle(probe).color;
-      probe.remove();
-      const band = el.closest('.cta-band');
-      return {
-        ring: getComputedStyle(el).outlineColor,
-        amber,
-        band: band ? getComputedStyle(band).backgroundColor : '',
-      };
-    });
-    expect(onBand.ring, 'the ring on the navy band').toBe(onBand.amber);
-    expect(onBand.ring, 'the ring differs from the band').not.toBe(onBand.band);
+    // On the navy band and the navy path card the ring turns amber, or it would vanish into them.
+    const businessLink = paths(page)
+      .nth(0)
+      .getByRole('link', { name: home.paths.business.links[0]?.label ?? '?', exact: true });
+    for (const [name, el, island] of [
+      ['the navy band', ctaLink(page), '.cta-band'],
+      ['the navy path card', businessLink, '.home-path'],
+    ] as const) {
+      await el.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(el, name).toBeFocused();
+      const onDark = await el.evaluate((node, sel) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--amber)';
+        document.body.append(probe);
+        const amber = getComputedStyle(probe).color;
+        probe.remove();
+        const box = node.closest(sel);
+        return {
+          ring: getComputedStyle(node).outlineColor,
+          amber,
+          back: box ? getComputedStyle(box).backgroundColor : '',
+        };
+      }, island);
+      expect(onDark.ring, `the ring on ${name}`).toBe(onDark.amber);
+      expect(onDark.ring, `the ring differs from ${name}`).not.toBe(onDark.back);
+    }
     // Each row is named by its section's heading.
     await expect(rows(page).nth(0)).toHaveAccessibleName(home.problems.title);
     await expect(rows(page).nth(1)).toHaveAccessibleName(home.how.title);
@@ -442,19 +631,46 @@ test.describe('the business homepage in forced-colours mode', () => {
       return { canvasText };
     });
     const edges = await page.evaluate(() =>
-      [...document.querySelectorAll('.home-problem, .home-service, .home-step, .cta-band')].map(
-        (el) => {
-          const s = getComputedStyle(el);
-          return { color: s.borderTopColor, width: parseFloat(s.borderTopWidth) };
-        },
-      ),
+      [
+        ...document.querySelectorAll(
+          '.home-example, .home-example-tag, .home-example-box, .home-example-chip, .home-path, .home-problem, .home-service, .home-step, .cta-band',
+        ),
+      ].map((el) => {
+        const s = getComputedStyle(el);
+        return { color: s.borderTopColor, width: parseFloat(s.borderTopWidth) };
+      }),
     );
     expect(edges.length).toBe(
-      home.problems.items.length + home.services.cards.length + home.how.steps.length + 1,
+      1 +
+        1 +
+        2 +
+        home.hero.example.chips.length +
+        2 +
+        home.problems.items.length +
+        home.services.cards.length +
+        home.how.steps.length +
+        1,
     );
     for (const [i, e] of edges.entries()) {
       expect(e.color, `edge ${i}`).toBe(system.canvasText);
       expect(e.width, `edge ${i}`).toBeGreaterThan(0);
+    }
+    // The example's arrow takes the system text colour, and each path arrow the colour of its
+    // link's words, so neither vanishes on the system background.
+    expect(
+      await page.locator('.home-example-arrow').evaluate((el) => getComputedStyle(el).color),
+    ).toBe(system.canvasText);
+    const arrows = await page.locator('.home-path-link').evaluateAll((els) =>
+      els.map((el) => ({
+        link: getComputedStyle(el).color,
+        arrow: getComputedStyle(el.querySelector('svg') ?? el).color,
+        width: el.querySelector('svg')?.getBoundingClientRect().width ?? 0,
+      })),
+    );
+    expect(arrows.length).toBe(PATH_LINKS.length);
+    for (const a of arrows) {
+      expect(a.arrow, 'a path arrow').toBe(a.link);
+      expect(a.width, 'a path arrow').toBeGreaterThan(0);
     }
     expect(
       await steps(page)
@@ -488,6 +704,10 @@ test.describe('the business homepage without JavaScript', () => {
     await expect(problems(page)).toHaveCount(home.problems.items.length);
     await expect(services(page)).toHaveCount(home.services.cards.length);
     await expect(steps(page)).toHaveCount(home.how.steps.length);
+    await expect(example(page)).toBeVisible();
+    await expect(page.locator('.home-hero-tagline')).toBeVisible();
+    await expect(paths(page).getByRole('link')).toHaveCount(PATH_LINKS.length);
+    await expect(main(page).locator('img')).toHaveCount(home.services.cards.length + 2);
     await expect(ctaLink(page)).toHaveAttribute('href', home.cta.button.href);
     await expect(link(page, home.hero.primaryButton.label)).toHaveAttribute(
       'href',

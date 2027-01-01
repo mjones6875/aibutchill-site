@@ -1,11 +1,12 @@
 ---
 // The business homepage (the business-first re-plan): the v4 mockup's Home layout with the
-// approved H1 to H8 copy, top to bottom: the hero, the kente stripe, the problems, the services,
-// how it works, the proof, the founder and the closing call to action. Each section's words are in
-// src/content/home.json, with the tab title and search summary. The learning sections are on the
-// Learn page (src/pages/learn.astro).
+// approved H1 to H8 copy and the round-2 copy, top to bottom: the hero (with the example card), the
+// kente stripe, the two paths, the problems, the services, how it works, the proof, the founder and
+// the closing call to action. Each section's words are in src/content/home.json, with the tab
+// title and search summary. The learning sections are on the Learn page (src/pages/learn.astro).
 import Base from '../layouts/Base.astro';
 import HomeHero from '../components/HomeHero.astro';
+import HomePaths from '../components/HomePaths.astro';
 import HomeProblems from '../components/HomeProblems.astro';
 import HomeServices from '../components/HomeServices.astro';
 import HomeHow from '../components/HomeHow.astro';
@@ -18,6 +19,7 @@ import { home } from '../lib/content';
 <Base title={home.pageTitle} description={home.description} noindex>
   <HomeHero />
   <div class="kente" aria-hidden="true"></div>
+  <HomePaths />
   <HomeProblems />
   <HomeServices />
   <HomeHow />

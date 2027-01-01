@@ -1,6 +1,7 @@
 ---
-// The top of the Services page (the re-plan's approved SV1 copy, in src/content/services.json): the
-// eyebrow, the page title and the introduction, laid out as the v4 mockup's Services top.
+// The top of the Services page (the re-plan's approved SV1 copy and the round-2 lead, in
+// src/content/services.json): the eyebrow, the page title, the lead with its check mark and the
+// introduction, laid out as the v4 mockup's Services top.
 import { services } from '../lib/content';
 
 const t = services;
@@ -15,6 +16,24 @@ const t = services;
     <h1 id="services-title" class="services-top-title">
       {t.title}
     </h1>
+    <p class="services-top-lead">
+      <svg
+        class="services-top-check"
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+      </svg>
+      <span>{t.lead}</span>
+    </p>
     <p class="services-top-intro">{t.intro}</p>
   </div>
 </section>
@@ -71,6 +90,29 @@ const t = services;
     line-height: 1;
     letter-spacing: -0.03em;
     margin: 0 0 18px;
+  }
+
+  .services-top-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 14px;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .services-top-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  /* Forced-colour modes keep an SVG's own colour (measured), so the mark takes the text colour. */
+  @media (forced-colors: active) {
+    .services-top-check {
+      color: CanvasText;
+    }
   }
 
   .services-top-intro {
