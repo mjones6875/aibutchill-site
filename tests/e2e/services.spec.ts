@@ -148,6 +148,9 @@ test.describe('the Services page', () => {
   });
 
   test('each homepage card opens its service, drawn below the sticky header', async ({ page }) => {
+    // Six jumps, each measured for up to 5 s, so a slow runner still ends on the measurement's own
+    // message rather than the default 30 s test limit.
+    test.setTimeout(60_000);
     for (const [width, [i, s]] of [...services.services.entries()].flatMap((e) =>
       [1280, 320].map((w) => [w, e] as const),
     )) {
@@ -159,20 +162,28 @@ test.describe('the Services page', () => {
       await expect(page).toHaveURL(new RegExp(`/services#${s.id}$`));
       const name = cards(page).nth(i).getByRole('heading', { level: 2 });
       await expect(name).toBeInViewport();
-      const headerBottom = await page
-        .locator('.topbar')
-        .evaluate((el) => el.getBoundingClientRect().bottom);
-      const cardTop = await cards(page)
-        .nth(i)
-        .evaluate((el) => el.getBoundingClientRect().top);
-      expect(cardTop, `${s.id} at ${width}px lands below the header`).toBeGreaterThanOrEqual(
-        headerBottom - 1,
-      );
-      // And close below it, not far down the screen (measured: 25 to 91px at 320, 390 and 1280px).
-      expect(
-        cardTop - headerBottom,
-        `${s.id} at ${width}px lands close below the header`,
-      ).toBeLessThanOrEqual(100);
+      // Measured once the page has settled. Once on CI the first reading found the service 89px from
+      // the top under a 126px header; the retry, 15 local runs and a run on a slowed CPU landed
+      // right. The cause is not proven (most likely a late font or layout shift). A service that
+      // never settles below the header still fails.
+      await page.evaluate(() => document.fonts.ready);
+      await expect(async () => {
+        const headerBottom = await page
+          .locator('.topbar')
+          .evaluate((el) => el.getBoundingClientRect().bottom);
+        const cardTop = await cards(page)
+          .nth(i)
+          .evaluate((el) => el.getBoundingClientRect().top);
+        expect(cardTop, `${s.id} at ${width}px lands below the header`).toBeGreaterThanOrEqual(
+          headerBottom - 1,
+        );
+        // And close below it, not far down the screen (measured: 25 to 91px at 320, 390 and
+        // 1280px).
+        expect(
+          cardTop - headerBottom,
+          `${s.id} at ${width}px lands close below the header`,
+        ).toBeLessThanOrEqual(100);
+      }).toPass({ timeout: 5000 });
     }
   });
 
