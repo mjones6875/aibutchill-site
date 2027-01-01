@@ -1,26 +1,27 @@
 ---
-// Homepage (BUILD.md 5.1). For now it shows the learning sections, the same as the Learn page
-// (src/pages/learn.astro): the hero, kente stripe and ticker, the 4-step overview, Step 1, Step 2,
-// Step 3 (the path cards) and Step 4 (the featured prompts). The re-plan's next step replaces it
-// with the business homepage. The page title is in src/content/home.json.
+// The business homepage (the business-first re-plan): the v4 mockup's Home layout with the
+// approved H1 to H8 copy, top to bottom: the hero, the kente stripe, the problems, the services,
+// how it works, the proof, the founder and the closing call to action. Each section's words are in
+// src/content/home.json, with the tab title and search summary. The learning sections are on the
+// Learn page (src/pages/learn.astro).
 import Base from '../layouts/Base.astro';
-import Hero from '../components/Hero.astro';
-import Ticker from '../components/Ticker.astro';
-import FourSteps from '../components/FourSteps.astro';
-import StepOne from '../components/StepOne.astro';
-import StepTwo from '../components/StepTwo.astro';
-import StepThree from '../components/StepThree.astro';
-import StepFour from '../components/StepFour.astro';
+import HomeHero from '../components/HomeHero.astro';
+import HomeProblems from '../components/HomeProblems.astro';
+import HomeServices from '../components/HomeServices.astro';
+import HomeHow from '../components/HomeHow.astro';
+import HomeProof from '../components/HomeProof.astro';
+import HomeFounder from '../components/HomeFounder.astro';
+import HomeCta from '../components/HomeCta.astro';
 import { home } from '../lib/content';
 ---
 
-<Base title={home.pageTitle} noindex>
-  <Hero />
+<Base title={home.pageTitle} description={home.description} noindex>
+  <HomeHero />
   <div class="kente" aria-hidden="true"></div>
-  <Ticker />
-  <FourSteps />
-  <StepOne />
-  <StepTwo />
-  <StepThree />
-  <StepFour />
+  <HomeProblems />
+  <HomeServices />
+  <HomeHow />
+  <HomeProof />
+  <HomeFounder />
+  <HomeCta />
 </Base>

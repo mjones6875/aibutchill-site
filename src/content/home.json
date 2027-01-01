@@ -1,3 +1,117 @@
 {
-  "pageTitle": "AI, but chill"
+  "pageTitle": "Business Automation and Practical AI · AI, but chill",
+  "description": "Practical AI and workflow automation for growing businesses. Simplify reports, connect apps, and reduce repetitive work with Marlon Jones.",
+  "hero": {
+    "eyebrow": "Practical business automation",
+    "headline": "Less busywork. More business.",
+    "sub": "I help small businesses simplify repetitive tasks, connect the tools they use, and turn scattered information into reports and workflows they can trust.",
+    "primaryButton": { "label": "Discuss a Project", "href": "/about#contact" },
+    "secondaryButton": { "label": "Explore AI Basics", "href": "/learn" }
+  },
+  "problems": {
+    "title": "Sound familiar?",
+    "intro": "The everyday tasks that take time away from running your business.",
+    "items": [
+      {
+        "name": "Manual spreadsheets",
+        "text": "Copying, cleaning, and checking the same information every week."
+      },
+      {
+        "name": "Repetitive reports",
+        "text": "Pulling numbers from different places before anyone can use them."
+      },
+      {
+        "name": "Disconnected apps",
+        "text": "Re-entering information because the tools you use do not talk to each other."
+      },
+      {
+        "name": "Lost information",
+        "text": "Searching through emails, folders, and messages for an answer you know exists."
+      },
+      {
+        "name": "Missed follow-ups",
+        "text": "Requests and approvals waiting in an inbox until somebody remembers them."
+      }
+    ]
+  },
+  "services": {
+    "title": "How I can help",
+    "intro": "Start with the work that slows you down. I design practical solutions around your process and the tools you already use.",
+    "cards": [
+      {
+        "name": "Reporting and data automation",
+        "text": "Clean up spreadsheets, combine data, prepare recurring reports, and flag information that needs a closer look.",
+        "outcome": "Outcome: Less time preparing reports by hand.",
+        "link": { "label": "Explore this service", "href": "/services" }
+      },
+      {
+        "name": "Business process automation",
+        "text": "Connect everyday apps and help routine requests, documents, reminders, and approvals move to the right place.",
+        "outcome": "Outcome: Fewer manual handoffs and missed steps.",
+        "link": { "label": "Explore this service", "href": "/services" }
+      },
+      {
+        "name": "AI-assisted operations",
+        "text": "Use AI to help find information, review documents, and summarize issues, with people checking important results.",
+        "outcome": "Outcome: Faster access to information your team can review.",
+        "link": { "label": "Explore this service", "href": "/services" }
+      }
+    ]
+  },
+  "how": {
+    "title": "From busywork to a working process",
+    "intro": "I keep the process clear, show you what is being built, and test it before you rely on it.",
+    "steps": [
+      {
+        "name": "Discover",
+        "text": "You show me the process, where it slows down, and what a useful result would look like."
+      },
+      {
+        "name": "Design",
+        "text": "I outline the workflow, the tools involved, the checks, and what stays in human hands."
+      },
+      {
+        "name": "Build",
+        "text": "I create a working version around the agreed scope, using existing tools where they fit."
+      },
+      {
+        "name": "Validate",
+        "text": "We compare the results with your current process, review exceptions, and address issues."
+      },
+      {
+        "name": "Support",
+        "text": "I document the workflow, explain how to use it, and agree on any ongoing support it needs."
+      }
+    ]
+  },
+  "proof": {
+    "title": "See the work behind the words",
+    "intro": "Explore projects in business operations, data, and AI. Each example explains the problem, the approach, and what was actually delivered.",
+    "note": "Independent client case studies will be added as those projects are completed and approved for sharing.",
+    "link": { "label": "Explore My Work", "href": "/work" }
+  },
+  "founder": {
+    "title": "Hi, I'm Marlon.",
+    "text": "My background is in data, automation, and practical AI. I also help run a wellness business, so I understand how quickly routine tasks can pile up. I like building useful systems that people can understand, check, and keep using.",
+    "values": [
+      {
+        "name": "Reliable by design",
+        "text": "Clear checks, testing, and documentation matter as much as getting a workflow to run."
+      },
+      {
+        "name": "People stay in charge",
+        "text": "Sensitive decisions and important results stay subject to human review."
+      },
+      {
+        "name": "Plain English",
+        "text": "I explain what a system does, what it needs, and where its limits are."
+      }
+    ],
+    "link": { "label": "Get to know me", "href": "/about" }
+  },
+  "cta": {
+    "heading": "What process is taking up too much of your time?",
+    "text": "Tell me where work gets stuck. I'll help you explore whether a practical automation could make it easier.",
+    "button": { "label": "Discuss a Project", "href": "/about#contact" }
+  }
 }

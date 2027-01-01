@@ -1,0 +1,207 @@
+---
+// "How I can help" (the re-plan's approved H3 copy, in src/content/home.json): the three services
+// at a glance, as the v4 mockup's cards, each linking to the Services page. The
+// cards sit side by side on wide screens and stack on phones. The icons are decoration, by place
+// in the list (always 3 cards). The service photos come later.
+import { home } from '../lib/content';
+
+const t = home.services;
+---
+
+<section class="wrap home-services" aria-labelledby="home-services-title">
+  <div class="deco home-services-circle" aria-hidden="true"></div>
+  <div class="home-services-inner">
+    <div class="home-services-head">
+      <h2 id="home-services-title" class="home-services-title">
+        {t.title}
+      </h2>
+      <p class="home-services-lead">
+        <svg
+          class="home-services-check"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+        </svg>
+        <span>{t.intro}</span>
+      </p>
+    </div>
+    <ul class="home-services-grid" role="list">
+      {t.cards.map((c, i) => (
+        <li class="home-service">
+          <span class="home-service-icon" aria-hidden="true">
+            <svg
+              width="26"
+              height="26"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              {i === 0 && (
+                <>
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <path d="M7 16v-4M12 16V8M17 16v-6" />
+                </>
+              )}
+              {i === 1 && (
+                <>
+                  <circle cx="5" cy="6" r="2.5" />
+                  <circle cx="19" cy="6" r="2.5" />
+                  <circle cx="12" cy="18" r="2.5" />
+                  <path d="M7.5 6h9M6.5 8.2l4.2 7.6M17.5 8.2l-4.2 7.6" />
+                </>
+              )}
+              {i === 2 && (
+                <>
+                  <path d="M4 5h16v11H9l-5 4z" />
+                  <path d="M8 10h8M8 13h5" />
+                </>
+              )}
+            </svg>
+          </span>
+          <h3 class="home-service-name">{c.name}</h3>
+          <p class="home-service-text">{c.text}</p>
+          <p class="home-service-outcome">{c.outcome}</p>
+          <a class="home-service-link" href={c.link.href}>
+            {c.link.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .home-services {
+    position: relative;
+    padding-top: 72px;
+    padding-bottom: 64px;
+  }
+
+  .home-services-circle {
+    width: 420px;
+    height: 420px;
+    right: -160px;
+    top: 20px;
+    background: var(--accent-soft);
+  }
+
+  .home-services-inner {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .home-services-head,
+  .home-service {
+    overflow-wrap: anywhere;
+  }
+
+  .home-services-head {
+    max-width: 760px;
+    margin-bottom: 24px;
+  }
+
+  .home-services-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+
+  .home-services-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .home-services-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  .home-services-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    gap: 20px;
+  }
+
+  /* A card never grows past its place in the grid (min-width: 0), so a long word wraps inside it. */
+  .home-service {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card-lg);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .home-service-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  .home-service-name {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .home-service-text {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .home-service-outcome {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--success-text);
+    background: var(--success-soft);
+    border-radius: 14px;
+    padding: 10px 14px;
+  }
+
+  /* A 44px tap target (AGENTS.md accessibility). */
+  .home-service-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: var(--tap);
+    margin-top: auto;
+    font-weight: 700;
+    color: var(--accent);
+  }
+</style>

@@ -31,7 +31,7 @@ test.describe('the 4 steps', () => {
   test('four cards link to their step sections, and the first lands on Step 1', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const cards = page.locator('.steps-card');
     await expect(cards).toHaveCount(4);
     const hrefs = await cards.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
@@ -48,7 +48,7 @@ test.describe('the 4 steps', () => {
     page,
   }) => {
     test.skip(!isPhone(), 'the phone layout');
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(page.getByText(steps.hint)).toBeVisible();
     const row = page.locator('.steps-row');
     expect(
@@ -79,7 +79,7 @@ test.describe('the 4 steps', () => {
 
 test.describe('Step 1', () => {
   test('typing updates the prompt, and the ChatGPT link carries it encoded', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(typed(page)).toHaveText(stepOne.typedEmpty);
     await fridge(page).fill('chicken, rice & eggs?');
     await expect(typed(page)).toHaveText('chicken, rice & eggs?');
@@ -95,7 +95,7 @@ test.describe('Step 1', () => {
   });
 
   test('both AI links open in a new tab without access back to this page', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     for (const name of [stepOne.chatgptLabel, stepOne.geminiLabel]) {
       const link = page.getByRole('link', { name });
       await expect(link).toHaveAttribute('target', '_blank');
@@ -108,7 +108,7 @@ test.describe('Step 1', () => {
   });
 
   test('the fridge box stops at 300 characters', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(fridge(page)).toHaveAttribute('maxlength', '300');
     await fridge(page).fill('a'.repeat(400));
     expect((await fridge(page).inputValue()).length).toBe(300);
@@ -122,7 +122,7 @@ test.describe('Step 1', () => {
       dialogs.push(d.type());
       void d.dismiss();
     });
-    await page.goto('/');
+    await page.goto('/learn');
     for (const attack of ['<img src=x onerror=alert(1)>', '"><script>alert(1)</script>']) {
       await fridge(page).fill(attack);
       await expect(typed(page)).toHaveText(attack);
@@ -143,7 +143,7 @@ test.describe('Step 1', () => {
     context,
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(status(page)).toBeEmpty();
     await expect(copyButton(page)).toHaveText(stepOne.copyLabel);
     await fridge(page).fill('chicken, rice');
@@ -165,7 +165,7 @@ test.describe('Step 1', () => {
     await context.route(/^https:\/\/(chatgpt\.com|gemini\.google\.com)\//, (route) =>
       route.abort(),
     );
-    await page.goto('/');
+    await page.goto('/learn');
     for (const [name, food] of [
       [stepOne.chatgptLabel, 'eggs'],
       [stepOne.geminiLabel, 'rice'],
@@ -193,7 +193,7 @@ test.describe('Step 1', () => {
     page,
   }) => {
     await refuseClipboard(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await fridge(page).fill('rice');
     await copyButton(page).click();
     await expect(status(page)).toHaveText(fallbackTip());
@@ -204,7 +204,7 @@ test.describe('Step 1', () => {
     page,
   }) => {
     await refuseClipboard(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await copyButton(page).click();
     await expect(status(page)).toHaveText(fallbackTip());
     expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(promptFor(''));
@@ -218,7 +218,7 @@ test.describe('the phone demo', () => {
   test('on phones it starts collapsed behind a toggle that reports aria-expanded', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     if (!isPhone()) {
       await expect(toggle(page)).toBeHidden();
       await expect(phone(page)).toBeVisible();
@@ -240,7 +240,7 @@ test.describe('the phone demo', () => {
 
   test('plays its steps on its own, and a caption stops it on that step', async ({ page }) => {
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await openDemo(page);
     await expect(phone(page)).toHaveAttribute('data-ph', '0');
     await page.clock.runFor(1500);
@@ -270,7 +270,7 @@ test.describe('the phone demo', () => {
       }
     });
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     expect(blocked, 'the hero script, and only it, was blocked').toBe(1);
     await expect(page.locator('html')).toHaveClass(/\bweek-js\b/);
     await expect(page.locator('html')).not.toHaveClass(/\bmotion-ok\b/);
@@ -284,7 +284,7 @@ test.describe('the phone demo', () => {
 
   test('the hero Pause button holds the demo too', async ({ page }) => {
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await page.locator('[data-hero-pause]').click();
     await openDemo(page);
     const before = await phone(page).getAttribute('data-ph');
@@ -298,7 +298,7 @@ test.describe('Step 1 with reduced motion', () => {
 
   test('the demo holds on the finished answer and nothing in it moves', async ({ page }) => {
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await openDemo(page);
     await expect(phone(page)).toHaveAttribute('data-ph', '6');
     await page.clock.runFor(9000);
@@ -329,7 +329,7 @@ test.describe('Step 1 without JavaScript', () => {
   test('the links work with the starter prompt, the demo shows its answer, and nothing is hidden', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     expect(await chatgpt(page).getAttribute('href')).toBe(
       `https://chatgpt.com/?q=${encodeURIComponent(promptFor(''))}`,
     );
@@ -342,21 +342,21 @@ test.describe('Step 1 without JavaScript', () => {
 
 test.describe('Step 6 details', () => {
   test('the swipe hint shows only on phones', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const hint = page.getByText(steps.hint);
     if (isPhone()) await expect(hint).toBeVisible();
     else await expect(hint).toBeHidden();
   });
 
   test('each step card lands with its heading below the sticky header', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     for (const [i, title] of [
       stepOne.title,
       stepTwo.title,
       stepThree.title,
       stepFour.title,
     ].entries()) {
-      await page.goto('/');
+      await page.goto('/learn');
       await page.locator('.steps-card').nth(i).click();
       const heading = page.getByRole('heading', { level: 2, name: title, exact: true });
       await expect(heading).toBeInViewport();
@@ -380,7 +380,7 @@ test.describe('Step 6 details', () => {
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     await fridge(page).fill('eggs');
     await copyButton(page).click();
     await expect(status(page)).toContainText(stepOne.copiedTitle);
@@ -394,7 +394,7 @@ test.describe('Step 6 details', () => {
   test('every demo frame is readable: the typed message has AA contrast, and axe passes', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await page.locator('[data-hero-pause]').click();
     await openDemo(page);
     for (let ph = 0; ph < 9; ph++) {
@@ -431,7 +431,7 @@ test.describe('Step 6 details', () => {
   test('the hero Pause button also stops the blinking dots on the typing frame', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await page.locator('[data-hero-pause]').click();
     await openDemo(page);
     await phone(page).evaluate((el) => {
@@ -459,7 +459,7 @@ test.describe('Step 1 captions in forced-colours mode', () => {
   test('the shown step stays visible, and its focus ring shows', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await pausedClock(page);
-    await page.goto('/');
+    await page.goto('/learn');
     expect(
       await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
       'forced colours on',
@@ -519,7 +519,7 @@ test.describe('Step 1 captions with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('a caption still shows its step', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await openDemo(page);
     await expect(phone(page)).toHaveAttribute('data-ph', '6');
     await page.locator('[data-week-caption="0"]').click();
@@ -530,7 +530,7 @@ test.describe('Step 1 captions with reduced motion', () => {
 
 test.describe('Step 1 transcript and copy race', () => {
   test('screen readers get the same demo exchange as text', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await openDemo(page);
     const squash = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
     const transcript = squash(await page.locator('[data-week-transcript]').textContent());
@@ -564,7 +564,7 @@ test.describe('Step 1 transcript and copy race', () => {
           },
         });
       });
-      await page.goto('/');
+      await page.goto('/learn');
       await fridge(page).fill('eggs');
       await copyButton(page).click();
       await expect.poll(() => page.evaluate(() => 'finishCopy' in window)).toBe(true);

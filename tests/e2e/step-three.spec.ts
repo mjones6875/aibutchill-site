@@ -1,4 +1,4 @@
-// Step 8 tests, part 2: Step 3 of the homepage, the path cards (BUILD.md 5.1 item 6 and Section
+// Step 8 tests, part 2: Step 3 of the Learn page, the path cards (BUILD.md 5.1 item 6 and Section
 // 10): three linked cards, cards that name a prompt category open the featured prompts with that
 // filter picked, and a sideways swipe row on phones that the keyboard reaches. Every expected word
 // comes from the content files (site-copy.ts).
@@ -38,7 +38,7 @@ const shownCategories = (page: Page) =>
 
 test.describe('Step 3, the path cards', () => {
   test('shows its heading and introduction from the content file', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(
       page.getByRole('heading', { level: 2, name: stepThree.title, exact: true }),
     ).toBeVisible();
@@ -49,7 +49,7 @@ test.describe('Step 3, the path cards', () => {
   });
 
   test('three cards, each one link with its words and destination', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(cards(page)).toHaveCount(stepThree.cards.length);
     await expect(section(page).getByRole('link')).toHaveCount(stepThree.cards.length);
     for (const [i, c] of stepThree.cards.entries()) {
@@ -72,7 +72,7 @@ test.describe('Step 3, the path cards', () => {
     test(`card ${i + 1} lands on its section${filter ? `, with the ${filter} prompts picked` : ''}`, async ({
       page,
     }) => {
-      await page.goto('/');
+      await page.goto('/learn');
       await cards(page).nth(i).click();
       // The link really navigated (the next section may already be in view without it).
       await expect(page).toHaveURL(new RegExp(`${c.link.href}$`));
@@ -90,7 +90,7 @@ test.describe('Step 3, the path cards', () => {
   test('a card that names no filter shows every prompt, even after another filter was picked', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const i = stepThree.cards.findIndex((c) => c.link.href === '#prompts' && !c.link.filter);
     expect(i, 'a card links to the prompts with no filter').toBeGreaterThanOrEqual(0);
     const other = prompts.categories[0] ?? '?';
@@ -103,7 +103,7 @@ test.describe('Step 3, the path cards', () => {
   });
 
   test('the filter is picked from the keyboard too', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const i = stepThree.cards.findIndex((c) => c.link.filter !== undefined);
     const filter = stepThree.cards[i]?.link.filter ?? '?';
     // Start from All, so the card has to change the filter.
@@ -120,13 +120,13 @@ test.describe('Step 3, the path cards', () => {
   });
 
   test('axe passes on the path cards', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const results = await new AxeBuilder({ page }).include('#start').withTags(TAGS).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 
   test('the swipe hint shows only on phones', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const hint = section(page).getByText(stepThree.hint, { exact: true });
     if (isPhone()) await expect(hint).toBeVisible();
     else await expect(hint).toBeHidden();
@@ -136,7 +136,7 @@ test.describe('Step 3, the path cards', () => {
     page,
   }) => {
     test.skip(!isPhone(), 'the phone layout');
-    await page.goto('/');
+    await page.goto('/learn');
     const row = section(page).locator('.paths-row');
     expect(
       await row.evaluate(
@@ -162,7 +162,7 @@ test.describe('Step 3, the path cards', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    await page.goto('/');
+    await page.goto('/learn');
     expect(
       await outsideScreen(page, ['#start .panel', '.paths-head > *', '.paths-hint', '.paths-row']),
       'parts outside the screen',
@@ -199,7 +199,7 @@ test.describe('Step 3, the path cards', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto('/');
+    await page.goto('/learn');
     await page.evaluate(() => document.fonts.ready);
     const result = await page.locator('#start').evaluate((root) => {
       const els = [root, ...root.querySelectorAll('*')] as HTMLElement[];
@@ -247,7 +247,7 @@ test.describe('Step 3, the path cards', () => {
 
   test("a modified click (new tab) leaves this page's filter alone", async ({ page }) => {
     test.skip(isPhone(), 'a keyboard modifier is a desktop case');
-    await page.goto('/');
+    await page.goto('/learn');
     const i = stepThree.cards.findIndex((c) => c.link.filter !== undefined);
     // Keep the new tab from loading anything.
     page.context().on('page', (p) => void p.close());
@@ -265,7 +265,7 @@ test.describe('Step 3 with reduced motion', () => {
 
   test('a hovered card does not move', async ({ page }) => {
     test.skip(isPhone(), 'hover is a mouse case');
-    await page.goto('/');
+    await page.goto('/learn');
     await cards(page).first().hover();
     expect(
       await cards(page)
@@ -281,7 +281,7 @@ test.describe('Step 3 without JavaScript', () => {
   test('the cards still jump to their sections, where every featured prompt shows', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const i = stepThree.cards.findIndex((c) => c.link.filter !== undefined);
     await cards(page).nth(i).click();
     await expect(page).toHaveURL(/#prompts$/);

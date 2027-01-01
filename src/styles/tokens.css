@@ -16,6 +16,7 @@
   --accent: #1e3a5f; /* navy: every button, link, active state, focus ring */
   --accent-soft: #e0e3e9; /* callout tint, active nav pill, status chips */
   --accent-hover: #eef1f6; /* nav link hover */
+  --on-accent-muted: #d9dee7; /* secondary text on the navy band */
   --amber: #f5b83d; /* highlights, badges, step numbers, signup band */
   --amber-soft: #fbe7b8; /* chips, proof chips, decorative circles */
   --amber-light: #f9cd6e; /* decorative circle on the signup band */

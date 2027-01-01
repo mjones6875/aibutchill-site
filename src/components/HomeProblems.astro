@@ -1,0 +1,218 @@
+---
+// "Sound familiar?" (the re-plan's approved H2 copy, in src/content/home.json): the everyday
+// problems a business owner should recognise, as the v4 mockup's cards. On phones (640px and
+// narrower) the cards become a sideways swipe row; the page itself never scrolls sideways. The
+// cards hold no links, so the row itself takes keyboard focus (named by the section heading) and
+// the arrow keys scroll it. The icons are decoration, by place in the list (they repeat after the
+// fifth card).
+import { home } from '../lib/content';
+
+const t = home.problems;
+---
+
+<section class="home-problems" aria-labelledby="home-problems-title">
+  <div class="wrap">
+    <div class="home-problems-head">
+      <h2 id="home-problems-title" class="home-problems-title">
+        {t.title}
+      </h2>
+      <p class="home-problems-lead">
+        <svg
+          class="home-problems-check"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+        </svg>
+        <span>{t.intro}</span>
+      </p>
+    </div>
+    <div
+      class="home-problems-scroll"
+      role="group"
+      tabindex="0"
+      aria-labelledby="home-problems-title"
+      data-home-row
+    >
+      <ul class="home-problems-row" role="list">
+        {t.items.map((p, i) => (
+          <li class="home-problem">
+            <span class="home-problem-icon" aria-hidden="true">
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                {i % 5 === 0 && (
+                  <>
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <path d="M3 9h18M3 14h18M9 4v16" />
+                  </>
+                )}
+                {i % 5 === 1 && (
+                  <>
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </>
+                )}
+                {i % 5 === 2 && (
+                  <>
+                    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+                    <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+                  </>
+                )}
+                {i % 5 === 3 && (
+                  <>
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20l-4-4" />
+                  </>
+                )}
+                {i % 5 === 4 && (
+                  <>
+                    <path d="M12 3l9 5-9 5-9-5z" />
+                    <path d="M3 13l9 5 9-5" />
+                  </>
+                )}
+              </svg>
+            </span>
+            <h3 class="home-problem-name">{p.name}</h3>
+            <p class="home-problem-text">{p.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-problems {
+    background: var(--paper-alt);
+    padding: 64px 0;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .home-problems-head,
+  .home-problem {
+    overflow-wrap: anywhere;
+  }
+
+  .home-problems-head {
+    max-width: 760px;
+    margin-bottom: 24px;
+  }
+
+  .home-problems-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+
+  .home-problems-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .home-problems-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  /* Room for the 3px focus ring and its 3px gap around the row. */
+  .home-problems-scroll {
+    padding: 8px;
+    margin: -8px;
+  }
+
+  .home-problems-row {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+
+  /* A card never grows past its place in the row (min-width: 0), so a long word wraps inside it. */
+  .home-problem {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .home-problem-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  .home-problem-name {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .home-problem-text {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  /* Phones: a sideways swipe row; the page itself never scrolls sideways. */
+  @media (max-width: 640px) {
+    .home-problems-scroll {
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: 8px;
+      scrollbar-width: none;
+    }
+
+    .home-problems-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .home-problems-row {
+      display: flex;
+      gap: 14px;
+    }
+
+    .home-problem {
+      flex: 0 0 84%;
+      scroll-snap-align: start;
+    }
+  }
+</style>

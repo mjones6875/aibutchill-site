@@ -1,8 +1,8 @@
-// Step 8 tests, part 1: Step 4 of the homepage, the featured prompts (BUILD.md 5.1 item 7, 5.2 and
-// Section 10): filters that report aria-pressed and are correct, prompt cards that copy on a tap,
-// "Remove private details first." on prompts that ask the visitor to paste something, the approved
-// notes, and a sideways swipe row on phones that the keyboard reaches. Every expected word comes
-// from the content files (site-copy.ts).
+// Step 8 tests, part 1: Step 4 of the Learn page, the featured prompts (BUILD.md 5.1 item 7, 5.2
+// and Section 10): filters that report aria-pressed and are correct, prompt cards that copy on a
+// tap, "Remove private details first." on prompts that ask the visitor to paste something, the
+// approved notes, and a sideways swipe row on phones that the keyboard reaches. Every expected word
+// comes from the content files (site-copy.ts).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { prompts, stepFour } from './site-copy';
@@ -39,7 +39,7 @@ test.describe('Step 4, the featured prompts', () => {
   test('shows its heading, introduction, the Good to know note and the See all link', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(
       page.getByRole('heading', { level: 2, name: stepFour.title, exact: true }),
     ).toBeVisible();
@@ -60,7 +60,7 @@ test.describe('Step 4, the featured prompts', () => {
   });
 
   test('shows the featured prompts from the library, each with its own notes', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(cards(page)).toHaveCount(featured.length);
     for (const [i, p] of featured.entries()) {
       const c = card(page, i);
@@ -86,7 +86,7 @@ test.describe('Step 4, the featured prompts', () => {
   });
 
   test('the filters report aria-pressed and show exactly their category', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const group = section(page).getByRole('group', { name: stepFour.filtersLabel });
     await expect(group).toBeVisible();
     await expect(group.getByRole('button')).toHaveCount(prompts.categories.length + 1);
@@ -110,7 +110,7 @@ test.describe('Step 4, the featured prompts', () => {
   });
 
   test('the filters work from the keyboard', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const [a, b] = prompts.categories;
     await filter(page, a ?? '?').focus();
     await page.keyboard.press('Enter');
@@ -126,7 +126,7 @@ test.describe('Step 4, the featured prompts', () => {
   });
 
   test('every button and link here is at least 44px tall', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const heights = await section(page)
       .locator('button:visible, a:visible')
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
@@ -139,7 +139,7 @@ test.describe('Step 4, the featured prompts', () => {
     context,
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto('/');
+    await page.goto('/learn');
     const c = card(page, 0);
     const status = c.locator('[data-prompt-status]');
     const copy = c.getByRole('button', { name: stepFour.copyLabel, exact: true });
@@ -163,7 +163,7 @@ test.describe('Step 4, the featured prompts', () => {
     await context.route(/^https:\/\/(chatgpt\.com|gemini\.google\.com)\//, (route) =>
       route.abort(),
     );
-    await page.goto('/');
+    await page.goto('/learn');
     for (const [i, p] of featured.entries()) {
       const gpt = card(page, i).getByRole('link', { name: stepFour.chatgptLabel, exact: true });
       await expect(gpt).toHaveAttribute('href', chatgptFor(p.text));
@@ -196,7 +196,7 @@ test.describe('Step 4, the featured prompts', () => {
         value: { writeText: () => Promise.reject(new Error('refused')) },
       });
     });
-    await page.goto('/');
+    await page.goto('/learn');
     await card(page, 1).getByRole('button', { name: stepFour.copyLabel, exact: true }).click();
     await expect(card(page, 1).locator('[data-prompt-status]')).toHaveText(
       isPhone() ? stepFour.fallbackTouch : stepFour.fallbackKeys,
@@ -207,7 +207,7 @@ test.describe('Step 4, the featured prompts', () => {
   });
 
   test('axe passes on every filter', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     for (const name of [...prompts.categories, stepFour.allLabel]) {
       await filter(page, name).click();
       const results = await new AxeBuilder({ page }).include('#prompts').withTags(TAGS).analyze();
@@ -222,7 +222,7 @@ test.describe('Step 4, the featured prompts', () => {
     page,
   }) => {
     test.skip(!isPhone(), 'the phone layout');
-    await page.goto('/');
+    await page.goto('/learn');
     const hint = section(page).getByText(stepFour.hint, { exact: true });
     await expect(hint).toBeVisible();
     for (const category of prompts.categories) {
@@ -236,7 +236,7 @@ test.describe('Step 4, the featured prompts', () => {
   });
 
   test('the swipe hint shows only on phones', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     const hint = section(page).getByText(stepFour.hint, { exact: true });
     if (isPhone()) await expect(hint).toBeVisible();
     else await expect(hint).toBeHidden();
@@ -246,7 +246,7 @@ test.describe('Step 4, the featured prompts', () => {
     page,
   }) => {
     test.skip(!isPhone(), 'the phone layout');
-    await page.goto('/');
+    await page.goto('/learn');
     const row = section(page).locator('.prompts-row');
     expect(
       await row.evaluate(
@@ -283,7 +283,7 @@ test.describe('Step 4, the featured prompts', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    await page.goto('/');
+    await page.goto('/learn');
     for (const name of [stepFour.allLabel, ...prompts.categories]) {
       await filter(page, name).click();
       expect(
@@ -337,7 +337,7 @@ test.describe('Step 4, the featured prompts', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto('/');
+    await page.goto('/learn');
     await page.evaluate(() => document.fonts.ready);
     const result = await page.locator('#prompts').evaluate((root) => {
       const els = [root, ...root.querySelectorAll('*')] as HTMLElement[];
@@ -398,7 +398,7 @@ test.describe('Step 4, the featured prompts', () => {
   }) => {
     test.skip(!isPhone(), 'the phone layout');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto('/');
+    await page.goto('/learn');
     const row = section(page).locator('.prompts-row');
     await row.scrollIntoViewIfNeeded();
     // Scroll the row so the second card's Copy button shows but the card does not fully fit.
@@ -435,7 +435,7 @@ test.describe('Step 4, the featured prompts', () => {
 test.describe('Step 4 in forced-colours mode', () => {
   test('the picked filter still looks different, and its focus ring shows', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
-    await page.goto('/');
+    await page.goto('/learn');
     expect(
       await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
       'forced colours on',
@@ -477,7 +477,7 @@ test.describe('Step 4 without JavaScript', () => {
   test('every featured prompt shows, the links work, and the buttons that need the script stay hidden', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/learn');
     await expect(cards(page).filter({ visible: true })).toHaveCount(featured.length);
     await expect(section(page).getByRole('group', { name: stepFour.filtersLabel })).toBeHidden();
     await expect(section(page).getByRole('button')).toHaveCount(0);
@@ -496,7 +496,7 @@ test.describe('Step 4 with its scripts blocked', () => {
       blocked.push(route.request().url());
       await route.abort();
     });
-    await page.goto('/');
+    await page.goto('/learn');
     expect(
       blocked.some((u) => u.includes('StepFour')),
       'the Step 4 script was blocked',

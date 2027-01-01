@@ -1,0 +1,89 @@
+---
+// "See the work behind the words" (the re-plan's approved H5 copy, in src/content/home.json): an
+// honest pointer to the My Work page, in the v4 mockup's Proof band. The mockup's project cards
+// have no approved copy yet, so the section shows the introduction, the note about client case
+// studies and the link.
+import { home } from '../lib/content';
+
+const t = home.proof;
+---
+
+<section class="home-proof" aria-labelledby="home-proof-title">
+  <div class="wrap">
+    <div class="home-proof-head">
+      <h2 id="home-proof-title" class="home-proof-title">
+        {t.title}
+      </h2>
+      <p class="home-proof-lead">
+        <svg
+          class="home-proof-check"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+        </svg>
+        <span>{t.intro}</span>
+      </p>
+      <p class="home-proof-note">{t.note}</p>
+      <a class="btn btn-secondary home-proof-link" href={t.link.href}>
+        {t.link.label}
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-proof {
+    background: var(--paper-alt);
+    padding: 64px 0;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .home-proof-head {
+    max-width: 760px;
+    overflow-wrap: anywhere;
+  }
+
+  .home-proof-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+
+  .home-proof-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 14px;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .home-proof-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  .home-proof-note {
+    margin: 0 0 22px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .home-proof-link {
+    max-width: 100%;
+  }
+</style>

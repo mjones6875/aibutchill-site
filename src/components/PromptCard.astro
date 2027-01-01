@@ -1,14 +1,14 @@
 ---
-// One copy-and-paste prompt card (BUILD.md 5.1 item 7 and 5.2), shared by the homepage's Step 4 and
-// the prompts page. Its labels and the two notes come from src/content/step-four.json, so editing a
-// label changes both pages. src/scripts/step-four.ts makes Copy work (write only, never read) and
-// shows the message after copying, once the page around the card provides what the script looks
-// for: a [data-prompts] section carrying the script's words as data attributes, a
+// One copy-and-paste prompt card (BUILD.md 5.1 item 7 and 5.2), shared by the Learn page's Step 4
+// and the prompts page. Its labels and the two notes come from src/content/step-four.json, so
+// editing a label changes both pages. src/scripts/step-four.ts makes Copy work (write only, never
+// read) and shows the message after copying, once the page around the card provides what the script
+// looks for: a [data-prompts] section carrying the script's words as data attributes, a
 // [data-prompts-card] item around each card, and the script itself (as StepFour does). The two AI
 // app addresses are fixed here, never content, and the prompt goes in with encodeURIComponent, so
 // content can never change where a link points. A prompt with a [PASTE ...] slot shows "Remove
 // private details first."; a prompt marked with healthNote shows the approved fitness note (2b).
-// The heading level fits the page: a section heading's child on the homepage, a page heading's
+// The heading level fits the page: a section heading's child on the Learn page, a page heading's
 // child on the prompts page.
 import type { prompts } from '../lib/content';
 import { stepFour } from '../lib/content';

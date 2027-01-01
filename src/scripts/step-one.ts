@@ -1,4 +1,4 @@
-// Step 1 of the homepage (BUILD.md 5.1 item 4 and 8.4, Step 6). With this script:
+// Step 1 of the Learn page (BUILD.md 5.1 item 4 and 8.4, Step 6). With this script:
 // - the prompt follows the fridge box live; typed text goes in with textContent only, never as
 //   HTML, and the ChatGPT link is a fixed base plus encodeURIComponent, so typed text can never
 //   change where a link points

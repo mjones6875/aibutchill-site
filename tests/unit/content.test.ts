@@ -35,6 +35,7 @@ import {
   FITNESS_CATEGORY,
   headerSchema,
   heroSchema,
+  homeSchema,
   promptsPageSchema,
   contactSchema,
   promptsSchema,
@@ -553,6 +554,42 @@ describe('content schema rules', () => {
   it('the steps refuse anything but 4 cards', () => {
     const steps = readJson('src/content/steps.json') as { cards: object[] };
     expect(stepsSchema.safeParse({ ...steps, cards: steps.cards.slice(0, 3) }).success).toBe(false);
+  });
+
+  // The business homepage's layout needs exactly 3 service cards (each with its own icon), 5 steps
+  // (numbered by their place) and 3 values, and at least one problem; its links stay on this site.
+  type Home = {
+    hero: { primaryButton: { href: string } };
+    problems: { items: object[] };
+    services: { cards: { link: { href: string } }[] };
+    how: { steps: object[] };
+    founder: { values: object[] };
+    cta?: object;
+    extra?: string;
+  };
+  const homeFile = (): Home => structuredClone(readJson('src/content/home.json')) as Home;
+  it('the homepage file passes its schema', () => {
+    expect(homeSchema.safeParse(homeFile()).success).toBe(true);
+  });
+  it.each<[string, (h: Home) => void]>([
+    ['2 service cards', (h) => void h.services.cards.pop()],
+    ['4 service cards', (h) => void h.services.cards.push(h.services.cards[0]!)],
+    ['4 steps', (h) => void h.how.steps.pop()],
+    ['6 steps', (h) => void h.how.steps.push(h.how.steps[0]!)],
+    ['2 values', (h) => void h.founder.values.pop()],
+    ['4 values', (h) => void h.founder.values.push(h.founder.values[0]!)],
+    ['no problems', (h) => void (h.problems.items = [])],
+    ['an outside link on a button', (h) => void (h.hero.primaryButton.href = 'https://github.com')],
+    [
+      'an outside link on a card',
+      (h) => void (h.services.cards[0]!.link.href = 'https://cmgetfit.com'),
+    ],
+    ['an unknown field', (h) => void (h.extra = 'x')],
+    ['a missing section', (h) => void delete h.cta],
+  ])('the homepage refuses %s', (_label, change) => {
+    const h = homeFile();
+    change(h);
+    expect(homeSchema.safeParse(h).success).toBe(false);
   });
 });
 
