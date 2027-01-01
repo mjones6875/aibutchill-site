@@ -393,11 +393,11 @@ export const stepFourSchema = z.strictObject({
   healthNote: noteWith('healthNote'),
 });
 
-// The prompts page (BUILD.md 5.2, Step 9). The live count is filled in by the page from the cards it
-// shows, so the number is always the true count and is never written in the content (AGENTS.md rule
-// 6, the third exception). The four wordings are locked to their exact approved text (Marlon,
-// 2026-12-30): any other wording could dress the true count up as another claim ("Save {count} hours
-// a week"), so changing one is a change to this guardrail file.
+// The prompts page (BUILD.md 5.2, Step 9). The live count is filled in by the page from the cards
+// it shows, so the number is always the true count and is never written in the content (AGENTS.md
+// rule 6, the third exception). The four wordings are locked to their exact approved text (Marlon,
+// 2026-12-30): any other wording could dress the true count up as another claim ("Save {count}
+// hours a week"), so changing one is a change to this guardrail file.
 export const COUNT_WORDINGS = {
   countAll: 'Showing {count} prompts',
   countAllOne: 'Showing {count} prompt',
@@ -608,14 +608,27 @@ export const servicesSchema = z
 // grad project links to one of its three code repositories. No other field can link to the
 // project site; the code addresses are on github.com, which the footer may link to, so the exact
 // counts in tests/unit/policy.test.ts pin them there too. Changing one is a change to this
-// guardrail file and to that pinned list.
+// guardrail file and to that pinned list. Each address also belongs to one project, by a stable
+// id that never shows on the page: the project site to the case study with the id below, and each
+// code address to the grad project whose id is its key, so two links can't swap places.
 export const WORK_PROJECT_SITE = 'https://knowledgebridge-ksu.github.io';
-export const WORK_CODE_LINKS = [
-  'https://github.com/mjones6875/cnn-adversarial-attacks',
-  'https://github.com/mjones6875/fixyourfood-nlp-pipeline',
-  'https://github.com/mjones6875/dementianet-speech-classification',
-] as const;
+export const WORK_PROJECT_SITE_CASE = 'knowledgebridge';
+export const WORK_CODE_LINKS = {
+  'cnn-adversarial-attacks': 'https://github.com/mjones6875/cnn-adversarial-attacks',
+  'fixyourfood-nlp-pipeline': 'https://github.com/mjones6875/fixyourfood-nlp-pipeline',
+  'dementianet-speech-classification':
+    'https://github.com/mjones6875/dementianet-speech-classification',
+} as const;
+type WorkCodeId = keyof typeof WORK_CODE_LINKS;
+const WORK_CODE_IDS = Object.keys(WORK_CODE_LINKS) as [WorkCodeId, ...WorkCodeId[]];
 const workCase = z.strictObject({
+  id: z
+    .string()
+    .regex(
+      SERVICE_ID,
+      'must start with a letter and use lowercase letters, digits and single dashes',
+    )
+    .optional(),
   status: text.optional(),
   title: text,
   role: text.optional(),
@@ -630,37 +643,83 @@ const workCase = z.strictObject({
     })
     .optional(),
 });
-export const workSchema = z.strictObject({
-  pageTitle: text,
-  description: text,
-  eyebrow: text,
-  title: text,
-  intro: text,
-  cases: z.array(workCase).min(1),
-  note: text,
-  grad: z.strictObject({
+export const workSchema = z
+  .strictObject({
+    pageTitle: text,
+    description: text,
     eyebrow: text,
     title: text,
     intro: text,
-    projects: z
-      .array(
-        z.strictObject({
-          label: text,
-          title: text,
-          text,
-          result: text,
-          tags: z.array(text).min(1),
-          link: z.strictObject({
+    cases: z.array(workCase).min(1),
+    note: text,
+    grad: z.strictObject({
+      eyebrow: text,
+      title: text,
+      intro: text,
+      projects: z
+        .array(
+          z.strictObject({
+            id: z.enum(WORK_CODE_IDS, 'must be the id of one of the approved code addresses'),
             label: text,
-            href: z.literal(WORK_CODE_LINKS, 'must be one of the approved code addresses'),
+            title: text,
+            text,
+            result: text,
+            tags: z.array(text).min(1),
+            link: z.strictObject({
+              label: text,
+              href: z.literal(
+                Object.values(WORK_CODE_LINKS),
+                'must be one of the approved code addresses',
+              ),
+            }),
           }),
-        }),
-      )
-      .min(1),
-  }),
-  tools: z.strictObject({ title: text, intro: text, items: z.array(text).min(1), link: siteLink }),
-  cta: z.strictObject({ heading: text, text, button: siteLink }),
-});
+        )
+        .min(1),
+    }),
+    tools: z.strictObject({
+      title: text,
+      intro: text,
+      items: z.array(text).min(1),
+      link: siteLink,
+    }),
+    cta: z.strictObject({ heading: text, text, button: siteLink }),
+  })
+  .superRefine((page, ctx) => {
+    const caseIds = new Set<string>();
+    page.cases.forEach((c, i) => {
+      if (c.id !== undefined) {
+        if (caseIds.has(c.id)) {
+          ctx.addIssue({ code: 'custom', path: ['cases', i, 'id'], message: 'must be unique' });
+        }
+        caseIds.add(c.id);
+      }
+      if (c.link && c.id !== WORK_PROJECT_SITE_CASE) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['cases', i, 'link'],
+          message: 'only the case study the project site belongs to may link to it',
+        });
+      }
+    });
+    const projectIds = new Set<string>();
+    page.grad.projects.forEach((p, i) => {
+      if (projectIds.has(p.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['grad', 'projects', i, 'id'],
+          message: 'must be unique',
+        });
+      }
+      projectIds.add(p.id);
+      if (p.link.href !== WORK_CODE_LINKS[p.id]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['grad', 'projects', i, 'link', 'href'],
+          message: "must be this project's own code address",
+        });
+      }
+    });
+  });
 
 // About (Step 11: the copy deck's approved About section with the round-2 A3 rewrites, A1, and the
 // chat preview shown as coming soon, with no input), top to bottom. The quick version always has 6

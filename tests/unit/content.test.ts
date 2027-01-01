@@ -502,6 +502,126 @@ describe('content schema rules', () => {
     expect(workSchema.safeParse(w).success).toBe(false);
   });
 
+  // Each My Work address belongs to its own project by a stable id (Codex PR38c-2), so links can't
+  // move between cards. Each case names the field the schema must refuse, so a case can't pass
+  // because some other rule refused it.
+  type WorkLinks = {
+    cases: { id?: string; link?: { label: string; href: string } }[];
+    grad: { projects: { id?: string; link: { href: string } }[] };
+  };
+  const project = (w: WorkLinks, i: number) => {
+    const p = w.grad.projects[i];
+    if (!p) throw new Error('no such project');
+    return p;
+  };
+  const siteCase = (w: WorkLinks) => {
+    const i = w.cases.findIndex((c) => c.link);
+    if (i < 0) throw new Error('no case with a link');
+    return i;
+  };
+  // A case study other than the one the project site belongs to.
+  const otherCase = (w: WorkLinks) => (siteCase(w) === 0 ? 1 : 0);
+  // Each change returns the field the schema must refuse, worked out from the cards it changed, so
+  // the cases hold if the cards are reordered (Codex PR39-2).
+  it.each<[string, (w: WorkLinks) => string]>([
+    [
+      'two code links swapped',
+      (w) => {
+        const a = project(w, 0).link.href;
+        project(w, 0).link.href = project(w, 1).link.href;
+        project(w, 1).link.href = a;
+        return 'grad.projects.0.link.href';
+      },
+    ],
+    [
+      'the project site link moved to another case',
+      (w) => {
+        const i = siteCase(w);
+        const j = otherCase(w);
+        const c = w.cases[j];
+        const link = w.cases[i]?.link;
+        if (!c || !link) throw new Error('no case or link to move');
+        c.link = link;
+        delete w.cases[i]?.link;
+        return `cases.${j}.link`;
+      },
+    ],
+    [
+      'the project site case with another id',
+      (w) => {
+        const i = siteCase(w);
+        const c = w.cases[i];
+        if (c) c.id = 'other-project';
+        return `cases.${i}.link`;
+      },
+    ],
+    [
+      'a grad project with no id',
+      (w) => {
+        delete project(w, 0).id;
+        return 'grad.projects.0.id';
+      },
+    ],
+    [
+      'a grad project with an unknown id',
+      (w) => {
+        project(w, 0).id = 'knowledgebridge-team';
+        return 'grad.projects.0.id';
+      },
+    ],
+    // Names every plain object has are still not approved ids.
+    [
+      'a grad project with the id toString',
+      (w) => {
+        project(w, 0).id = 'toString';
+        return 'grad.projects.0.id';
+      },
+    ],
+    [
+      'a grad project with the id __proto__',
+      (w) => {
+        project(w, 0).id = '__proto__';
+        return 'grad.projects.0.id';
+      },
+    ],
+    [
+      'two grad projects with the same id',
+      (w) => {
+        project(w, 1).id = project(w, 0).id ?? '';
+        project(w, 1).link.href = project(w, 0).link.href;
+        return 'grad.projects.1.id';
+      },
+    ],
+    [
+      'two cases with the same id',
+      (w) => {
+        const i = siteCase(w);
+        const j = otherCase(w);
+        const c = w.cases[j];
+        if (!c) throw new Error('no other case');
+        c.id = w.cases[i]?.id ?? '';
+        return `cases.${Math.max(i, j)}.id`;
+      },
+    ],
+    [
+      'a case id in capitals',
+      (w) => {
+        const j = otherCase(w);
+        const c = w.cases[j];
+        if (!c) throw new Error('no other case');
+        c.id = 'Cmgetfit';
+        return `cases.${j}.id`;
+      },
+    ],
+  ])('My Work refuses %s', (_label, change) => {
+    const w = structuredClone(readJson('src/content/work.json')) as WorkLinks;
+    expect(workSchema.safeParse(w).success, 'the file as it is').toBe(true);
+    const where = change(w);
+    const r = workSchema.safeParse(w);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.map((i) => i.path.join('.')) ?? []).toContain(where);
+  });
+
   // The contact section's two addresses are fixed (Marlon, 2026-12-31).
   it.each([
     ['email', 'mailto:someone@example.com'],

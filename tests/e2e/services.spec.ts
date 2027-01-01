@@ -249,26 +249,37 @@ test.describe('the Services page', () => {
       await expect(page).toHaveURL(new RegExp(`/services#${s.id}$`));
       const name = cards(page).nth(i).getByRole('heading', { level: 2 });
       await expect(name).toBeInViewport();
-      // Measured once the page has settled. Once on CI the first reading found the service 89px from
-      // the top under a 126px header; the retry, 15 local runs and a run on a slowed CPU landed
-      // right. The cause is not proven (most likely a late font or layout shift). A service that
-      // never settles below the header still fails.
+      // Measured once the page has settled. Twice on CI the first reading found the service higher
+      // than its margin puts it (89px from the top under a 126px header at 320px; 66.8px under a
+      // 71px header at 1280px, on both projects), and the retry landed right. Here a cold visit
+      // with the fonts late or blocked, and 40 runs on a slowed CPU, all landed right, so the
+      // cause is not proven. Each message carries the page's measurements, so a repeat shows them
+      // in the CI log. A service that never settles below the header still fails: a missing header
+      // or card reads as NaN, which fails every comparison (the card selector matches cards()).
       await page.evaluate(() => document.fonts.ready);
       await expect(async () => {
-        const headerBottom = await page
-          .locator('.topbar')
-          .evaluate((el) => el.getBoundingClientRect().bottom);
-        const cardTop = await cards(page)
-          .nth(i)
-          .evaluate((el) => el.getBoundingClientRect().top);
-        expect(cardTop, `${s.id} at ${width}px lands below the header`).toBeGreaterThanOrEqual(
-          headerBottom - 1,
-        );
+        const m = await page.evaluate((at) => {
+          const loaded = [...document.fonts].filter((f) => f.status === 'loaded');
+          return {
+            headerBottom: document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? NaN,
+            cardTop:
+              document.querySelectorAll('article.service')[at]?.getBoundingClientRect().top ?? NaN,
+            scrollY: window.scrollY,
+            topHeight:
+              document.querySelector('.services-top')?.getBoundingClientRect().height ?? NaN,
+            fonts: `${document.fonts.status}, ${new Set(loaded.map((f) => f.family)).size} loaded`,
+          };
+        }, i);
+        const seen = `(header bottom ${m.headerBottom}, scrollY ${m.scrollY}, top ${m.topHeight}, fonts ${m.fonts})`;
+        expect(
+          m.cardTop,
+          `${s.id} at ${width}px lands below the header ${seen}`,
+        ).toBeGreaterThanOrEqual(m.headerBottom - 1);
         // And close below it, not far down the screen (measured: 25 to 91px at 320, 390 and
         // 1280px).
         expect(
-          cardTop - headerBottom,
-          `${s.id} at ${width}px lands close below the header`,
+          m.cardTop - m.headerBottom,
+          `${s.id} at ${width}px lands close below the header ${seen}`,
         ).toBeLessThanOrEqual(100);
       }).toPass({ timeout: 5000 });
     }

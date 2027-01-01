@@ -4,8 +4,8 @@
 // can be bound to the fields it describes (Codex R23b-1), and the My Work and About entries must
 // be: a bound claim covers numbers only inside its own fields, so two approved figures can't swap
 // places, and a claim can't cover the same words elsewhere on the page. Its limit: inside one field
-// a claim matches as a phrase, not a meaning, so keep claims as long as the copy allows and review
-// every change to a field that holds several.
+// a claim matches as a phrase, not a meaning, so the words around a claim can change what it says
+// without a failure.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -283,7 +283,8 @@ const uncoveredNumbers = (text: string, claims: string[]): number => {
   ).length;
 };
 // What the shown-number check (Codex CX-41) leaves out, all from AGENTS.md rule 6.
-// Not shown as text: link addresses, prompt ids and path-card filter names.
+// Not shown as text: link addresses, the ids (prompts, services, My Work) and path-card filter
+// names.
 const NOT_SHOWN: ReadonlySet<string> = new Set(['href', 'id', 'filter']);
 // Labelled samples: these fields show inside a box the page labels as a sample or an example. The
 // exemption holds only while that label still says so. The hero slides' words and dot labels show
