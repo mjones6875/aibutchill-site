@@ -47,6 +47,7 @@ import {
   stepThreeSchema,
   stepTwoSchema,
   text,
+  workSchema,
 } from '../../src/lib/content-schema';
 import {
   findDashes,
@@ -465,6 +466,40 @@ describe('content schema rules', () => {
     l.categories[0] = '{count}';
     for (const p of l.prompts) if (p['category'] === old) p['category'] = '{count}';
     expect(promptsSchema.safeParse(l).success).toBe(false);
+  });
+
+  // My Work's outside addresses are fixed to their own fields (Marlon, 2026-12-31).
+  it.each([
+    [
+      'a case study link to another page of the project site',
+      'case',
+      'https://knowledgebridge-ksu.github.io/other',
+    ],
+    ['a case study link to the GitHub account', 'case', 'https://github.com/mjones6875'],
+    ['a case study link to a page on this site', 'case', '/services'],
+    [
+      'a code link to the team repository',
+      'grad',
+      'https://github.com/mjones6875/knowledgebridge-team',
+    ],
+    ['a code link to the project site', 'grad', 'https://knowledgebridge-ksu.github.io'],
+    ['a code link to a page on this site', 'grad', '/work'],
+    ['the project site with a trailing slash', 'case', 'https://knowledgebridge-ksu.github.io/'],
+    [
+      'a code link in other capitals',
+      'grad',
+      'https://github.com/mjones6875/CNN-adversarial-attacks',
+    ],
+  ])('My Work refuses %s', (_label, where, href) => {
+    const w = structuredClone(readJson('src/content/work.json')) as {
+      cases: { link?: { href: string } }[];
+      grad: { projects: { link: { href: string } }[] };
+    };
+    expect(workSchema.safeParse(w).success, 'the file as it is').toBe(true);
+    const target = where === 'case' ? w.cases.find((c) => c.link)?.link : w.grad.projects[0]?.link;
+    if (!target) throw new Error('no link to change');
+    target.href = href;
+    expect(workSchema.safeParse(w).success).toBe(false);
   });
 
   // The contact section's two addresses are fixed (Marlon, 2026-12-31).

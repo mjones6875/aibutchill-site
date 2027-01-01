@@ -45,8 +45,6 @@ export const APPROVED_OUTSIDE_HOSTS: ReadonlySet<string> = new Set([
   'www.linkedin.com',
   'github.com',
   'cmgetfit.com',
-  // The KnowledgeBridge project site on My Work (Marlon, 2026-12-31).
-  'knowledgebridge-ksu.github.io',
 ]);
 const approvedHost = (href: string): boolean => {
   const host = EXTERNAL.exec(href)?.[1];
@@ -544,8 +542,9 @@ export const contactSchema = z.strictObject({
 });
 
 // The Services page (the re-plan's approved SV1 to SV4 copy, the six labels Marlon approved on
-// 2026-12-31, and the round-2 lead and "What AI won't do" he approved on 2027-01-01), top to bottom. Always 3 services, as the homepage has 3 service cards (each with its
-// own icon); each service's id is its anchor on the page, which its homepage card links to, so the
+// 2026-12-31, and the round-2 lead and "What AI won't do" he approved on 2027-01-01), top to
+// bottom. Always 3 services, as the homepage has 3 service cards (each with its own icon); each
+// service's id is its anchor on the page, which its homepage card links to, so the
 // ids start with a letter and use lowercase letters, digits and single dashes, each used once among
 // the services (the page's tests check no id is used twice on the page). The oversight line is
 // optional; the links stay on this site.
@@ -601,8 +600,21 @@ export const servicesSchema = z
 
 // My Work (Step 11: the copy deck's approved My work section, W1 and W2, and the 2c confidentiality
 // line), top to bottom: the top, the case studies (numbered by their place), the note, the grad
-// projects, the tools and the closing call to action. Links are an approved outside site or this
-// site; every number needs an evidence entry bound to its field (tests/unit/evidence.test.ts).
+// projects, the tools and the closing call to action. Its outside links are the fixed addresses
+// below; its other links stay on this site; every number needs an evidence entry bound to its
+// field (tests/unit/evidence.test.ts).
+// My Work's outside addresses (Marlon, 2026-12-31), each fixed to its own field, as the contact
+// section's are: the KnowledgeBridge project site is the only link a case study may have, and each
+// grad project links to one of its three code repositories. No other field can link to the
+// project site; the code addresses are on github.com, which the footer may link to, so the exact
+// counts in tests/unit/policy.test.ts pin them there too. Changing one is a change to this
+// guardrail file and to that pinned list.
+export const WORK_PROJECT_SITE = 'https://knowledgebridge-ksu.github.io';
+export const WORK_CODE_LINKS = [
+  'https://github.com/mjones6875/cnn-adversarial-attacks',
+  'https://github.com/mjones6875/fixyourfood-nlp-pipeline',
+  'https://github.com/mjones6875/dementianet-speech-classification',
+] as const;
 const workCase = z.strictObject({
   status: text.optional(),
   title: text,
@@ -611,7 +623,12 @@ const workCase = z.strictObject({
   tags: z.array(text).min(1),
   parts: z.array(z.strictObject({ label: text, text })).min(1),
   pieces: z.strictObject({ title: text, items: z.array(nameText).min(1) }).optional(),
-  link: link.optional(),
+  link: z
+    .strictObject({
+      label: text,
+      href: z.literal(WORK_PROJECT_SITE, 'must be the approved project site address'),
+    })
+    .optional(),
 });
 export const workSchema = z.strictObject({
   pageTitle: text,
@@ -633,7 +650,10 @@ export const workSchema = z.strictObject({
           text,
           result: text,
           tags: z.array(text).min(1),
-          link,
+          link: z.strictObject({
+            label: text,
+            href: z.literal(WORK_CODE_LINKS, 'must be one of the approved code addresses'),
+          }),
         }),
       )
       .min(1),

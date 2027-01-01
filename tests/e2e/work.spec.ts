@@ -103,7 +103,8 @@ test.describe('My Work', () => {
       const pieces = card.locator('.work-piece');
       await expect(pieces).toHaveCount(c.pieces?.items.length ?? 0);
       for (const [k, p] of (c.pieces?.items ?? []).entries()) {
-        await expect(pieces.nth(k)).toHaveText(`${p.name}${p.text}`);
+        await expect(pieces.nth(k).locator('.work-piece-name')).toHaveText(p.name);
+        await expect(pieces.nth(k).locator('.work-piece-text')).toHaveText(p.text);
       }
       for (const sel of ['ul.work-case-tags', 'ul.work-pieces', 'ul.work-case-chips']) {
         if ((await card.locator(sel).count()) > 0) {

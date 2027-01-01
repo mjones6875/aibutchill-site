@@ -1212,7 +1212,6 @@ describe('agent rules and ownership', () => {
     expect([...APPROVED_OUTSIDE_HOSTS].sort()).toEqual([
       'cmgetfit.com',
       'github.com',
-      'knowledgebridge-ksu.github.io',
       'www.linkedin.com',
     ]);
   });
