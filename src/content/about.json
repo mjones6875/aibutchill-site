@@ -1,0 +1,59 @@
+{
+  "pageTitle": "About · AI, but chill",
+  "description": "AI solutions, workflow automation, and data integration. I turn complicated business processes into tools people can actually use.",
+  "eyebrow": "Who I am",
+  "title": "About me",
+  "lead": "AI solutions, workflow automation, and data integration. I turn complicated business processes into tools people can actually use.",
+  "story": [
+    "I bring 9+ years of experience spanning proven sales leadership in fast-paced consumer electronics environments and hands-on work in data, analytics, automation, and enterprise technology. I listen closely, solve practical problems, and make AI useful.",
+    "Along the way, I became a certified personal trainer and co-founded CMgetFit with my partner. Building our own business gave me another place to put these skills to work.",
+    "I've learned that the best technology isn't always the most complicated. It's the kind people can actually understand and use. That's how I approach building solutions at work, and it's why I created this site: to help more people feel comfortable using AI in their own lives."
+  ],
+  "primaryButton": { "label": "Get in touch", "href": "#contact" },
+  "secondaryButton": { "label": "See my work", "href": "/work" },
+  "quick": {
+    "title": "The quick version",
+    "intro": "Six things that shape how I build and teach.",
+    "items": [
+      {
+        "title": "M.S. Artificial Intelligence",
+        "text": "Kennesaw State, 2026 · 4.0 GPA · CCSE 4.0 Club"
+      },
+      { "title": "B.S. Computer Science", "text": "Kennesaw State, 2019" },
+      {
+        "title": "9+ years of experience",
+        "text": "Data, analytics, AI, and sales leadership"
+      },
+      { "title": "Former sales manager", "text": "Consumer electronics sales leadership" },
+      {
+        "title": "Certified personal trainer",
+        "text": "NASM · fitness coaching and programming"
+      },
+      {
+        "title": "Co-founder, CMgetFit",
+        "text": "Wellness brand with 500K+ combined social followers"
+      }
+    ]
+  },
+  "why": {
+    "title": "Why I build this way",
+    "text": "I've worked across business operations, data, and automation, and I also help run a small business. I start by understanding how people work, then build practical systems with clear checks, documentation, and human review where it matters.",
+    "points": [
+      "I listen to the people who use the process before choosing a tool.",
+      "I build around existing systems where that makes sense.",
+      "I test results and make exceptions visible instead of hiding them.",
+      "I explain what was built and how to maintain it."
+    ],
+    "link": { "label": "Explore services", "href": "/services" }
+  },
+  "recruiters": {
+    "label": "For recruiters and partners",
+    "text": "Reach out on LinkedIn. I'm happy to share my résumé directly."
+  },
+  "chat": {
+    "title": "Ask Marlon's AI",
+    "status": "Coming soon",
+    "questions": ["What has he built?", "Background?", "How do I reach him?"],
+    "note": "This assistant uses information I've reviewed about my background and projects. AI can still make mistakes, so you can check my work or reach out directly."
+  }
+}
