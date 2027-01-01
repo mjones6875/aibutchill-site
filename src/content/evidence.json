@@ -1,5 +1,5 @@
 {
-  "note": "Every number shown on the site needs an approved entry here (BUILD.md section 9). Three exceptions (Marlon, 2026-12-27 and 2026-12-30): illustrative numbers inside an example the page labels as a sample need none, ordinals that only label an order (such as \"Step 4\", or the numbers in step circles and captions) are not claims and need none, and a count the page computes from what it shows (such as how many prompts a filter lists) is not a claim and needs none, as long as no content file writes the number itself. Step 11 adds the proof-chip entries and the CI check that blocks unapproved ones.",
+  "note": "Every number shown on the site needs an approved entry here (BUILD.md section 9). Three exceptions (Marlon, 2026-12-27 and 2026-12-30): illustrative numbers inside an example the page labels as a sample need none, ordinals that only label an order (such as \"Step 4\", or the numbers in step circles and captions) are not claims and need none, and a count the page computes from what it shows (such as how many prompts a filter lists) is not a claim and needs none, as long as no content file writes the number itself. Since Step 11 an entry can name the fields its claim sits in (fields), and the My Work and About entries must: a bound claim covers numbers only in those fields.",
   "entries": [
     {
       "id": "monday-prompt",
@@ -530,6 +530,325 @@
       "approvedBy": "Marlon Jones",
       "approvedOn": "2026-12-30",
       "usedIn": ["src/content/step-one.json"]
+    },
+    {
+      "id": "work-cmgetfit-tables",
+      "claim": "14 connected tables",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The number of connected tables in the CMgetFit Airtable system Marlon built",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[0].chips[0]"]
+    },
+    {
+      "id": "work-cmgetfit-following",
+      "claim": "a 500K+ combined social following",
+      "source": "Marlon, private evidence register v3",
+      "scope": "CMgetFit's combined social following across its accounts; recheck before launch",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[0].parts[0].text"]
+    },
+    {
+      "id": "work-cmgetfit-14-table",
+      "claim": "a 14-table Airtable system",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The same system as the connected-tables chip, in the case study text",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[0].parts[1].text"]
+    },
+    {
+      "id": "work-cmgetfit-one-workspace",
+      "claim": "one connected workspace",
+      "source": "Approved site copy (the My Work page)",
+      "scope": "Wording, not a figure: the single workspace that replaced the scattered records",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[0].parts[2].text"]
+    },
+    {
+      "id": "work-docs-time-chip",
+      "claim": "2.5 to 3 hrs → 5 to 10 min",
+      "source": "Marlon, private evidence register v3",
+      "scope": "Time per output of a recurring documentation task, before and after the tools",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[1].chips[0]"]
+    },
+    {
+      "id": "work-docs-records",
+      "claim": "Tens of thousands of data records",
+      "source": "Approved site copy (the My Work page)",
+      "scope": "The scale of the data records with missing or outdated documentation (Marlon confirmed, 2027-01-01)",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[1].parts[0].text"]
+    },
+    {
+      "id": "work-docs-one-engine",
+      "claim": "share one documentation engine",
+      "source": "Approved site copy (the My Work page)",
+      "scope": "Wording, not a figure: the tools share a single engine",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[1].parts[1].text"]
+    },
+    {
+      "id": "work-docs-time",
+      "claim": "from about 2.5 to 3 hours to 5 to 10 minutes per output",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The same measurement as the time chip, in the case study result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[1].parts[2].text"]
+    },
+    {
+      "id": "work-docs-attendees",
+      "claim": "presented to 200+ attendees",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The audience at the company hackathon where the system was presented",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[1].parts[2].text"]
+    },
+    {
+      "id": "work-kb-team",
+      "claim": "Our four-person graduate team",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The size of the KnowledgeBridge graduate team",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[2].role"]
+    },
+    {
+      "id": "work-kb-version-chip",
+      "claim": "v1.0 delivered",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The KnowledgeBridge release delivered",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[2].chips[0]"]
+    },
+    {
+      "id": "work-kb-services-chip",
+      "claim": "5 integrated services",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The number of services in the KnowledgeBridge platform",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[2].chips[1]"]
+    },
+    {
+      "id": "work-kb-services",
+      "claim": "the platform's five connected services",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The same services as the chip, in the case study text",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[2].parts[1].text"]
+    },
+    {
+      "id": "work-kb-version",
+      "claim": "Delivered version 1.0",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The same release as the chip, in the case study result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[2].parts[2].text"]
+    },
+    {
+      "id": "work-dudot-one-place",
+      "claim": "into one place",
+      "source": "Approved site copy (the My Work page)",
+      "scope": "Wording, not a figure: the single app DuDot brings things into",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[4].parts[1].text"]
+    },
+    {
+      "id": "work-dudot-target",
+      "claim": "Targeting 2027.",
+      "source": "Marlon, private evidence register v3",
+      "scope": "DuDot's target year while in development; recheck before launch",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["cases[4].parts[2].text"]
+    },
+    {
+      "id": "work-adversarial-epsilon",
+      "claim": "(epsilon 0.15)",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The strongest attack setting tested in the adversarial-attacks project, at which the iterative attack fooled the model on every test image (its 100% success rate)",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["grad.projects[0].result"]
+    },
+    {
+      "id": "work-adversarial-confidence",
+      "claim": "92.5% confident",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The model's average confidence in its wrong answers at that setting",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["grad.projects[0].result"]
+    },
+    {
+      "id": "work-adversarial-smaller",
+      "claim": "reached 100% at the smaller 0.10 setting",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The attack success rate at the smaller setting",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["grad.projects[0].result"]
+    },
+    {
+      "id": "work-fixyourfood-parts",
+      "claim": "A 3-part pipeline",
+      "source": "Approved site copy (the My Work page)",
+      "scope": "The pipeline's three stages: topic, sentiment and what to fix first (Marlon confirmed, 2027-01-01)",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["grad.projects[1].text"]
+    },
+    {
+      "id": "work-fixyourfood-accuracy",
+      "claim": "87.3% accuracy",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The topic classifier's accuracy in the project's evaluation",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["grad.projects[1].result"]
+    },
+    {
+      "id": "work-dementianet-runs",
+      "claim": "across two seeded runs",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The number of seeded runs compared in the DementiaNet study",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["grad.projects[2].result"]
+    },
+    {
+      "id": "work-dementianet-model",
+      "claim": "wav2vec2",
+      "source": "Approved site copy (the My Work page)",
+      "scope": "The name of the pre-trained speech model, not a figure",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/work.json"],
+      "fields": ["grad.projects[2].tags[1]"]
+    },
+    {
+      "id": "about-experience-story",
+      "claim": "I bring 9+ years of experience",
+      "source": "Marlon, private evidence register v3",
+      "scope": "Total working years across data, analytics, AI and sales leadership roles",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/about.json"],
+      "fields": ["story[0]"]
+    },
+    {
+      "id": "about-six-things",
+      "claim": "Six things that shape how I build and teach.",
+      "source": "Approved site copy (the About page)",
+      "scope": "The number of tiles in the quick version (the schema keeps it at six)",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/about.json"],
+      "fields": ["quick.intro"]
+    },
+    {
+      "id": "about-ms-ai",
+      "claim": "Kennesaw State, 2026 · 4.0 GPA · CCSE 4.0 Club",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The master's degree: year, GPA and the 4.0 Club",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/about.json"],
+      "fields": ["quick.items[0].text"]
+    },
+    {
+      "id": "about-bs-cs",
+      "claim": "Kennesaw State, 2019",
+      "source": "Marlon, private evidence register v3",
+      "scope": "The bachelor's degree year",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/about.json"],
+      "fields": ["quick.items[1].text"]
+    },
+    {
+      "id": "about-experience-tile",
+      "claim": "9+ years of experience",
+      "source": "Marlon, private evidence register v3",
+      "scope": "Total working years across data, analytics, AI and sales leadership roles",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/about.json"],
+      "fields": ["quick.items[2].title"]
+    },
+    {
+      "id": "about-cmgetfit-following",
+      "claim": "Wellness brand with 500K+ combined social followers",
+      "source": "Marlon, private evidence register v3",
+      "scope": "CMgetFit's combined social following across its accounts; recheck before launch",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/about.json"],
+      "fields": ["quick.items[5].text"]
     }
   ]
 }

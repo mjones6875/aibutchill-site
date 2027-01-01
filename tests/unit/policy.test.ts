@@ -1212,6 +1212,7 @@ describe('agent rules and ownership', () => {
     expect([...APPROVED_OUTSIDE_HOSTS].sort()).toEqual([
       'cmgetfit.com',
       'github.com',
+      'knowledgebridge-ksu.github.io',
       'www.linkedin.com',
     ]);
   });
@@ -1222,13 +1223,18 @@ describe('agent rules and ownership', () => {
   // A failure names counts, not URLs.
   // Each address with the exact number of times it is linked: the LinkedIn profile from the footer
   // and the About page's contact section, the email address from the contact section (Marlon,
-  // 2026-12-31).
+  // 2026-12-31); on My Work, the KnowledgeBridge project site and the three grad projects' code
+  // (Marlon, 2026-12-31; not the team repository).
   it('the content files link only to the approved outside addresses, exactly', () => {
     const uses: Record<string, number> = {
       'https://cmgetfit.com': 1,
       'https://github.com/mjones6875': 1,
       'https://www.linkedin.com/in/marlon-jones-67763088': 2,
       'mailto:hello@aibutchill.com': 1,
+      'https://knowledgebridge-ksu.github.io': 1,
+      'https://github.com/mjones6875/cnn-adversarial-attacks': 1,
+      'https://github.com/mjones6875/fixyourfood-nlp-pipeline': 1,
+      'https://github.com/mjones6875/dementianet-speech-classification': 1,
     };
     const approved = Object.keys(uses);
     const hrefs = (value: unknown): string[] => {

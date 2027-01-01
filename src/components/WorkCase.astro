@@ -1,0 +1,226 @@
+---
+// One case study on My Work (the copy deck's approved My work section, in src/content/work.json),
+// laid out as the v4 mockup's card: the number (the card's place, an ordinal drawn by the layout),
+// the status, the title and role, the chips and tags, then each part (the problem, what I built,
+// the result) and, where a case has them, how the pieces fit and its link. The chips' numbers have
+// evidence entries bound to their fields (tests/unit/evidence.test.ts).
+interface Props {
+  c: {
+    status?: string | undefined;
+    title: string;
+    role?: string | undefined;
+    chips?: string[] | undefined;
+    tags: string[];
+    parts: { label: string; text: string }[];
+    pieces?: { title: string; items: { name: string; text: string }[] } | undefined;
+    link?: { label: string; href: string } | undefined;
+  };
+  i: number;
+}
+
+const { c, i } = Astro.props;
+const n = String(i + 1).padStart(2, '0');
+const id = `work-case-${i + 1}`;
+---
+
+<article class="work-case" aria-labelledby={id}>
+  <div class="work-case-head">
+    <p class="work-case-meta">
+      <span class="work-case-n" aria-hidden="true">
+        {n}
+      </span>
+      {c.status && <span class="work-case-status">{c.status}</span>}
+    </p>
+    <h2 id={id} class="work-case-title">
+      {c.title}
+    </h2>
+    {c.role && <p class="work-case-role">{c.role}</p>}
+    {c.chips && (
+      <ul class="work-case-chips" role="list">
+        {c.chips.map((x) => (
+          <li class="work-chip">{x}</li>
+        ))}
+      </ul>
+    )}
+    <ul class="work-case-tags" role="list">
+      {c.tags.map((x) => (
+        <li class="work-tag">{x}</li>
+      ))}
+    </ul>
+  </div>
+  <div class="work-case-body">
+    {c.parts.map((p) => (
+      <div class="work-case-part">
+        <h3 class="work-case-label">{p.label}</h3>
+        <p class="work-case-text">{p.text}</p>
+      </div>
+    ))}
+    {c.pieces && (
+      <div class="work-case-pieces">
+        <h3 class="work-case-label">{c.pieces.title}</h3>
+        <ul class="work-pieces" role="list">
+          {c.pieces.items.map((p) => (
+            <li class="work-piece">
+              <strong class="work-piece-name">{p.name}</strong>
+              <span class="work-piece-text">{p.text}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+    {c.link && (
+      <a class="work-case-link" href={c.link.href}>
+        {c.link.label}
+      </a>
+    )}
+  </div>
+</article>
+
+<style>
+  .work-case {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 32px;
+    padding: clamp(22px, 3vw, 36px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .work-case-head,
+  .work-case-body {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .work-case-head {
+    flex: 1 1 280px;
+    gap: 12px;
+  }
+
+  .work-case-body {
+    flex: 2 1 420px;
+    gap: 16px;
+  }
+
+  .work-case-meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .work-case-n {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--accent);
+  }
+
+  .work-case-status {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--success-soft);
+    color: var(--success-text);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+  }
+
+  .work-case-title {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 28px;
+    line-height: 1.15;
+    margin: 0;
+  }
+
+  .work-case-role {
+    margin: 0;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .work-case-chips,
+  .work-case-tags {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .work-chip,
+  .work-tag {
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+  }
+
+  .work-chip {
+    background: var(--amber-soft);
+    color: var(--text);
+  }
+
+  .work-tag {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .work-case-label {
+    margin: 0;
+    font: 700 12px/1.3 var(--font-body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .work-case-text {
+    margin: 4px 0 0;
+  }
+
+  .work-pieces {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 10px;
+  }
+
+  .work-piece {
+    min-width: 0;
+    background: var(--inset);
+    border: 1px solid transparent;
+    border-radius: 18px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .work-piece-text {
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  /* A 44px tap target (AGENTS.md accessibility). */
+  .work-case-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: var(--tap);
+    font-weight: 700;
+    color: var(--accent);
+  }
+</style>

@@ -1,18 +1,256 @@
 ---
-// Stand-in page so the header, menu and footer can be tested on every route.
-// Replaced by the real page in Step 11.
+// My Work (Step 11): the v4 mockup's Work layout with the copy deck's approved My work section,
+// W1 and W2, top to bottom: the top, the five case studies (each numbered by its place), the 2c
+// confidentiality line, the grad projects with their code links, the tools and the closing call to
+// action. Every word is in src/content/work.json, with the tab title and search summary; the
+// outside links go only to the approved addresses pinned in tests/unit/policy.test.ts.
 import Base from '../layouts/Base.astro';
+import WorkCase from '../components/WorkCase.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { work } from '../lib/content';
+
+const g = work.grad;
 ---
 
-<Base title="My work · AI, but chill" noindex>
-  <section class="wrap stub">
-    <h1>My work</h1>
+<Base title={work.pageTitle} description={work.description} noindex>
+  <section class="wrap work-top" aria-labelledby="work-title">
+    <div class="dots work-top-dots" aria-hidden="true"></div>
+    <div class="work-top-copy">
+      <p class="eyebrow eyebrow-amber">{work.eyebrow}</p>
+      <h1 id="work-title" class="work-top-title">
+        {work.title}
+      </h1>
+      <p class="work-top-intro">{work.intro}</p>
+    </div>
   </section>
+  <div class="wrap work-cases">
+    {work.cases.map((c, i) => (
+      <WorkCase c={c} i={i} />
+    ))}
+    <p class="work-note">{work.note}</p>
+  </div>
+  <section class="work-grad" aria-labelledby="work-grad-title">
+    <div class="wrap">
+      <div class="work-grad-head">
+        <p class="eyebrow eyebrow-amber">{g.eyebrow}</p>
+        <h2 id="work-grad-title" class="work-h2">
+          {g.title}
+        </h2>
+        <p class="work-grad-intro">{g.intro}</p>
+      </div>
+      <ul class="work-grad-grid" role="list">
+        {g.projects.map((p) => (
+          <li class="work-grad-card">
+            <p class="work-grad-label">{p.label}</p>
+            <h3 class="work-grad-title">{p.title}</h3>
+            <p class="work-grad-text">{p.text}</p>
+            <p class="work-grad-result">{p.result}</p>
+            <ul class="work-grad-tags" role="list">
+              {p.tags.map((x) => (
+                <li class="work-grad-tag">{x}</li>
+              ))}
+            </ul>
+            <a class="work-grad-link" href={p.link.href}>
+              {p.link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+  <section class="wrap work-tools" aria-labelledby="work-tools-title">
+    <h2 id="work-tools-title" class="work-h2">
+      {work.tools.title}
+    </h2>
+    <p class="work-tools-intro">{work.tools.intro}</p>
+    <ul class="work-tools-list" role="list">
+      {work.tools.items.map((x) => (
+        <li class="work-tool">{x}</li>
+      ))}
+    </ul>
+    <a class="btn btn-secondary work-tools-link" href={work.tools.link.href}>
+      {work.tools.link.label}
+    </a>
+  </section>
+  <CtaBand cta={work.cta} />
 </Base>
 
 <style>
-  .stub {
+  .work-top {
+    position: relative;
     padding-top: 64px;
-    padding-bottom: 64px;
+    padding-bottom: 40px;
+  }
+
+  .work-top-dots {
+    width: 200px;
+    height: 130px;
+    right: 10%;
+    top: 30px;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .work-top-copy,
+  .work-grad-head,
+  .work-grad-card,
+  .work-tools {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .work-top-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+  }
+
+  .work-top-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h1);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin: 0 0 18px;
+  }
+
+  .work-top-intro {
+    margin: 0;
+    font-size: 19px;
+    color: var(--muted);
+  }
+
+  .work-cases {
+    padding-bottom: 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .work-note {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .work-grad {
+    background: var(--paper-alt);
+    padding: 64px 0;
+  }
+
+  .work-grad-head {
+    max-width: 760px;
+    margin-bottom: 24px;
+  }
+
+  .work-h2 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+
+  .work-grad-intro,
+  .work-tools-intro {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .work-grad-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    gap: 20px;
+  }
+
+  .work-grad-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card-lg);
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .work-grad-label {
+    margin: 0;
+    font: 700 12px/1.3 var(--font-body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--amber-ink);
+  }
+
+  .work-grad-title {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .work-grad-text,
+  .work-grad-result {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .work-grad-result {
+    color: var(--muted);
+  }
+
+  .work-grad-tags,
+  .work-tools-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .work-grad-tag,
+  .work-tool {
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+  }
+
+  /* A 44px tap target (AGENTS.md accessibility). */
+  .work-grad-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: var(--tap);
+    margin-top: auto;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .work-tools {
+    padding-top: 64px;
+    padding-bottom: 40px;
+  }
+
+  .work-tools-list {
+    margin: 18px 0 24px;
+  }
+
+  .work-tool {
+    font-size: 15px;
+    padding: 8px 14px;
+  }
+
+  .work-tools-link {
+    max-width: 100%;
   }
 </style>

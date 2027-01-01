@@ -703,9 +703,9 @@ describe('content schema rules', () => {
 
 // Components only render: the copy is in the content files, not in the markup or the scripts.
 // New components are found automatically, so they are built content-first too. The homepage, the
-// prompts, Learn and Services pages are checked; the other pages (news, work, about, privacy) are
-// stand-ins until Steps 10 to 12 build them, and whether the styleguide page ships is decided at
-// Step 12.
+// prompts, Learn, Services, My Work and About pages are checked; the other pages (news, privacy)
+// are stand-ins until Steps 10 and 12 build them, and whether the styleguide page ships is decided
+// at Step 12.
 // Known limits (a heuristic, not a parser): the literal-words and attribute checks skip the
 // frontmatter, data-* and value attributes; the repeated-copy check reads the whole file but
 // matches only copy of 6 characters or more with a space or punctuation; component subfolders
@@ -721,6 +721,8 @@ const COPY_FREE_TEMPLATES = [
   'src/pages/prompts.astro',
   'src/pages/learn.astro',
   'src/pages/services.astro',
+  'src/pages/work.astro',
+  'src/pages/about.astro',
 ];
 const COPY_FREE_SCRIPTS = [
   ...listDir('src/scripts', '.ts'),

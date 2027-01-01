@@ -45,6 +45,8 @@ export const APPROVED_OUTSIDE_HOSTS: ReadonlySet<string> = new Set([
   'www.linkedin.com',
   'github.com',
   'cmgetfit.com',
+  // The KnowledgeBridge project site on My Work (Marlon, 2026-12-31).
+  'knowledgebridge-ksu.github.io',
 ]);
 const approvedHost = (href: string): boolean => {
   const host = EXTERNAL.exec(href)?.[1];
@@ -597,6 +599,76 @@ export const servicesSchema = z
     });
   });
 
+// My Work (Step 11: the copy deck's approved My work section, W1 and W2, and the 2c confidentiality
+// line), top to bottom: the top, the case studies (numbered by their place), the note, the grad
+// projects, the tools and the closing call to action. Links are an approved outside site or this
+// site; every number needs an evidence entry bound to its field (tests/unit/evidence.test.ts).
+const workCase = z.strictObject({
+  status: text.optional(),
+  title: text,
+  role: text.optional(),
+  chips: z.array(text).min(1).optional(),
+  tags: z.array(text).min(1),
+  parts: z.array(z.strictObject({ label: text, text })).min(1),
+  pieces: z.strictObject({ title: text, items: z.array(nameText).min(1) }).optional(),
+  link: link.optional(),
+});
+export const workSchema = z.strictObject({
+  pageTitle: text,
+  description: text,
+  eyebrow: text,
+  title: text,
+  intro: text,
+  cases: z.array(workCase).min(1),
+  note: text,
+  grad: z.strictObject({
+    eyebrow: text,
+    title: text,
+    intro: text,
+    projects: z
+      .array(
+        z.strictObject({
+          label: text,
+          title: text,
+          text,
+          result: text,
+          tags: z.array(text).min(1),
+          link,
+        }),
+      )
+      .min(1),
+  }),
+  tools: z.strictObject({ title: text, intro: text, items: z.array(text).min(1), link: siteLink }),
+  cta: z.strictObject({ heading: text, text, button: siteLink }),
+});
+
+// About (Step 11: the copy deck's approved About section with the round-2 A3 rewrites, A1, and the
+// chat preview shown as coming soon, with no input), top to bottom. The quick version always has 6
+// tiles, because its introduction counts them. The contact section is contact.json.
+export const aboutSchema = z.strictObject({
+  pageTitle: text,
+  description: text,
+  eyebrow: text,
+  title: text,
+  lead: text,
+  story: z.array(text).min(1),
+  primaryButton: localLink,
+  secondaryButton: siteLink,
+  quick: z.strictObject({
+    title: text,
+    intro: text,
+    items: z.array(z.strictObject({ title: text, text })).length(6),
+  }),
+  why: z.strictObject({ title: text, text, points: z.array(text).min(1), link: siteLink }),
+  recruiters: z.strictObject({ label: text, text }),
+  chat: z.strictObject({
+    title: text,
+    status: text,
+    questions: z.array(text).min(1),
+    note: text,
+  }),
+});
+
 /** Every content file and its schema. The tests read this list, so a new file must join it. */
 export const CONTENT_FILES = {
   'src/content/header.json': headerSchema,
@@ -615,4 +687,6 @@ export const CONTENT_FILES = {
   'src/content/learn.json': learnSchema,
   'src/content/services.json': servicesSchema,
   'src/content/contact.json': contactSchema,
+  'src/content/work.json': workSchema,
+  'src/content/about.json': aboutSchema,
 } as const;

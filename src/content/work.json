@@ -1,0 +1,199 @@
+{
+  "pageTitle": "My Work and Automation Projects · AI, but chill",
+  "description": "Explore Marlon Jones's work in business automation, data workflows, and practical AI, with clear project descriptions and honest status labels.",
+  "eyebrow": "Proof",
+  "title": "My Work",
+  "intro": "A look at systems and projects I've built or contributed to across business operations, data, and AI. Independent client case studies will be added as they are completed.",
+  "cases": [
+    {
+      "status": "In use",
+      "title": "CMgetFit Business Command Center",
+      "role": "My role: Builder and systems owner",
+      "chips": ["14 connected tables", "Built for an active wellness business"],
+      "tags": ["Airtable", "Automation", "Email"],
+      "parts": [
+        {
+          "label": "The problem",
+          "text": "A growing wellness brand with a 500K+ combined social following was running recipes, subscribers, sales and email in separate places, with a lot of copying and pasting."
+        },
+        {
+          "label": "What I built",
+          "text": "I designed and built a 14-table Airtable system connecting our recipe library, customer relationships, app subscribers, revenue tracking, email campaigns, and automations."
+        },
+        {
+          "label": "The result",
+          "text": "Replaced scattered records and manual handoffs with one connected workspace for running the business. It gives us a clearer view of recipes, subscribers, campaigns and revenue, with fewer repetitive updates."
+        }
+      ]
+    },
+    {
+      "title": "Documentation AI for an enterprise data team",
+      "role": "My role: Designer and builder of all the tools and the orchestrator",
+      "chips": ["2.5 to 3 hrs → 5 to 10 min", "In daily use", "Top hackathon solution"],
+      "tags": ["AI agents", "MCP", "Enterprise data", "Human review"],
+      "parts": [
+        {
+          "label": "The problem",
+          "text": "Tens of thousands of data records had missing or outdated documentation. Finding the gaps and writing the documentation by hand took hours per item, and weeks across a domain."
+        },
+        {
+          "label": "What I built",
+          "text": "A connected set of AI tools that share one documentation engine. The engine checks existing documentation, drafts what is missing, and attaches a confidence score and user feedback score to every draft. Each tool feeds it from a different direction, and an orchestrator helps people pick the right tool for what they need. People review and approve everything before it is published."
+        },
+        {
+          "label": "The result",
+          "text": "A recurring documentation task went from about 2.5 to 3 hours to 5 to 10 minutes per output. All the tools are in daily use. The system was presented to 200+ attendees, including senior leadership, at a company hackathon and recognized as a top solution."
+        }
+      ],
+      "pieces": {
+        "title": "How the pieces fit",
+        "items": [
+          {
+            "name": "Prioritizer",
+            "text": "Uses data and usage information to show which areas to document first."
+          },
+          {
+            "name": "Question handler",
+            "text": "Answers people's data questions, and opens a ticket when the data they asked about isn't documented yet."
+          },
+          {
+            "name": "Full-domain sweep",
+            "text": "Searches an entire data domain to find everything that is missing, and reports back on all of it."
+          },
+          {
+            "name": "Orchestrator",
+            "text": "Helps each person figure out which tool fits what they need."
+          }
+        ]
+      }
+    },
+    {
+      "status": "Delivered · Team project",
+      "title": "KnowledgeBridge: ask your company documents anything",
+      "role": "My role: Our four-person graduate team built the platform. I led deployment automation, operational checks, and release management.",
+      "chips": ["v1.0 delivered", "5 integrated services", "Automated release checks"],
+      "tags": ["React", "Spring Boot", "PostgreSQL + pgvector", "Docker", "GitHub Actions"],
+      "parts": [
+        {
+          "label": "The problem",
+          "text": "Company knowledge is buried across documents, and people waste time hunting for answers or guessing."
+        },
+        {
+          "label": "What I built",
+          "text": "A question-answering tool that helps people find answers inside company documents and see exactly which sources support them. Under the hood it uses retrieval-augmented generation (RAG): it looks up the relevant passages first, then writes an answer from them. I built the release workflow that brings the platform's five connected services together, checks they start properly, tests a real transcription input, and verifies the backup and restore process."
+        },
+        {
+          "label": "The result",
+          "text": "Delivered version 1.0 with source-backed answers that say so when the uploaded documents do not contain an answer. Automated release checks cover service startup, transcription and backup recovery."
+        }
+      ],
+      "link": { "label": "See the project site", "href": "https://knowledgebridge-ksu.github.io" }
+    },
+    {
+      "status": "Evaluated internally",
+      "title": "AI-assisted review workflow for a healthcare enterprise team",
+      "role": "My role: Designer and builder",
+      "tags": ["Claude Code", "Workflow design", "Human oversight"],
+      "parts": [
+        {
+          "label": "The problem",
+          "text": "A recurring review process was slow, manual and hard to repeat across teams."
+        },
+        {
+          "label": "What I built",
+          "text": "A reusable AI-assisted review process with standardized checks, exception handling, and human oversight, built with Claude Code so other teams can plug in their own process."
+        },
+        {
+          "label": "The result",
+          "text": "Designed and demonstrated the approach and presented it to senior leadership as a way to reduce manual review work and make results easier to repeat."
+        }
+      ]
+    },
+    {
+      "status": "In development",
+      "title": "DuDot, an AI life organizer",
+      "tags": ["App", "Personal project"],
+      "parts": [
+        {
+          "label": "The problem",
+          "text": "Calendars, to-dos, notes and goals live in too many apps, and none of them actually help you plan your week."
+        },
+        {
+          "label": "What I'm building",
+          "text": "I'm developing DuDot to bring tasks, notes, goals and scheduling into one place. The idea is to turn everyday thoughts into clear, manageable next steps."
+        },
+        { "label": "Current status", "text": "In development. Targeting 2027." }
+      ]
+    }
+  ],
+  "note": "Work projects are described in general terms to respect my employers' confidentiality. Views on this site are my own.",
+  "grad": {
+    "eyebrow": "M.S. in AI projects",
+    "title": "Grad school projects",
+    "intro": "Completed academic projects from my master's in AI: AI security, language, and speech.",
+    "projects": [
+      {
+        "label": "AI Security",
+        "title": "Adversarial attacks on an image classifier",
+        "text": "I trained a CNN image classifier, then ran FGSM and iterative FGSM adversarial attacks against it: small, carefully calculated pixel changes a person would never notice, designed to force wrong predictions.",
+        "result": "Result: At the strongest tested setting (epsilon 0.15), the iterative attack fooled the model on every test image, and the model was 92.5% confident on average in its wrong answers. It also reached 100% at the smaller 0.10 setting. These are results from this experiment, and they show why strong accuracy alone does not guarantee robustness.",
+        "tags": ["AI security", "PyTorch", "Image AI"],
+        "link": {
+          "label": "See the code on GitHub ↗",
+          "href": "https://github.com/mjones6875/cnn-adversarial-attacks"
+        }
+      },
+      {
+        "label": "Natural Language Processing",
+        "title": "FixYourFood: turning reviews into fixes",
+        "text": "A 3-part pipeline for restaurant reviews: it sorts each review by topic, reads the sentiment, and suggests what to fix first, ranked by urgency.",
+        "result": "Result: The restaurant-review topic classifier achieved 87.3% accuracy in the project's evaluation. Combined with sentiment analysis, the workflow turns unstructured feedback into a prioritized view of what a restaurant might improve.",
+        "tags": ["NLP", "DistilBERT", "scikit-learn"],
+        "link": {
+          "label": "See the code on GitHub ↗",
+          "href": "https://github.com/mjones6875/fixyourfood-nlp-pipeline"
+        }
+      },
+      {
+        "label": "Neural Networks",
+        "title": "DementiaNet: listening for dementia markers in speech",
+        "text": "A research project that uses a pre-trained speech model to classify recordings, and tests whether simulating messy real-world audio during training helps it generalize.",
+        "result": "Result: Evaluated speech-classification performance under more realistic audio conditions and compared results across two seeded runs. The study focused on model reliability, not medical diagnosis.",
+        "tags": ["Speech AI", "wav2vec2", "Research design"],
+        "link": {
+          "label": "See the code on GitHub ↗",
+          "href": "https://github.com/mjones6875/dementianet-speech-classification"
+        }
+      }
+    ]
+  },
+  "tools": {
+    "title": "Tools I build with",
+    "intro": "Tools I have used in the projects on this page.",
+    "items": [
+      "Claude and Claude Code",
+      "ChatGPT",
+      "Microsoft Copilot",
+      "Atlassian Rovo",
+      "Power Automate",
+      "Airtable",
+      "Make.com",
+      "Snowflake",
+      "Python",
+      "PyTorch",
+      "Hugging Face",
+      "scikit-learn",
+      "Power BI",
+      "MCP",
+      "Docker",
+      "GitHub Actions",
+      "PostgreSQL"
+    ],
+    "link": { "label": "Hiring? Read about me", "href": "/about" }
+  },
+  "cta": {
+    "heading": "Have a process that needs a better approach?",
+    "text": "If a project here sounds familiar, tell me what your business is dealing with. We can explore whether a similar approach would fit.",
+    "button": { "label": "Discuss a Project", "href": "/about#contact" }
+  }
+}

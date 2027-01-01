@@ -1,7 +1,11 @@
 // The evidence register (BUILD.md section 9): every number on the site needs an approved entry.
 // This keeps the entries well formed and true to the copy they cover (Codex PR7-11), and checks
-// that every number shown from the content files is covered (Codex CX-41). Step 11 adds the
-// proof-chip check.
+// that every number shown from the content files is covered (Codex CX-41). Since Step 11 an entry
+// can be bound to the fields it describes (Codex R23b-1), and the My Work and About entries must
+// be: a bound claim covers numbers only inside its own fields, so two approved figures can't swap
+// places, and a claim can't cover the same words elsewhere on the page. Its limit: inside one field
+// a claim matches as a phrase, not a meaning, so keep claims as long as the copy allows and review
+// every change to a field that holds several.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,6 +23,8 @@ type Entry = {
   approvedBy: string;
   approvedOn: string;
   usedIn: string[];
+  /** The field paths (as the shown-number check names them) the claim describes, in its one file. */
+  fields?: string[];
 };
 // The only files this test may read for usedIn (Codex CX-30). A path in the register is never
 // read unless it is listed here exactly, so the register can't point the test anywhere else.
@@ -34,6 +40,14 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/content/step-three.json', // Step 3's estimate, the number of paths and two "one" phrases (Step 8)
   'src/content/prompts.json', // the numbers inside every copy-and-paste prompt (Steps 8 and 9)
   'src/content/prompts-page.json', // the prompts page's "Pick one" lead (Step 9)
+  'src/content/work.json', // the case studies' and grad projects' numbers (Step 11)
+  'src/content/about.json', // the story's experience and the quick version's tiles (Step 11)
+]);
+// Files whose entries must each be bound to their fields (Codex R23b-1). Adding a file here only
+// tightens the check; the older files' entries are bound later (a reviewed data change).
+const BOUND_FILES: ReadonlySet<string> = new Set([
+  'src/content/work.json',
+  'src/content/about.json',
 ]);
 // Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,
 // word for word. None names an employer or a person, and the private register appears only under
@@ -47,6 +61,8 @@ const ALLOWED_EVIDENCE_SOURCES: ReadonlySet<string> = new Set([
   'Approved site copy (the prompt library)',
   'Approved site copy (the prompts page)',
   'A made-up example in the approved site copy',
+  'Approved site copy (the My Work page)',
+  'Approved site copy (the About page)',
 ]);
 const sourceAllowed = (source: string): boolean => ALLOWED_EVIDENCE_SOURCES.has(source);
 /**
@@ -66,7 +82,9 @@ const readRegister = (file: string, root: string): { entries: Entry[] } => {
       String(r.claim).trim() !== '' &&
       typeof r.approved === 'boolean' &&
       Array.isArray(r.usedIn) &&
-      r.usedIn.every((u) => typeof u === 'string')
+      r.usedIn.every((u) => typeof u === 'string') &&
+      (r.fields === undefined ||
+        (Array.isArray(r.fields) && r.fields.every((p) => typeof p === 'string')))
     );
   };
   const entries = (data as { entries?: unknown } | null)?.entries;
@@ -327,7 +345,8 @@ const shownTexts = (value: unknown, path = ''): [string, string][] => {
  * exceptions above. Claims match in the file's shown texts joined with spaces, so a claim may
  * span a label and its value (like "Revenue $4,820").
  */
-const uncoveredIn = (file: string, data: unknown, claims: string[]): string[] => {
+type Claim = string | { claim: string; fields: readonly string[] };
+const uncoveredIn = (file: string, data: unknown, claims: readonly Claim[]): string[] => {
   const parts = shownTexts(data);
   const samples = LABELLED_SAMPLES.filter(
     (x) => x.file === file && x.says.test(String(valueAt(data, x.label) ?? '')),
@@ -338,7 +357,25 @@ const uncoveredIn = (file: string, data: unknown, claims: string[]): string[] =>
     starts.push(joined.length);
     joined += `${v} `;
   }
-  const covered = claimRanges(joined, claims);
+  // An unbound claim covers its words anywhere in the file's joined text; a bound one only inside
+  // each of its own fields.
+  const covered = [
+    ...claimRanges(
+      joined,
+      claims.filter((c): c is string => typeof c === 'string'),
+    ),
+    ...claims.flatMap((c) =>
+      typeof c === 'string'
+        ? []
+        : parts.flatMap(([path, v], i) =>
+            c.fields.includes(path)
+              ? claimRanges(v, [c.claim]).map(
+                  ([a, b]) => [a + (starts[i] ?? 0), b + (starts[i] ?? 0)] as [number, number],
+                )
+              : [],
+          ),
+    ),
+  ];
   return parts.flatMap(([path, v], i) => {
     if (samples.some((x) => x.fields.test(path))) return [];
     const bad = numbersIn(v).some((m) => {
@@ -357,6 +394,8 @@ const uncoveredIn = (file: string, data: unknown, claims: string[]): string[] =>
     return bad ? [`${file} ${path}`] : [];
   });
 };
+/** An entry as the shown-number check uses it: bound to its fields when it names them. */
+const claimOf = (e: Entry): Claim => (e.fields ? { claim: e.claim, fields: e.fields } : e.claim);
 const containsClaim = (text: string, claim: string): boolean =>
   new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(claim)}(?![\\p{L}\\p{N}])`, 'u').test(text);
 const claimFound = (file: string, claim: string) => containsClaim(plain(readSource(file)), claim);
@@ -412,6 +451,54 @@ describe('evidence register', () => {
     },
   );
 
+  // A bound entry (Codex R23b-1) names one file and at least one field, each field once; each field
+  // is shown text in that file, and the claim appears in each field word for word. Entries for the
+  // files in BOUND_FILES must be bound. A failure names the entry and the rule, never the text.
+  it.each(register.entries.map((e) => [e.id, e] as const))(
+    '%s is bound to its fields where it must be, and each field holds its claim',
+    (id, e) => {
+      const mustBind = e.usedIn.some((u) => BOUND_FILES.has(u));
+      if (!e.fields) {
+        expect(mustBind, `${id}: must name its fields`).toBe(false);
+        return;
+      }
+      expect(e.usedIn.length, `${id}: a bound entry names one file`).toBe(1);
+      expect(e.fields.length, `${id}: at least one field`).toBeGreaterThan(0);
+      expect(new Set(e.fields).size, `${id}: each field once`).toBe(e.fields.length);
+      const file = e.usedIn[0] ?? '';
+      expect(ALLOWED_SOURCES.has(file), `${id}: not on the allowlist`).toBe(true);
+      const shown = new Map(shownTexts(checkedContent(file)));
+      e.fields.forEach((path, i) => {
+        const v = shown.get(path);
+        expect(v !== undefined, `${id} fields[${i}]: not a shown field of its file`).toBe(true);
+        expect(
+          containsClaim(plain(v ?? ''), e.claim),
+          `${id} fields[${i}]: claim not found word for word`,
+        ).toBe(true);
+      });
+    },
+  );
+
+  // On the live register, each bound entry alone covers its fields: without it, every field it
+  // binds shows an uncovered number, even a field another entry also binds (each covers its own
+  // figures). So a claim bound to one field
+  // can't quietly cover the same words in another field (Codex R23b-1).
+  it.each(register.entries.filter((e) => e.fields).map((e) => [e.id, e] as const))(
+    '%s alone covers the fields it is bound to',
+    (id, e) => {
+      const file = e.usedIn[0] ?? '';
+      const others = register.entries.filter(
+        (x) => x !== e && x.approved && x.usedIn.includes(file),
+      );
+      const reported = uncoveredIn(file, checkedContent(file), others.map(claimOf));
+      for (const field of e.fields ?? []) {
+        expect(reported, `${id}: ${field} is covered without this entry`).toContain(
+          `${file} ${field}`,
+        );
+      }
+    },
+  );
+
   // Every number in every prompt of the library (digits, or a number word) must sit inside an
   // approved claim for prompts.json, featured or not, since the Learn page and the prompts page
   // show them (Codex R23-5). A failure names the prompt and the field, never the text.
@@ -436,7 +523,7 @@ describe('evidence register', () => {
   it.each(Object.keys(CONTENT_FILES))('every number shown from %s is covered', (file) => {
     const claims = register.entries
       .filter((e) => e.approved && e.usedIn.includes(file))
-      .map((e) => e.claim);
+      .map(claimOf);
     expect(uncoveredIn(file, checkedContent(file), claims), 'numbers with no entry').toEqual([]);
   });
 
@@ -509,7 +596,7 @@ describe('evidence register', () => {
 
   // The edges of each exception, with a planted number (77) in one field at a time.
   const claimsFor = (file: string) =>
-    register.entries.filter((e) => e.approved && e.usedIn.includes(file)).map((e) => e.claim);
+    register.entries.filter((e) => e.approved && e.usedIn.includes(file)).map(claimOf);
   const plant = (file: string, path: string, value: string): string[] => {
     const data = structuredClone(checkedContent(file)) as Record<string, unknown>;
     const keys = path.split('.');
@@ -530,6 +617,27 @@ describe('evidence register', () => {
     ['src/content/hero.json', 'dashboard.word', 'your 77 sales.'],
   ])('a number in %s %s, outside every exception, is reported', (file, path, value) => {
     expect(plant(file, path, value)).toEqual([`${file} ${path}`]);
+  });
+
+  it('a bound claim covers its own fields only (Codex R23b-1)', () => {
+    const F = 'src/content/footer.json';
+    const data = { a: 'Saves 3 hours', b: 'Saves 3 hours', c: 'Costs 4 dollars' };
+    // Unbound, one claim covers both fields that hold it.
+    expect(uncoveredIn(F, data, ['Saves 3 hours', 'Costs 4 dollars'])).toEqual([]);
+    // Bound to one field, the same words elsewhere are not covered.
+    const bound = [
+      { claim: 'Saves 3 hours', fields: ['a'] },
+      { claim: 'Costs 4 dollars', fields: ['c'] },
+    ];
+    expect(uncoveredIn(F, data, bound)).toEqual([`${F} b`]);
+    // Two approved figures swapped between their fields are both reported.
+    const swapped = { a: 'Costs 4 dollars', b: 'x', c: 'Saves 3 hours' };
+    expect(uncoveredIn(F, swapped, bound)).toEqual([`${F} a`, `${F} c`]);
+    // A bound claim can't reach across into the next field.
+    const split = { a: 'Saves 3', b: 'hours', c: 'x' };
+    expect(uncoveredIn(F, split, [{ claim: 'Saves 3 hours', fields: ['a', 'b'] }])).toEqual([
+      `${F} a`,
+    ]);
   });
 
   it('a sample field is exempt only while its own label says so', () => {

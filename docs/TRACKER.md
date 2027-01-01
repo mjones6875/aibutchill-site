@@ -32,7 +32,7 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 | ---- | ---------------------------------------- | ------ | ---------- | -------- |
 | 9    | Prompts page                             | ✅     | 2026-12-31 | #29, #30 |
 | 10   | News page (coming soon state)            | ⬜     |            |          |
-| 11   | My work and About                        | ⬜     |            |          |
+| 11   | My work and About                        | ✅     | 2027-01-01 | #38      |
 | 12   | Privacy and fine print, 404, SEO, images | ⬜     |            |          |
 
 ### Milestone 4: Launch (target: January 31, 2027)

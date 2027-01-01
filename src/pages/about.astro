@@ -1,21 +1,380 @@
 ---
-// Stand-in page so the header, menu and footer can be tested on every route, with the contact
-// section the header button and the footer link open. The rest is built in Step 11.
+// About (Step 11): the v4 mockup's About layout with the copy deck's approved About section, the
+// round-2 A3 rewrites (9+ years, no employer name) and A1, top to bottom: the story with the
+// graduation photo, the quick version (six tiles), why I build this way, the line for recruiters
+// and the contact section it points to (the target of the header's button and the footer's link),
+// and the chat preview, shown as coming soon with no input (the chat arrives in Phase 4). Every
+// word is in src/content/about.json and contact.json; the photo's description is the hero's.
+import { Picture } from 'astro:assets';
+import photo from '../assets/marlon-grad.jpg';
 import Base from '../layouts/Base.astro';
 import ContactSection from '../components/ContactSection.astro';
+import { about, hero } from '../lib/content';
+
+const t = about;
 ---
 
-<Base title="About me · AI, but chill" noindex>
-  <section class="wrap stub">
-    <h1>About me</h1>
+<Base title={t.pageTitle} description={t.description} noindex>
+  <section class="wrap about-top" aria-labelledby="about-title">
+    <div class="about-top-copy">
+      <p class="eyebrow eyebrow-amber">{t.eyebrow}</p>
+      <h1 id="about-title" class="about-top-title">
+        {t.title}
+      </h1>
+      <p class="about-lead">{t.lead}</p>
+      {t.story.map((p) => (
+        <p class="about-story">{p}</p>
+      ))}
+      <div class="about-actions">
+        <a class="btn btn-primary" href={t.primaryButton.href}>
+          {t.primaryButton.label}
+        </a>
+        <a class="btn btn-secondary" href={t.secondaryButton.href}>
+          {t.secondaryButton.label}
+        </a>
+      </div>
+    </div>
+    <div class="about-art">
+      <div class="deco about-circle" aria-hidden="true"></div>
+      <Picture
+        src={photo}
+        formats={['avif', 'webp']}
+        widths={[440, 880]}
+        sizes="(max-width: 520px) 100vw, 440px"
+        alt={hero.photo.alt}
+        loading="eager"
+        class="about-photo"
+      />
+    </div>
   </section>
-  {/* The contact section: the target of the header's button and the footer's link. */}
+  <section class="about-quick" aria-labelledby="about-quick-title">
+    <div class="wrap">
+      <h2 id="about-quick-title" class="about-h2">
+        {t.quick.title}
+      </h2>
+      <p class="about-quick-intro">{t.quick.intro}</p>
+      <ul class="about-tiles" role="list">
+        {t.quick.items.map((x) => (
+          <li class="about-tile">
+            <strong class="about-tile-title">{x.title}</strong>
+            <span class="about-tile-text">{x.text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+  <section class="wrap about-why" aria-labelledby="about-why-title">
+    <div class="panel about-why-panel">
+      <h2 id="about-why-title" class="about-h2">
+        {t.why.title}
+      </h2>
+      <p class="about-why-text">{t.why.text}</p>
+      <ul class="about-why-points" role="list">
+        {t.why.points.map((p) => (
+          <li class="about-why-point">
+            <svg
+              class="about-check"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            <span>{p}</span>
+          </li>
+        ))}
+      </ul>
+      <a class="about-why-link" href={t.why.link.href}>
+        {t.why.link.label}
+      </a>
+    </div>
+  </section>
+  <div class="wrap about-recruiters">
+    <p class="about-recruiters-label">{t.recruiters.label}</p>
+    <p class="about-recruiters-text">{t.recruiters.text}</p>
+  </div>
   <ContactSection />
+  <section class="wrap about-chat" aria-labelledby="about-chat-title">
+    <div class="about-chat-card">
+      <div class="about-chat-head">
+        <h2 id="about-chat-title" class="about-chat-title">
+          {t.chat.title}
+        </h2>
+        <span class="about-chat-status">{t.chat.status}</span>
+      </div>
+      <ul class="about-chat-questions" role="list">
+        {t.chat.questions.map((q) => (
+          <li class="about-chat-question">{q}</li>
+        ))}
+      </ul>
+      <p class="about-chat-note">{t.chat.note}</p>
+    </div>
+  </section>
 </Base>
 
 <style>
-  .stub {
+  .about-top {
     padding-top: 64px;
-    padding-bottom: 64px;
+    padding-bottom: 56px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 48px;
+    align-items: center;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .about-top-copy,
+  .about-quick,
+  .about-why-panel,
+  .about-recruiters,
+  .about-chat-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .about-top-copy {
+    flex: 1 1 480px;
+  }
+
+  .about-top-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h1);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin: 0 0 18px;
+  }
+
+  .about-lead {
+    margin: 0 0 14px;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .about-story {
+    margin: 0 0 14px;
+    color: var(--muted);
+  }
+
+  .about-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  .about-actions .btn {
+    max-width: 100%;
+  }
+
+  .about-art {
+    position: relative;
+    flex: 1 1 320px;
+    min-width: 0;
+    max-width: 440px;
+  }
+
+  .about-circle {
+    width: 90%;
+    aspect-ratio: 1;
+    left: -20px;
+    top: -10px;
+    background: var(--amber-soft);
+  }
+
+  .about-art :global(.about-photo) {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: clamp(340px, 90vw, 460px);
+    object-fit: cover;
+    object-position: 50% 38%;
+    border-radius: 200px 200px 32px 32px;
+    box-shadow: 0 30px 70px -30px rgba(31, 29, 26, 0.4);
+  }
+
+  .about-quick {
+    background: var(--paper-alt);
+    padding: 64px 0;
+  }
+
+  .about-h2 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+
+  .about-quick-intro,
+  .about-why-text {
+    margin: 0 0 22px;
+    color: var(--muted);
+  }
+
+  .about-tiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: 14px;
+  }
+
+  .about-tile {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .about-tile-title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .about-tile-text {
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .about-why {
+    padding-top: 64px;
+    padding-bottom: 40px;
+  }
+
+  .about-why-points {
+    list-style: none;
+    margin: 0 0 18px;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .about-why-point {
+    display: flex;
+    gap: 10px;
+  }
+
+  .about-check {
+    flex: none;
+    margin-top: 4px;
+    color: var(--accent);
+  }
+
+  /* Forced-colour modes keep an SVG's own colour (measured), so the marks take the text colour. */
+  @media (forced-colors: active) {
+    .about-check {
+      color: CanvasText;
+    }
+  }
+
+  /* A 44px tap target (AGENTS.md accessibility). */
+  .about-why-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .about-recruiters {
+    padding-top: 24px;
+  }
+
+  .about-recruiters-label {
+    margin: 0 0 4px;
+    font: 700 13px/1.3 var(--font-body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--amber-ink);
+  }
+
+  .about-recruiters-text {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .about-chat {
+    padding-bottom: 72px;
+  }
+
+  .about-chat-card {
+    max-width: 760px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .about-chat-head {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .about-chat-title {
+    margin: 0;
+    line-height: 1.2;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 22px;
+  }
+
+  .about-chat-status {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--amber-soft);
+    color: var(--amber-text);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+  }
+
+  .about-chat-questions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .about-chat-question {
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--inset);
+    color: var(--text);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    padding: 6px 12px;
+  }
+
+  .about-chat-note {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
   }
 </style>
