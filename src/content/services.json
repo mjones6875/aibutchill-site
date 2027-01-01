@@ -3,6 +3,7 @@
   "description": "Explore practical reporting, workflow, and AI-assisted automation services for small businesses, designed around the tools and processes you already use.",
   "eyebrow": "Services",
   "title": "Automation that fits your business",
+  "lead": "Simple, useful automation that works with the tools you already use.",
   "intro": "I help small teams spend less time preparing information and chasing routine tasks. Every project starts with the way you work today, not a complicated tool you have to learn.",
   "labels": {
     "problems": "Problems it solves",
@@ -73,6 +74,15 @@
       "oversight": "AI can make mistakes. A person verifies sources and approves important decisions before action."
     }
   ],
+  "limits": {
+    "eyebrow": "Straight talk",
+    "title": "What AI won't do",
+    "points": [
+      "It won't make important decisions for you. I build in human review wherever the stakes are high.",
+      "It won't always be right. I test outputs, flag exceptions, and make it clear when a person should step in.",
+      "It won't fix a messy process on its own. I'll help clarify the steps before anything gets automated."
+    ]
+  },
   "faqTitle": "Questions people ask",
   "faqs": [
     {

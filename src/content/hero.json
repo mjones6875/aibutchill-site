@@ -7,6 +7,7 @@
   "secondaryButton": { "label": "Browse the Prompts", "href": "#prompts" },
   "workText": "Hiring, partnering, or exploring AI for your business?",
   "workLink": { "label": "See my work →", "href": "/work" },
+  "helpLink": { "label": "See business services", "href": "/services" },
   "dotsLabel": "Choose an example",
   "pauseLabel": "Pause",
   "playLabel": "Play",

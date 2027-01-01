@@ -36,6 +36,28 @@ test.describe('the Learn page', () => {
     await expect(page.getByRole('heading', { name: stepFour.title, exact: true })).toBeInViewport();
   });
 
+  test('the link for business visitors follows the work link and opens the Services page', async ({
+    page,
+  }) => {
+    await page.goto('/learn');
+    const top = page.locator('[data-hero]');
+    const help = top.getByRole('link', { name: hero.helpLink.label, exact: true });
+    await expect(help).toBeVisible();
+    await expect(help).toHaveAttribute('href', hero.helpLink.href);
+    expect((await help.boundingBox())?.height ?? 0, 'a 44px tap target').toBeGreaterThanOrEqual(44);
+    // It follows the work link, in the same line of the hero.
+    await expect(page.locator('.hero-work').getByRole('link')).toHaveText([
+      hero.workLink.label,
+      hero.helpLink.label,
+    ]);
+    const work = top.getByRole('link', { name: hero.workLink.label, exact: true });
+    await work.focus();
+    await page.keyboard.press('Tab');
+    await expect(help).toBeFocused();
+    await help.click();
+    await expect(page).toHaveURL(/\/services$/);
+  });
+
   test('passes axe', async ({ page }) => {
     await page.goto('/learn');
     const results = await new AxeBuilder({ page }).include('#prompts').withTags(TAGS).analyze();

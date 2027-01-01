@@ -1,6 +1,7 @@
 // The Services page (the business-first re-plan): every section in the v4 mockup's order with its
-// approved words and labels, each service as the anchor its homepage card links to (landing below
-// the sticky header), the questions that open and close by pointer and keyboard, forced colours,
+// approved words and labels (round 1 and round 2), the lead under the title, each service as the
+// anchor its homepage card links to (landing below the sticky header), "What AI won't do" beside
+// the questions, the questions that open and close by pointer and keyboard, forced colours,
 // 320px and doubled text, no JavaScript, and axe. Every expected word comes from the content files
 // (site-copy.ts); every check reads what is drawn.
 import AxeBuilder from '@axe-core/playwright';
@@ -11,12 +12,14 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const main = (page: Page) => page.locator('main');
 const cards = (page: Page) => page.locator('article.service');
 const questions = (page: Page) => page.locator('.services-faq-item');
+const limits = (page: Page) => page.locator('.services-limits');
 const L = services.labels;
 
 /** The section headings, top to bottom, as the mockup orders them. */
 const HEADINGS = [
   services.title,
   ...services.services.map((s) => s.name),
+  services.limits.title,
   services.faqTitle,
   services.cta.heading,
 ];
@@ -44,22 +47,26 @@ const outsideScreen = (page: Page, selectors: string[]) =>
  * text wider than their own box. */
 const cardSpill = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('article.service, .services-faq-item')].flatMap((card, i) => {
-      const box = card.getBoundingClientRect();
-      return [...card.querySelectorAll('*')]
-        .filter((el) => el.checkVisibility())
-        .filter((el) => {
-          const r = el.getBoundingClientRect();
-          const wider = el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
-          return r.width > 0 && (r.left < box.left - 0.5 || r.right > box.right + 0.5 || wider);
-        })
-        .map((el) => `card ${i}: ${el.getAttribute('class') ?? el.tagName}`);
-    }),
+    [...document.querySelectorAll('article.service, .services-limits, .services-faq-item')].flatMap(
+      (card, i) => {
+        const box = card.getBoundingClientRect();
+        return [...card.querySelectorAll('*')]
+          .filter((el) => el.checkVisibility())
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            const wider = el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+            return r.width > 0 && (r.left < box.left - 0.5 || r.right > box.right + 0.5 || wider);
+          })
+          .map((el) => `card ${i}: ${el.getAttribute('class') ?? el.tagName}`);
+      },
+    ),
   );
 
 const PARTS = [
   '.services-top-copy > *',
   'article.service',
+  '.services-limits',
+  '.services-limits > *',
   '.service-head > *',
   '.service-body > *',
   '.services-faq-inner > *',
@@ -89,20 +96,40 @@ test.describe('the Services page', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     await expect(page.locator('.services-top-eyebrow')).toHaveText(services.eyebrow);
     await expect(page.locator('.services-top-intro')).toHaveText(services.intro);
+    // The lead sits between the title and the introduction.
+    const lead = page.locator('.services-top-lead');
+    await expect(lead).toHaveText(services.lead);
+    const [h1, l, intro] = [
+      await page.getByRole('heading', { level: 1 }).boundingBox(),
+      await lead.boundingBox(),
+      await page.locator('.services-top-intro').boundingBox(),
+    ];
+    if (!h1 || !l || !intro) throw new Error('a part of the top is not drawn');
+    expect(l.y, 'the lead is under the title').toBeGreaterThanOrEqual(h1.y + h1.height - 1);
+    expect(intro.y, 'the introduction is under the lead').toBeGreaterThanOrEqual(
+      l.y + l.height - 1,
+    );
   });
 
   test('draws every section in order, each heading once', async ({ page }) => {
     await page.goto('/services');
-    const tops: number[] = [];
+    const boxes: { x: number; y: number; width: number }[] = [];
     for (const [i, name] of HEADINGS.entries()) {
       const h = main(page).getByRole('heading', { level: i === 0 ? 1 : 2, name, exact: true });
       await expect(h, name).toHaveCount(1);
       await expect(h, name).toBeVisible();
-      tops.push((await h.boundingBox())?.y ?? -1);
+      boxes.push((await h.boundingBox()) ?? { x: -1, y: -1, width: 0 });
     }
+    // Each heading is drawn below the one before it, or beside it to its right (the questions sit
+    // beside "What AI won't do" on a wide screen).
+    const faq = HEADINGS.indexOf(services.faqTitle);
     expect(
-      tops.every((y, i) => y > (tops[i - 1] ?? -1)),
-      `drawn top to bottom: ${tops}`,
+      boxes.every((b, i) => {
+        const prev = boxes[i - 1];
+        if (!prev) return true;
+        return b.y > prev.y || (i === faq && b.x >= prev.x + prev.width - 1);
+      }),
+      `drawn in order: ${JSON.stringify(boxes)}`,
     ).toBe(true);
     const all = await main(page).locator('h1, h2').allTextContents();
     expect(all.map((t) => t.replace(/\s+/g, ' ').trim())).toEqual(HEADINGS);
@@ -135,6 +162,66 @@ test.describe('the Services page', () => {
       const oversight = card.locator('.service-oversight');
       if (s.oversight) await expect(oversight).toHaveText(`${L.oversight} ${s.oversight}`);
       else await expect(oversight).toHaveCount(0);
+    }
+  });
+
+  test('"What AI won\'t do" shows its label, title and points, beside the questions on a wide screen', async ({
+    page,
+  }) => {
+    await page.goto('/services');
+    const card = limits(page);
+    await expect(card.locator('.services-limits-eyebrow')).toHaveText(services.limits.eyebrow);
+    await expect(card.getByRole('heading', { level: 2 })).toHaveText(services.limits.title);
+    await expect(card.locator('ul.services-limits-points')).toHaveAttribute('role', 'list');
+    await expect(card.locator('.services-limits-point')).toHaveText(services.limits.points);
+    // Each point has its check mark drawn.
+    const marks = await card
+      .locator('.services-limits-check')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    expect(marks.length).toBe(services.limits.points.length);
+    for (const w of marks) expect(w).toBeGreaterThan(0);
+    // The navy island, as drawn: a navy background, white title, light points and an amber label;
+    // and the .on-dark class that turns a focus ring there amber (it holds no link to focus today).
+    await expect(card).toHaveClass(/\bon-dark\b/);
+    const drawn = await card.evaluate((el) => {
+      const probe = (v: string) => {
+        const p = document.createElement('span');
+        p.style.color = v;
+        document.body.append(p);
+        const c = getComputedStyle(p).color;
+        p.remove();
+        return c;
+      };
+      const color = (sel: string) => getComputedStyle(el.querySelector(sel) ?? el).color;
+      return {
+        back: getComputedStyle(el).backgroundColor,
+        title: color('h2'),
+        points: color('ul'),
+        label: color('.services-limits-eyebrow'),
+        want: {
+          back: probe('var(--accent)'),
+          title: probe('#fff'),
+          points: probe('var(--on-accent-muted)'),
+          label: probe('var(--amber)'),
+        },
+      };
+    });
+    expect(drawn.back, 'navy background').toBe(drawn.want.back);
+    expect(drawn.title, 'white title').toBe(drawn.want.title);
+    expect(drawn.points, 'light points').toBe(drawn.want.points);
+    expect(drawn.label, 'amber label').toBe(drawn.want.label);
+    // After the last service, beside the questions on a wide screen and above them on a phone.
+    const [lastService, box, faq] = [
+      await cards(page).last().boundingBox(),
+      await card.boundingBox(),
+      await page.locator('.services-faq').boundingBox(),
+    ];
+    if (!lastService || !box || !faq) throw new Error('a part is not drawn');
+    expect(box.y, 'after the last service').toBeGreaterThan(lastService.y + lastService.height - 1);
+    if (test.info().project.name === 'phone') {
+      expect(faq.y, 'the questions under it').toBeGreaterThanOrEqual(box.y + box.height - 1);
+    } else {
+      expect(faq.x, 'the questions beside it').toBeGreaterThanOrEqual(box.x + box.width - 1);
     }
   });
 
@@ -318,25 +405,33 @@ test.describe('the Services page in forced-colours mode', () => {
       return c;
     });
     const edges = await page.evaluate(() =>
-      [...document.querySelectorAll('article.service, .services-faq-item, .cta-band')].map((el) => {
+      [
+        ...document.querySelectorAll(
+          'article.service, .services-limits, .services-faq-item, .cta-band',
+        ),
+      ].map((el) => {
         const s = getComputedStyle(el);
         return { color: s.borderTopColor, width: parseFloat(s.borderTopWidth) };
       }),
     );
-    expect(edges.length).toBe(services.services.length + services.faqs.length + 1);
+    expect(edges.length).toBe(services.services.length + 1 + services.faqs.length + 1);
     for (const [i, e] of edges.entries()) {
       expect(e.color, `edge ${i}`).toBe(canvasText);
       expect(e.width, `edge ${i}`).toBeGreaterThan(0);
     }
     // Both lists' markers still draw, in the system text colour.
-    const dots = await page.locator('.service-dot, .service-check').evaluateAll((els) =>
-      els.map((el) => ({
-        color: getComputedStyle(el).color,
-        width: el.getBoundingClientRect().width,
-      })),
-    );
+    const dots = await page
+      .locator('.services-top-check, .service-dot, .service-check, .services-limits-check')
+      .evaluateAll((els) =>
+        els.map((el) => ({
+          color: getComputedStyle(el).color,
+          width: el.getBoundingClientRect().width,
+        })),
+      );
     expect(dots.length).toBe(
-      services.services.reduce((n, s) => n + s.problems.length + s.deliverables.length, 0),
+      services.services.reduce((n, s) => n + s.problems.length + s.deliverables.length, 0) +
+        services.limits.points.length +
+        1,
     );
     for (const d of dots) {
       expect(d.color, 'a dot').toBe(canvasText);

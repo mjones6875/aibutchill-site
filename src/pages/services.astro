@@ -1,12 +1,13 @@
 ---
 // The Services page (the business-first re-plan): the v4 mockup's Services layout with the approved
 // SV1 to SV4 copy, top to bottom: the top, the three services (each the target of its homepage
-// card's link), the questions people ask and the closing call to action. Every word is in
-// src/content/services.json, with the tab title and search summary. The mockup's "How a project
-// works" and "What AI won't do" sections have no approved copy yet, so they are left out.
+// card's link), "What AI won't do" beside the questions people ask (stacked on narrow screens) and
+// the closing call to action. Every word is in src/content/services.json, with the tab title and
+// search summary. The mockup's "How a project works" is left out: the homepage has the steps.
 import Base from '../layouts/Base.astro';
 import ServicesTop from '../components/ServicesTop.astro';
 import ServiceCard from '../components/ServiceCard.astro';
+import ServicesLimits from '../components/ServicesLimits.astro';
 import ServicesFaq from '../components/ServicesFaq.astro';
 import CtaBand from '../components/CtaBand.astro';
 import { services } from '../lib/content';
@@ -22,7 +23,10 @@ import { services } from '../lib/content';
       ))}
     </div>
   </div>
-  <ServicesFaq />
+  <div class="wrap services-more">
+    <ServicesLimits />
+    <ServicesFaq />
+  </div>
   <CtaBand cta={services.cta} />
 </Base>
 
@@ -30,6 +34,14 @@ import { services } from '../lib/content';
   .services-list {
     position: relative;
     padding-bottom: 64px;
+  }
+
+  .services-more {
+    padding-bottom: 64px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
   }
 
   .services-list-circle {

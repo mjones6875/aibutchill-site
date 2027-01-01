@@ -1,0 +1,97 @@
+---
+// "What AI won't do" on the Services page (the round-2 SV5 copy Marlon approved, in
+// src/content/services.json): an honest card that sets expectations, as the v4 mockup's navy card
+// beside the questions people ask. The small label, the title and the points, each with a check
+// mark (decoration). The card is a dark island, so its focus ring would turn amber (.on-dark; it
+// holds no links today); in forced-colour modes its transparent border draws its edge, and the
+// check marks take the system text colour, because forced-colour modes keep an SVG's own colour.
+import { services } from '../lib/content';
+
+const t = services.limits;
+---
+
+<section class="services-limits on-dark" aria-labelledby="services-limits-title">
+  <p class="services-limits-eyebrow">{t.eyebrow}</p>
+  <h2 id="services-limits-title" class="services-limits-title">
+    {t.title}
+  </h2>
+  <ul class="services-limits-points" role="list">
+    {t.points.map((p) => (
+      <li class="services-limits-point">
+        <svg
+          class="services-limits-check"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12.5l4.5 4.5L19 7.5"></path>
+        </svg>
+        <span>{p}</span>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .services-limits {
+    flex: 1 1 380px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: var(--accent);
+    color: #fff;
+    border: 2px solid transparent;
+    border-radius: 32px;
+    padding: 30px;
+  }
+
+  .services-limits-eyebrow {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .services-limits-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 8px 0 14px;
+  }
+
+  .services-limits-points {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+    color: var(--on-accent-muted);
+  }
+
+  .services-limits-point {
+    display: flex;
+    gap: 10px;
+  }
+
+  .services-limits-check {
+    flex: none;
+    margin-top: 4px;
+    color: var(--amber);
+  }
+
+  @media (forced-colors: active) {
+    .services-limits-check {
+      color: CanvasText;
+    }
+  }
+</style>

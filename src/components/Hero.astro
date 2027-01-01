@@ -42,7 +42,10 @@ const slideLabels = [photoSlide, kitchen, dashboard, email, family].map((s) => s
       </a>
     </div>
     <p class="hero-work">
-      {hero.workText} <a href={hero.workLink.href}>{hero.workLink.label}</a>
+      {hero.workText} <a href={hero.workLink.href}>{hero.workLink.label}</a>{' '}
+      <a href={hero.helpLink.href} class="hero-help">
+        {hero.helpLink.label}
+      </a>
     </p>
   </div>
 
@@ -270,13 +273,19 @@ const slideLabels = [photoSlide, kitchen, dashboard, email, family].map((s) => s
     gap: 14px;
   }
 
+  /* A row that wraps: a link that moves to the next line starts at its left edge. */
   .hero-work {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 14px;
     margin: 18px 0 0;
     font-size: 16px;
     color: var(--muted);
   }
 
-  /* A 44px tap target even though it sits in a sentence (AGENTS.md accessibility, as the footer). */
+  /* Each link is a 44px tap target even though it sits in a sentence (AGENTS.md accessibility, as
+     the footer). The link for business visitors, to the Services page, follows the work link. */
   .hero-work a {
     display: inline-flex;
     align-items: center;

@@ -1,8 +1,9 @@
 ---
-// "From busywork to a working process" (the re-plan's approved H4 copy, in src/content/home.json):
-// the five steps of working together, as the v4 mockup's numbered cards in a panel. Each circle's
-// number is the step's place in the list (an ordinal, AGENTS.md rule 6), so the copy never numbers
-// the steps. On phones (640px and narrower) the steps become a sideways swipe row; the page itself
+// "From busywork to a working process" (the re-plan's approved H4 copy and the round-2 eyebrow and
+// swipe hint, in src/content/home.json): the five steps of working together, as the v4 mockup's
+// numbered cards in a panel. Each circle's number is the step's place in the list (an ordinal,
+// AGENTS.md rule 6), so the copy never numbers the steps. On phones (640px and narrower) the steps
+// become a sideways swipe row, with the hint above it (shown on phones only); the page itself
 // never scrolls sideways. The steps hold no links, so the row itself takes keyboard focus (named by
 // the section heading) and the arrow keys scroll it.
 import { home } from '../lib/content';
@@ -13,6 +14,7 @@ const t = home.how;
 <section class="wrap home-how" aria-labelledby="home-how-title">
   <div class="panel">
     <div class="home-how-head">
+      <p class="eyebrow eyebrow-amber">{t.eyebrow}</p>
       <h2 id="home-how-title" class="home-how-title">
         {t.title}
       </h2>
@@ -35,6 +37,7 @@ const t = home.how;
         <span>{t.intro}</span>
       </p>
     </div>
+    <p class="swipe-hint">{home.swipeHint}</p>
     <div
       class="home-how-scroll"
       role="group"
