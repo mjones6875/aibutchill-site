@@ -487,15 +487,20 @@ describe('evidence register', () => {
     '%s alone covers the fields it is bound to',
     (id, e) => {
       const file = e.usedIn[0] ?? '';
+      // Checked first, so a path off the allowlist fails without being read (Codex CX-30).
+      expect(ALLOWED_SOURCES.has(file), `${id} usedIn[0]: not on the allowlist`).toBe(true);
+      if (!ALLOWED_SOURCES.has(file)) return;
       const others = register.entries.filter(
         (x) => x !== e && x.approved && x.usedIn.includes(file),
       );
-      const reported = uncoveredIn(file, checkedContent(file), others.map(claimOf));
-      for (const field of e.fields ?? []) {
-        expect(reported, `${id}: ${field} is covered without this entry`).toContain(
-          `${file} ${field}`,
-        );
-      }
+      const reported = new Set(uncoveredIn(file, checkedContent(file), others.map(claimOf)));
+      // A failure names the entry and the field's position, never the register's text.
+      (e.fields ?? []).forEach((field, i) => {
+        expect(
+          reported.has(`${file} ${field}`),
+          `${id} fields[${i}]: covered without this entry`,
+        ).toBe(true);
+      });
     },
   );
 
