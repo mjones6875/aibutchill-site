@@ -1,5 +1,108 @@
 {
   "pageTitle": "Automation Services · AI, but chill",
   "description": "Explore practical reporting, workflow, and AI-assisted automation services for small businesses, designed around the tools and processes you already use.",
-  "title": "Automation that fits your business"
+  "eyebrow": "Services",
+  "title": "Automation that fits your business",
+  "intro": "I help small teams spend less time preparing information and chasing routine tasks. Every project starts with the way you work today, not a complicated tool you have to learn.",
+  "labels": {
+    "problems": "Problems it solves",
+    "deliverables": "What you get",
+    "example": "Example",
+    "outcome": "Outcome",
+    "oversight": "Human oversight"
+  },
+  "services": [
+    {
+      "id": "reporting",
+      "name": "Reporting and data automation",
+      "whoFor": "For businesses that rely on spreadsheets or spend too much time preparing recurring reports.",
+      "problems": [
+        "Copying the same data between files.",
+        "Reports that take too long to prepare.",
+        "Different systems showing mismatched information.",
+        "Errors that are hard to catch before sharing a report."
+      ],
+      "deliverables": [
+        "A defined process for gathering and cleaning data.",
+        "A repeatable report built around agreed business measures.",
+        "Checks that flag missing or unusual information.",
+        "Clear instructions for review and handoff."
+      ],
+      "example": "For example, a small carrier could bring approved trip and expense records into a recurring report, with missing information flagged before the owner reviews it.",
+      "outcome": "Spend less time preparing information and more time understanding it.",
+      "oversight": "Your team reviews flagged records and approves any decisions based on the results."
+    },
+    {
+      "id": "process",
+      "name": "Business process automation",
+      "whoFor": "For teams that lose time moving requests, documents, and updates between apps and people.",
+      "problems": [
+        "Requests sitting unnoticed in shared inboxes.",
+        "Staff repeatedly copying details between tools.",
+        "Missed reminders and unclear next steps.",
+        "Approvals with no simple way to track their status."
+      ],
+      "deliverables": [
+        "A mapped workflow with clear handoffs.",
+        "Connections between agreed tools where supported.",
+        "Notifications, routing, and status updates.",
+        "Documentation and checks for common failures."
+      ],
+      "example": "For example, a service business could route a new customer request to the right inbox, record its status, and prepare a follow-up reminder without copying details by hand.",
+      "outcome": "Keep routine work moving with fewer manual handoffs.",
+      "oversight": "People remain responsible for approvals, exceptions, and customer decisions."
+    },
+    {
+      "id": "ai-ops",
+      "name": "AI-assisted operations",
+      "whoFor": "For businesses that spend too much time finding answers in documents or reviewing repeated information.",
+      "problems": [
+        "Answers buried across files and messages.",
+        "Long documents that need a careful summary.",
+        "Repetitive reviews that are difficult to prioritize.",
+        "Unclear sources behind an AI-generated answer."
+      ],
+      "deliverables": [
+        "A clearly scoped assistant or review workflow.",
+        "Source references or review evidence where supported.",
+        "Checks and exception handling for uncertain results.",
+        "A human review step for important outputs."
+      ],
+      "example": "For example, a team could ask a question about its approved procedures, receive a draft answer linked to the source material, and check it before using it.",
+      "outcome": "Find and review useful information with less manual searching.",
+      "oversight": "AI can make mistakes. A person verifies sources and approves important decisions before action."
+    }
+  ],
+  "faqTitle": "Questions people ask",
+  "faqs": [
+    {
+      "question": "Do I need to know anything about AI?",
+      "answer": "No. You know your business and where work gets stuck. I explain the options in plain English and build around the process you already understand."
+    },
+    {
+      "question": "Will this replace my staff?",
+      "answer": "The goal is to reduce repetitive work, not remove human judgment. Your team stays responsible for approvals, customer decisions, and exceptions."
+    },
+    {
+      "question": "Can you work with the tools I already use?",
+      "answer": "I start with your current tools and check what they can safely connect to. If a new tool would help, I explain why before suggesting it."
+    },
+    {
+      "question": "How do you handle sensitive data?",
+      "answer": "I discuss access, permissions, and review requirements before work begins. I only request information needed for the agreed scope and avoid unnecessary sharing."
+    },
+    {
+      "question": "How does pricing work?",
+      "answer": "I scope the process and expected deliverables before proposing a price. Any ongoing monitoring or support is discussed separately so you know what is included."
+    },
+    {
+      "question": "What happens after the workflow is built?",
+      "answer": "I document how it works and review the handoff with you. If the process needs ongoing monitoring, updates, or support, we can agree on that scope separately."
+    }
+  ],
+  "cta": {
+    "heading": "Ready to make a process easier?",
+    "text": "Show me the work your team repeats. I'll help you figure out what is practical to automate.",
+    "button": { "label": "Discuss a Project", "href": "/about#contact" }
+  }
 }

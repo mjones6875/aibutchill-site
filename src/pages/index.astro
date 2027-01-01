@@ -11,7 +11,7 @@ import HomeServices from '../components/HomeServices.astro';
 import HomeHow from '../components/HomeHow.astro';
 import HomeProof from '../components/HomeProof.astro';
 import HomeFounder from '../components/HomeFounder.astro';
-import HomeCta from '../components/HomeCta.astro';
+import CtaBand from '../components/CtaBand.astro';
 import { home } from '../lib/content';
 ---
 
@@ -23,5 +23,5 @@ import { home } from '../lib/content';
   <HomeHow />
   <HomeProof />
   <HomeFounder />
-  <HomeCta />
+  <CtaBand cta={home.cta} />
 </Base>

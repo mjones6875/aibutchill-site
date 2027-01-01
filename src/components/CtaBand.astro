@@ -1,0 +1,73 @@
+---
+// The navy closing band at the end of the homepage and the Services page (the v4 mockup's closing
+// call to action), with the button that opens the About page's contact section. Each page passes
+// its own approved words from its content file (home.json's cta, services.json's cta). The band is
+// a dark island, so its focus ring turns amber (.on-dark); in forced-colour modes its transparent
+// border draws its edge. Its heading's id is fixed, so a page shows the band once.
+interface Props {
+  cta: { heading: string; text: string; button: { label: string; href: string } };
+}
+
+const { cta } = Astro.props;
+---
+
+<section class="wrap cta-band-wrap" aria-labelledby="cta-band-title">
+  <div class="cta-band on-dark">
+    <div class="cta-band-copy">
+      <h2 id="cta-band-title" class="cta-band-title">
+        {cta.heading}
+      </h2>
+      <p class="cta-band-text">{cta.text}</p>
+    </div>
+    <a class="btn cta-band-button" href={cta.button.href}>
+      {cta.button.label}
+    </a>
+  </div>
+</section>
+
+<style>
+  .cta-band-wrap {
+    padding-top: 20px;
+    padding-bottom: 72px;
+  }
+
+  .cta-band {
+    background: var(--accent);
+    color: #fff;
+    border: 2px solid transparent;
+    border-radius: var(--radius-panel);
+    padding: clamp(26px, 4vw, 48px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .cta-band-copy {
+    flex: 1 1 380px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .cta-band-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+
+  .cta-band-text {
+    margin: 0;
+    color: var(--on-accent-muted);
+  }
+
+  .cta-band-button {
+    max-width: 100%;
+    background: var(--amber);
+    color: var(--text);
+  }
+</style>

@@ -504,8 +504,59 @@ export const contactSchema = z.strictObject({
   formNote: text,
 });
 
-// The Services page: a stand-in until its sections are built.
-export const servicesSchema = z.strictObject({ pageTitle: text, description: text, title: text });
+// The Services page (the re-plan's approved SV1 to SV4 copy and the six labels Marlon approved on
+// 2026-12-31), top to bottom. Always 3 services, as the homepage has 3 service cards (each with its
+// own icon); each service's id is its anchor on the page, which its homepage card links to, so the
+// ids start with a letter and use lowercase letters, digits and single dashes, each used once among
+// the services (the page's tests check no id is used twice on the page). The oversight line is
+// optional; the links stay on this site.
+const SERVICE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+export const servicesSchema = z
+  .strictObject({
+    pageTitle: text,
+    description: text,
+    eyebrow: text,
+    title: text,
+    intro: text,
+    labels: z.strictObject({
+      problems: text,
+      deliverables: text,
+      example: text,
+      outcome: text,
+      oversight: text,
+    }),
+    services: z
+      .array(
+        z.strictObject({
+          id: z
+            .string()
+            .regex(
+              SERVICE_ID,
+              'must start with a letter and use lowercase letters, digits and single dashes, like ai-ops',
+            ),
+          name: text,
+          whoFor: text,
+          problems: z.array(text).min(1),
+          deliverables: z.array(text).min(1),
+          example: text,
+          outcome: text,
+          oversight: text.optional(),
+        }),
+      )
+      .length(3),
+    faqTitle: text,
+    faqs: z.array(z.strictObject({ question: text, answer: text })).min(1),
+    cta: z.strictObject({ heading: text, text, button: siteLink }),
+  })
+  .superRefine((page, ctx) => {
+    const ids = new Set<string>();
+    page.services.forEach((s, i) => {
+      if (ids.has(s.id)) {
+        ctx.addIssue({ code: 'custom', path: ['services', i, 'id'], message: 'must be unique' });
+      }
+      ids.add(s.id);
+    });
+  });
 
 /** Every content file and its schema. The tests read this list, so a new file must join it. */
 export const CONTENT_FILES = {

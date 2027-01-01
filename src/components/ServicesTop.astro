@@ -1,0 +1,81 @@
+---
+// The top of the Services page (the re-plan's approved SV1 copy, in src/content/services.json): the
+// eyebrow, the page title and the introduction, laid out as the v4 mockup's Services top.
+import { services } from '../lib/content';
+
+const t = services;
+---
+
+<section class="wrap services-top" aria-labelledby="services-title">
+  <div class="deco services-top-circle" aria-hidden="true"></div>
+  <div class="deco services-top-ring" aria-hidden="true"></div>
+  <div class="dots services-top-dots" aria-hidden="true"></div>
+  <div class="services-top-copy">
+    <p class="eyebrow services-top-eyebrow">{t.eyebrow}</p>
+    <h1 id="services-title" class="services-top-title">
+      {t.title}
+    </h1>
+    <p class="services-top-intro">{t.intro}</p>
+  </div>
+</section>
+
+<style>
+  .services-top {
+    position: relative;
+    padding-top: 64px;
+    padding-bottom: 48px;
+  }
+
+  .services-top-circle {
+    width: 340px;
+    height: 340px;
+    right: -60px;
+    top: 10px;
+    background: var(--amber-soft);
+  }
+
+  .services-top-ring {
+    width: 240px;
+    height: 240px;
+    right: 180px;
+    top: 150px;
+    border: 2px solid var(--accent);
+    opacity: 0.35;
+  }
+
+  .services-top-dots {
+    width: 200px;
+    height: 130px;
+    right: 40%;
+    top: 30px;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .services-top-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .services-top-eyebrow {
+    background: var(--amber);
+    color: var(--text);
+  }
+
+  .services-top-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h1);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin: 0 0 18px;
+  }
+
+  .services-top-intro {
+    margin: 0;
+    font-size: 19px;
+    color: var(--muted);
+  }
+</style>
