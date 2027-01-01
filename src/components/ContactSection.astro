@@ -2,10 +2,12 @@
 // The About page's contact section (the re-plan's approved A2 copy, in src/content/contact.json):
 // the header's "Discuss a Project" button and the footer's link open it until the project form
 // arrives in Phase 2. The two addresses are fixed in the schema (src/lib/content-schema.ts), and
-// the email link is a plain mailto: link.
+// the email link is a plain mailto: link. The address also shows as text under the buttons (taken
+// from that link), so a visitor without a mail app can copy it.
 import { contact } from '../lib/content';
 
 const t = contact;
+const address = t.email.href.slice('mailto:'.length);
 ---
 
 <section id="contact" class="wrap contact" aria-labelledby="contact-title">
@@ -22,6 +24,7 @@ const t = contact;
         {t.linkedin.label}
       </a>
     </div>
+    <p class="contact-address">{address}</p>
     <p class="contact-note">{t.formNote}</p>
   </div>
 </section>
@@ -69,6 +72,12 @@ const t = contact;
   .contact-actions .btn {
     min-height: var(--tap);
     max-width: 100%;
+  }
+
+  .contact-address {
+    margin: 0 0 12px;
+    font-weight: 600;
+    color: var(--text);
   }
 
   .contact-note {
