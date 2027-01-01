@@ -68,6 +68,7 @@
       }
     },
     {
+      "id": "knowledgebridge",
       "status": "Delivered · Team project",
       "title": "KnowledgeBridge: ask your company documents anything",
       "role": "My role: Our four-person graduate team built the platform. I led deployment automation, operational checks, and release management.",
@@ -133,6 +134,7 @@
     "intro": "Completed academic projects from my master's in AI: AI security, language, and speech.",
     "projects": [
       {
+        "id": "cnn-adversarial-attacks",
         "label": "AI Security",
         "title": "Adversarial attacks on an image classifier",
         "text": "I trained a CNN image classifier, then ran FGSM and iterative FGSM adversarial attacks against it: small, carefully calculated pixel changes a person would never notice, designed to force wrong predictions.",
@@ -144,6 +146,7 @@
         }
       },
       {
+        "id": "fixyourfood-nlp-pipeline",
         "label": "Natural Language Processing",
         "title": "FixYourFood: turning reviews into fixes",
         "text": "A 3-part pipeline for restaurant reviews: it sorts each review by topic, reads the sentiment, and suggests what to fix first, ranked by urgency.",
@@ -155,6 +158,7 @@
         }
       },
       {
+        "id": "dementianet-speech-classification",
         "label": "Neural Networks",
         "title": "DementiaNet: listening for dementia markers in speech",
         "text": "A research project that uses a pre-trained speech model to classify recordings, and tests whether simulating messy real-world audio during training helps it generalize.",

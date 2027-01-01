@@ -393,6 +393,50 @@ test.describe('the business homepage', () => {
     expect(new Set(sources).size, 'three different illustrations').toBe(3);
   });
 
+  // The hero illustration drops onto its own full-width row at about 995px (the flex row wraps),
+  // so the picture's sizes must switch to the full width there too, or the browser picks a file
+  // narrower than the image it draws (Codex PR37-3: from 961px up to the wrap, measured 913px wide
+  // at 961px, the 560px file loaded). What the browser picked is read from the file it loaded, in
+  // a fresh context at each width so a cached larger file can't hide a wrong choice. Desktop only:
+  // the phone project's contexts draw at 3x, so these widths exceed the largest file (1120px).
+  test('the hero illustration loads a file at least as wide as it is drawn', async ({
+    browser,
+  }) => {
+    test.skip(isPhone());
+    for (const width of [961, 980, 995, 1001, 1280]) {
+      const ctx = await browser.newContext({ viewport: { width, height: 800 } });
+      try {
+        const page = await ctx.newPage();
+        await page.goto('/');
+        const img = page.locator('.home-hero-art img');
+        await expect
+          .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
+          .toBe(true);
+        const r = await img.evaluate((el: HTMLImageElement) => {
+          const sets = [...(el.parentElement?.querySelectorAll('source') ?? [])].map(
+            (s) => s.srcset,
+          );
+          const widths = new Map<string, number>();
+          for (const part of [...sets, el.srcset].join(',').split(',')) {
+            const [url, w] = part.trim().split(/\s+/);
+            if (url && w?.endsWith('w')) widths.set(new URL(url, location.href).href, parseInt(w));
+          }
+          return {
+            picked: widths.get(el.currentSrc) ?? 0,
+            drawn: el.getBoundingClientRect().width * devicePixelRatio,
+          };
+        });
+        // Drawn, so the width check below can't pass on an image that isn't shown.
+        expect(r.drawn, `at ${width}px, the illustration is drawn`).toBeGreaterThan(0);
+        expect(r.picked, `at ${width}px, drawn ${r.drawn}px wide`).toBeGreaterThanOrEqual(
+          Math.floor(r.drawn),
+        );
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
+
   test('every link goes where the content says, and is at least 44px tall', async ({ page }) => {
     await page.goto('/');
     const expected = [
