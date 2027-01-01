@@ -1,0 +1,229 @@
+---
+// One service on the Services page (the re-plan's approved SV2 copy and the labels Marlon approved,
+// in src/content/services.json), laid out as the v4 mockup's card: the icon, the name and who it is
+// for on the left; the problems it solves, what you get, the example, the outcome and the human
+// oversight line on the right. The card's id is its anchor, which its homepage card links to; it
+// lands below the sticky header. Its heading's id adds "--name", which no service id can hold (ids
+// use single dashes), so the two never collide. The outcome and oversight are one line each, so
+// their labels lead into the line instead of heading it.
+import ServiceIcon from './ServiceIcon.astro';
+
+interface Props {
+  s: {
+    id: string;
+    name: string;
+    whoFor: string;
+    problems: string[];
+    deliverables: string[];
+    example: string;
+    outcome: string;
+    oversight?: string | undefined;
+  };
+  i: number;
+  labels: {
+    problems: string;
+    deliverables: string;
+    example: string;
+    outcome: string;
+    oversight: string;
+  };
+}
+
+const { s, i, labels } = Astro.props;
+---
+
+<article id={s.id} class="service" aria-labelledby={`${s.id}--name`}>
+  <div class="service-head">
+    <ServiceIcon i={i} />
+    <h2 id={`${s.id}--name`} class="service-name">
+      {s.name}
+    </h2>
+    <p class="service-for">{s.whoFor}</p>
+  </div>
+  <div class="service-body">
+    <div class="service-part">
+      <h3 class="service-label">{labels.problems}</h3>
+      <ul class="service-list service-problems" role="list">
+        {s.problems.map((p) => (
+          <li class="service-item">
+            <svg class="service-dot" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
+              <circle cx="4" cy="4" r="4" fill="currentColor"></circle>
+            </svg>
+            <span>{p}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="service-part">
+      <h3 class="service-label">{labels.deliverables}</h3>
+      <ul class="service-list service-deliverables" role="list">
+        {s.deliverables.map((d) => (
+          <li class="service-item">
+            <svg
+              class="service-check"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12.5l4.5 4.5L19 7.5"></path>
+            </svg>
+            <span>{d}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="service-example">
+      <h3 class="service-label service-example-label">{labels.example}</h3>
+      <p class="service-example-text">{s.example}</p>
+    </div>
+    <p class="service-outcome">
+      <strong>{labels.outcome}</strong> {s.outcome}
+    </p>
+    {s.oversight && (
+      <p class="service-oversight">
+        <strong>{labels.oversight}</strong> {s.oversight}
+      </p>
+    )}
+  </div>
+</article>
+
+<style>
+  /* Lands below the sticky header when a homepage card jumps here. */
+  .service {
+    scroll-margin-top: 96px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 32px;
+    padding: clamp(22px, 3vw, 36px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+  }
+
+  @media (max-width: 400px) {
+    .service {
+      scroll-margin-top: 160px;
+    }
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .service-head,
+  .service-body {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .service-head {
+    flex: 1 1 280px;
+    gap: 12px;
+  }
+
+  .service-body {
+    flex: 2 1 420px;
+    gap: 16px;
+  }
+
+  .service-name {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 30px;
+    line-height: 1.15;
+    margin: 0;
+  }
+
+  .service-for {
+    margin: 0;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .service-label {
+    margin: 0;
+    font: 700 12px/1.3 var(--font-body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .service-list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+
+  .service-item {
+    display: flex;
+    gap: 10px;
+  }
+
+  /* Filled with its own colour, not a background, so it can still be drawn in forced colours. */
+  .service-dot {
+    flex: none;
+    margin-top: 10px;
+    color: var(--amber);
+  }
+
+  .service-check {
+    flex: none;
+    margin-top: 4px;
+    color: var(--accent);
+  }
+
+  /* Forced-colour modes keep an SVG's own colour (measured), which can vanish on the system
+     background, so the list markers take the system text colour. */
+  @media (forced-colors: active) {
+    .service-dot,
+    .service-check {
+      color: CanvasText;
+    }
+  }
+
+  .service-example {
+    background: var(--inset);
+    border-radius: 18px;
+    padding: 14px 16px;
+  }
+
+  .service-example-label {
+    color: var(--amber-ink);
+  }
+
+  .service-example-text {
+    margin: 4px 0 0;
+  }
+
+  .service-outcome {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--success-text);
+    background: var(--success-soft);
+    border-radius: 14px;
+    padding: 10px 14px;
+  }
+
+  .service-outcome strong,
+  .service-oversight strong {
+    display: block;
+  }
+
+  .service-oversight {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .service-oversight strong {
+    color: var(--text);
+  }
+</style>

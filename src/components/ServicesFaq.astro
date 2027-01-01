@@ -1,0 +1,71 @@
+---
+// "Questions people ask" on the Services page (the re-plan's approved SV3 copy and the heading
+// Marlon approved, in src/content/services.json), as the v4 mockup's list of questions that open
+// to their answers. Each is a native details element, so it opens and closes by pointer, by Enter
+// or Space, and without JavaScript. Each question is a 44px target (the mockup drew them smaller).
+import { services } from '../lib/content';
+
+const t = services;
+---
+
+<section class="wrap services-faq" aria-labelledby="services-faq-title">
+  <div class="services-faq-inner">
+    <h2 id="services-faq-title" class="services-faq-title">
+      {t.faqTitle}
+    </h2>
+    {t.faqs.map((f) => (
+      <details class="services-faq-item">
+        <summary class="services-faq-question">{f.question}</summary>
+        <p class="services-faq-answer">{f.answer}</p>
+      </details>
+    ))}
+  </div>
+</section>
+
+<style>
+  .services-faq {
+    padding-bottom: 64px;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .services-faq-inner {
+    max-width: 760px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .services-faq-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--size-h2-page);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+  }
+
+  .services-faq-item {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 8px 20px;
+  }
+
+  /* A 44px tap target (AGENTS.md accessibility); it keeps the browser's open and closed marker. */
+  .services-faq-question {
+    min-height: var(--tap);
+    padding: 8px 0;
+    box-sizing: border-box;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  .services-faq-answer {
+    margin: 2px 0 10px;
+    color: var(--muted);
+  }
+</style>

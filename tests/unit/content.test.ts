@@ -40,6 +40,7 @@ import {
   contactSchema,
   promptsSchema,
   REQUIRED_NOTE_WORDS,
+  servicesSchema,
   stepFourSchema,
   stepOneSchema,
   stepsSchema,
@@ -590,6 +591,52 @@ describe('content schema rules', () => {
     const h = homeFile();
     change(h);
     expect(homeSchema.safeParse(h).success).toBe(false);
+  });
+
+  // The Services page always has 3 services (the homepage's 3 cards link to them, each with its own
+  // icon); each id is an anchor, lowercase words and dashes, used once; its links stay on this site.
+  type Services = {
+    labels: { example?: string };
+    services: { id: string; problems: string[]; deliverables: string[]; oversight?: string }[];
+    faqs: object[];
+    cta: { button: { href: string } };
+    extra?: string;
+  };
+  const servicesFile = (): Services =>
+    structuredClone(readJson('src/content/services.json')) as Services;
+  it('the Services file passes its schema, and a service may leave out its oversight line', () => {
+    expect(servicesSchema.safeParse(servicesFile()).success).toBe(true);
+    const s = servicesFile();
+    delete s.services[0]!.oversight;
+    expect(servicesSchema.safeParse(s).success).toBe(true);
+  });
+  it.each<[string, (s: Services) => void]>([
+    ['2 services', (s) => void s.services.pop()],
+    ['4 services', (s) => void s.services.push({ ...s.services[0]!, id: 'another' })],
+    ['a repeated id', (s) => void (s.services[1]!.id = s.services[0]!.id)],
+    ['an id with a capital letter', (s) => void (s.services[0]!.id = 'Reporting')],
+    ['an id with a space', (s) => void (s.services[0]!.id = 'ai ops')],
+    ['an id starting with a dash', (s) => void (s.services[0]!.id = '-ops')],
+    ['an id starting with a digit', (s) => void (s.services[0]!.id = '2ops')],
+    ['no problems', (s) => void (s.services[0]!.problems = [])],
+    ['nothing you get', (s) => void (s.services[0]!.deliverables = [])],
+    ['no questions', (s) => void (s.faqs = [])],
+    ['a missing label', (s) => void delete s.labels.example],
+    ['an outside link', (s) => void (s.cta.button.href = 'https://cmgetfit.com')],
+    ['an unknown field', (s) => void (s.extra = 'x')],
+  ])('the Services page refuses %s', (_label, change) => {
+    const s = servicesFile();
+    change(s);
+    expect(servicesSchema.safeParse(s).success).toBe(false);
+  });
+
+  // Each homepage service card links to the service in the same place on the Services page, so the
+  // two files can't drift apart.
+  it('each homepage service card links to its own service on the Services page', () => {
+    const cards = (homeFile() as unknown as { services: { cards: { link: { href: string } }[] } })
+      .services.cards;
+    const ids = servicesFile().services.map((x) => x.id);
+    expect(cards.map((c) => c.link.href)).toEqual(ids.map((id) => `/services#${id}`));
   });
 });
 

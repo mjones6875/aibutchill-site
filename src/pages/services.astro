@@ -1,19 +1,50 @@
 ---
-// The Services page: a stand-in (its title, tab title and search summary from
-// src/content/services.json) until its sections are built in the re-plan.
+// The Services page (the business-first re-plan): the v4 mockup's Services layout with the approved
+// SV1 to SV4 copy, top to bottom: the top, the three services (each the target of its homepage
+// card's link), the questions people ask and the closing call to action. Every word is in
+// src/content/services.json, with the tab title and search summary. The mockup's "How a project
+// works" and "What AI won't do" sections have no approved copy yet, so they are left out.
 import Base from '../layouts/Base.astro';
+import ServicesTop from '../components/ServicesTop.astro';
+import ServiceCard from '../components/ServiceCard.astro';
+import ServicesFaq from '../components/ServicesFaq.astro';
+import CtaBand from '../components/CtaBand.astro';
 import { services } from '../lib/content';
 ---
 
 <Base title={services.pageTitle} description={services.description} noindex>
-  <section class="wrap stub">
-    <h1>{services.title}</h1>
-  </section>
+  <ServicesTop />
+  <div class="wrap services-list">
+    <div class="deco services-list-circle" aria-hidden="true"></div>
+    <div class="services-list-cards">
+      {services.services.map((s, i) => (
+        <ServiceCard s={s} i={i} labels={services.labels} />
+      ))}
+    </div>
+  </div>
+  <ServicesFaq />
+  <CtaBand cta={services.cta} />
 </Base>
 
 <style>
-  .stub {
-    padding-top: 64px;
+  .services-list {
+    position: relative;
     padding-bottom: 64px;
+  }
+
+  .services-list-circle {
+    width: 460px;
+    height: 460px;
+    left: -170px;
+    top: 240px;
+    background: var(--accent-soft);
+  }
+
+  .services-list-cards {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
   }
 </style>

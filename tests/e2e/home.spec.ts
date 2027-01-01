@@ -15,7 +15,7 @@ const services = (page: Page) => page.locator('.home-service');
 const steps = (page: Page) => page.locator('ol.home-how-row > li');
 const values = (page: Page) => page.locator('.home-founder-value');
 const rows = (page: Page) => page.locator('[data-home-row]');
-const ctaLink = (page: Page) => page.locator('.home-cta').getByRole('link');
+const ctaLink = (page: Page) => page.locator('.cta-band').getByRole('link');
 // The first link with this name (the hero's Discuss a Project button comes before the closing one).
 const link = (page: Page, name: string) =>
   main(page).getByRole('link', { name, exact: true }).first();
@@ -92,9 +92,9 @@ const PARTS = [
   '.home-founder-art',
   '.home-founder-copy > *',
   '.home-founder-value',
-  '.home-cta',
-  '.home-cta-copy > *',
-  '.home-cta-button',
+  '.cta-band',
+  '.cta-band-copy > *',
+  '.cta-band-button',
 ];
 
 test.describe('the business homepage', () => {
@@ -200,7 +200,7 @@ test.describe('the business homepage', () => {
       await expect(values(page).nth(i).locator('strong')).toHaveText(v.name);
       await expect(values(page).nth(i)).toHaveText(`${v.name} ${v.text}`);
     }
-    await expect(page.locator('.home-cta-text')).toHaveText(home.cta.text);
+    await expect(page.locator('.cta-band-text')).toHaveText(home.cta.text);
     // Every list keeps its list semantics in Safari, which drops them without bullets.
     for (const sel of ['ul.home-problems-row', 'ul.home-services-grid', 'ul.home-founder-values']) {
       await expect(page.locator(sel), sel).toHaveAttribute('role', 'list');
@@ -337,7 +337,7 @@ test.describe('the business homepage', () => {
       document.body.append(probe);
       const amber = getComputedStyle(probe).color;
       probe.remove();
-      const band = el.closest('.home-cta');
+      const band = el.closest('.cta-band');
       return {
         ring: getComputedStyle(el).outlineColor,
         amber,
@@ -442,7 +442,7 @@ test.describe('the business homepage in forced-colours mode', () => {
       return { canvasText };
     });
     const edges = await page.evaluate(() =>
-      [...document.querySelectorAll('.home-problem, .home-service, .home-step, .home-cta')].map(
+      [...document.querySelectorAll('.home-problem, .home-service, .home-step, .cta-band')].map(
         (el) => {
           const s = getComputedStyle(el);
           return { color: s.borderTopColor, width: parseFloat(s.borderTopWidth) };

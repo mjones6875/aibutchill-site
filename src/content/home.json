@@ -42,19 +42,19 @@
         "name": "Reporting and data automation",
         "text": "Clean up spreadsheets, combine data, prepare recurring reports, and flag information that needs a closer look.",
         "outcome": "Outcome: Less time preparing reports by hand.",
-        "link": { "label": "Explore this service", "href": "/services" }
+        "link": { "label": "Explore this service", "href": "/services#reporting" }
       },
       {
         "name": "Business process automation",
         "text": "Connect everyday apps and help routine requests, documents, reminders, and approvals move to the right place.",
         "outcome": "Outcome: Fewer manual handoffs and missed steps.",
-        "link": { "label": "Explore this service", "href": "/services" }
+        "link": { "label": "Explore this service", "href": "/services#process" }
       },
       {
         "name": "AI-assisted operations",
         "text": "Use AI to help find information, review documents, and summarize issues, with people checking important results.",
         "outcome": "Outcome: Faster access to information your team can review.",
-        "link": { "label": "Explore this service", "href": "/services" }
+        "link": { "label": "Explore this service", "href": "/services#ai-ops" }
       }
     ]
   },

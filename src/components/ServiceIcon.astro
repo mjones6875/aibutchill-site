@@ -1,0 +1,58 @@
+---
+// The icon tile of each of the three services (the v4 mockup's icons), shared by the homepage's
+// service cards and the Services page. Decoration only, chosen by the service's place in the list
+// (always 3 services).
+interface Props {
+  i: number;
+}
+
+const { i } = Astro.props;
+---
+
+<span class="service-icon" aria-hidden="true">
+  <svg
+    width="26"
+    height="26"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    {i === 0 && (
+      <>
+        <rect x="3" y="3" width="18" height="18" rx="3" />
+        <path d="M7 16v-4M12 16V8M17 16v-6" />
+      </>
+    )}
+    {i === 1 && (
+      <>
+        <circle cx="5" cy="6" r="2.5" />
+        <circle cx="19" cy="6" r="2.5" />
+        <circle cx="12" cy="18" r="2.5" />
+        <path d="M7.5 6h9M6.5 8.2l4.2 7.6M17.5 8.2l-4.2 7.6" />
+      </>
+    )}
+    {i === 2 && (
+      <>
+        <path d="M4 5h16v11H9l-5 4z" />
+        <path d="M8 10h8M8 13h5" />
+      </>
+    )}
+  </svg>
+</span>
+
+<style>
+  .service-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+</style>

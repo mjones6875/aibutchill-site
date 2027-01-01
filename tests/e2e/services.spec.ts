@@ -1,0 +1,390 @@
+// The Services page (the business-first re-plan): every section in the v4 mockup's order with its
+// approved words and labels, each service as the anchor its homepage card links to (landing below
+// the sticky header), the questions that open and close by pointer and keyboard, forced colours,
+// 320px and doubled text, no JavaScript, and axe. Every expected word comes from the content files
+// (site-copy.ts); every check reads what is drawn.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { home, services } from './site-copy';
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+const main = (page: Page) => page.locator('main');
+const cards = (page: Page) => page.locator('article.service');
+const questions = (page: Page) => page.locator('.services-faq-item');
+const L = services.labels;
+
+/** The section headings, top to bottom, as the mockup orders them. */
+const HEADINGS = [
+  services.title,
+  ...services.services.map((s) => s.name),
+  services.faqTitle,
+  services.cta.heading,
+];
+
+/** Visible elements matching each selector that are drawn outside the screen, or hold text wider
+ * than their own box. The page wrapper clips anything too wide, so the page's own width can't show
+ * overflow: this measures each part as drawn. */
+const outsideScreen = (page: Page, selectors: string[]) =>
+  page.evaluate((sels) => {
+    const width = document.documentElement.clientWidth;
+    return sels.flatMap((sel) =>
+      [...document.querySelectorAll(sel)]
+        .map((el, i) => [el, i] as const)
+        .filter(([el]) => el.checkVisibility() && el.getBoundingClientRect().width > 0)
+        .filter(([el]) => {
+          const r = el.getBoundingClientRect();
+          const wider = el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+          return r.left < -0.5 || r.right > width + 0.5 || wider;
+        })
+        .map(([, i]) => `${sel} #${i}`),
+    );
+  }, selectors);
+
+/** Each drawn card's contents (the services and the questions) that sit outside the card, or hold
+ * text wider than their own box. */
+const cardSpill = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('article.service, .services-faq-item')].flatMap((card, i) => {
+      const box = card.getBoundingClientRect();
+      return [...card.querySelectorAll('*')]
+        .filter((el) => el.checkVisibility())
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          const wider = el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+          return r.width > 0 && (r.left < box.left - 0.5 || r.right > box.right + 0.5 || wider);
+        })
+        .map((el) => `card ${i}: ${el.getAttribute('class') ?? el.tagName}`);
+    }),
+  );
+
+const PARTS = [
+  '.services-top-copy > *',
+  'article.service',
+  '.service-head > *',
+  '.service-body > *',
+  '.services-faq-inner > *',
+  '.cta-band',
+  '.cta-band-copy > *',
+  '.cta-band-button',
+];
+
+/** Opens every question, by clicking each one. */
+const openAll = async (page: Page) => {
+  for (let i = 0; i < services.faqs.length; i++) {
+    await questions(page).nth(i).locator('summary').click();
+    await expect(questions(page).nth(i)).toHaveAttribute('open', '');
+  }
+};
+
+test.describe('the Services page', () => {
+  test('has its tab title, search summary, small label, title and introduction', async ({
+    page,
+  }) => {
+    await page.goto('/services');
+    await expect(page).toHaveTitle(services.pageTitle);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      services.description,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    await expect(page.locator('.services-top-eyebrow')).toHaveText(services.eyebrow);
+    await expect(page.locator('.services-top-intro')).toHaveText(services.intro);
+  });
+
+  test('draws every section in order, each heading once', async ({ page }) => {
+    await page.goto('/services');
+    const tops: number[] = [];
+    for (const [i, name] of HEADINGS.entries()) {
+      const h = main(page).getByRole('heading', { level: i === 0 ? 1 : 2, name, exact: true });
+      await expect(h, name).toHaveCount(1);
+      await expect(h, name).toBeVisible();
+      tops.push((await h.boundingBox())?.y ?? -1);
+    }
+    expect(
+      tops.every((y, i) => y > (tops[i - 1] ?? -1)),
+      `drawn top to bottom: ${tops}`,
+    ).toBe(true);
+    const all = await main(page).locator('h1, h2').allTextContents();
+    expect(all.map((t) => t.replace(/\s+/g, ' ').trim())).toEqual(HEADINGS);
+  });
+
+  test('each service shows its words, lists and labels, with its anchor', async ({ page }) => {
+    await page.goto('/services');
+    await expect(cards(page)).toHaveCount(services.services.length);
+    for (const [i, s] of services.services.entries()) {
+      const card = cards(page).nth(i);
+      await expect(card).toHaveAttribute('id', s.id);
+      await expect(card).toBeVisible();
+      await expect(card.getByRole('heading', { level: 2 })).toHaveText(s.name);
+      await expect(card.locator('.service-for')).toHaveText(s.whoFor);
+      await expect(card.getByRole('heading', { level: 3 })).toHaveText([
+        L.problems,
+        L.deliverables,
+        L.example,
+      ]);
+      // Both lists keep their list semantics in Safari, which drops them without bullets.
+      for (const [sel, items] of [
+        ['ul.service-problems', s.problems],
+        ['ul.service-deliverables', s.deliverables],
+      ] as const) {
+        await expect(card.locator(sel)).toHaveAttribute('role', 'list');
+        await expect(card.locator(`${sel} > li`)).toHaveText([...items]);
+      }
+      await expect(card.locator('.service-example-text')).toHaveText(s.example);
+      await expect(card.locator('.service-outcome')).toHaveText(`${L.outcome} ${s.outcome}`);
+      const oversight = card.locator('.service-oversight');
+      if (s.oversight) await expect(oversight).toHaveText(`${L.oversight} ${s.oversight}`);
+      else await expect(oversight).toHaveCount(0);
+    }
+  });
+
+  // A service's id comes from the content, so it must not take an id the page already uses (such
+  // as "main", the skip link's target).
+  test('every id on the page is used once', async ({ page }) => {
+    await page.goto('/services');
+    const ids = await page.evaluate(() => [...document.querySelectorAll('[id]')].map((e) => e.id));
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    for (const s of services.services) expect(ids).toContain(s.id);
+  });
+
+  test('each homepage card opens its service, drawn below the sticky header', async ({ page }) => {
+    // Six jumps, each measured for up to 5 s, so a slow runner still ends on the measurement's own
+    // message rather than the default 30 s test limit.
+    test.setTimeout(60_000);
+    for (const [width, [i, s]] of [...services.services.entries()].flatMap((e) =>
+      [1280, 320].map((w) => [w, e] as const),
+    )) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/');
+      const link = page.locator('.home-service').nth(i).getByRole('link');
+      await expect(link).toHaveAttribute('href', home.services.cards[i]?.link.href ?? '?');
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`/services#${s.id}$`));
+      const name = cards(page).nth(i).getByRole('heading', { level: 2 });
+      await expect(name).toBeInViewport();
+      // Measured once the page has settled. Once on CI the first reading found the service 89px from
+      // the top under a 126px header; the retry, 15 local runs and a run on a slowed CPU landed
+      // right. The cause is not proven (most likely a late font or layout shift). A service that
+      // never settles below the header still fails.
+      await page.evaluate(() => document.fonts.ready);
+      await expect(async () => {
+        const headerBottom = await page
+          .locator('.topbar')
+          .evaluate((el) => el.getBoundingClientRect().bottom);
+        const cardTop = await cards(page)
+          .nth(i)
+          .evaluate((el) => el.getBoundingClientRect().top);
+        expect(cardTop, `${s.id} at ${width}px lands below the header`).toBeGreaterThanOrEqual(
+          headerBottom - 1,
+        );
+        // And close below it, not far down the screen (measured: 25 to 91px at 320, 390 and
+        // 1280px).
+        expect(
+          cardTop - headerBottom,
+          `${s.id} at ${width}px lands close below the header`,
+        ).toBeLessThanOrEqual(100);
+      }).toPass({ timeout: 5000 });
+    }
+  });
+
+  test('the only link in the page is the closing button, to the contact section', async ({
+    page,
+  }) => {
+    await page.goto('/services');
+    const links = await main(page)
+      .getByRole('link')
+      .evaluateAll((els) =>
+        els.map((el) => ({
+          label: el.textContent?.trim() ?? '',
+          href: el.getAttribute('href') ?? '',
+          height: el.getBoundingClientRect().height,
+        })),
+      );
+    expect(links.map(({ label, href }) => ({ label, href }))).toEqual([services.cta.button]);
+    expect(links[0]?.height ?? 0).toBeGreaterThanOrEqual(44);
+  });
+
+  test('the questions start closed and open and close when clicked', async ({ page }) => {
+    await page.goto('/services');
+    await expect(questions(page)).toHaveCount(services.faqs.length);
+    for (const [i, f] of services.faqs.entries()) {
+      const q = questions(page).nth(i);
+      const summary = q.locator('summary');
+      await expect(summary).toHaveText(f.question);
+      const answer = q.locator('.services-faq-answer');
+      await expect(answer).toHaveText(f.answer);
+      await expect(answer).toBeHidden();
+      expect((await summary.boundingBox())?.height ?? 0, `question ${i}`).toBeGreaterThanOrEqual(
+        44,
+      );
+      await summary.click();
+      await expect(answer).toBeVisible();
+      await summary.click();
+      await expect(answer).toBeHidden();
+    }
+  });
+
+  test('the questions open with Enter and close with Space, with a focus ring drawn', async ({
+    page,
+  }) => {
+    await page.goto('/services');
+    const q = questions(page).first();
+    const summary = q.locator('summary');
+    await summary.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(summary).toBeFocused();
+    const ring = await summary.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) };
+    });
+    expect(ring.style).toBe('solid');
+    expect(ring.width).toBeGreaterThan(0);
+    await page.keyboard.press('Enter');
+    await expect(q.locator('.services-faq-answer')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(q.locator('.services-faq-answer')).toBeHidden();
+    // The next question is the next stop.
+    await page.keyboard.press('Tab');
+    await expect(questions(page).nth(1).locator('summary')).toBeFocused();
+  });
+
+  test('at 320px every part fits the screen, and every card and open answer fits its card', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('/services');
+    await openAll(page);
+    expect(await outsideScreen(page, PARTS), 'parts outside the screen').toEqual([]);
+    expect(await cardSpill(page), 'card contents outside their card').toEqual([]);
+  });
+
+  // Enlarged text (WCAG 1.4.4): every text size on the page doubled, as a text-only zoom to 200%
+  // does (fixed boxes such as padding and icons stay the same).
+  test('at 320px with the text doubled, every part and every card still fits', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/services');
+    await page.evaluate(() => document.fonts.ready);
+    await openAll(page);
+    const doubled = await main(page).evaluate((root) => {
+      const els = [root, ...root.querySelectorAll('*')] as HTMLElement[];
+      const sizes = els.map((el) => parseFloat(getComputedStyle(el).fontSize));
+      els.forEach((el, i) => {
+        el.style.fontSize = `${(sizes[i] ?? 16) * 2}px`;
+      });
+      const title = root.querySelector('h1');
+      return (
+        title !== null &&
+        Math.abs(
+          parseFloat(getComputedStyle(title).fontSize) - (sizes[els.indexOf(title)] ?? 0) * 2,
+        ) < 0.5
+      );
+    });
+    expect(doubled, 'the text really doubled').toBe(true);
+    expect(await outsideScreen(page, PARTS), 'parts outside the screen').toEqual([]);
+    expect(await cardSpill(page), 'card contents outside their card').toEqual([]);
+  });
+
+  test('passes axe with the questions closed and open', async ({ page }) => {
+    await page.goto('/services');
+    await page.evaluate(() => document.fonts.ready);
+    for (const state of ['closed', 'open']) {
+      if (state === 'open') await openAll(page);
+      const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+      expect(
+        results.violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`),
+        state,
+      ).toEqual([]);
+    }
+  });
+});
+
+// Windows High Contrast and other forced-colour modes drop the page's own colours: every service,
+// every question and the closing band must still show its edge, and focus must still be drawn.
+test.describe('the Services page in forced-colours mode', () => {
+  test('every card and question keeps a visible edge, and focus shows', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/services');
+    expect(
+      await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+      'forced colours on',
+    ).toBe(true);
+    const canvasText = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      probe.style.color = 'CanvasText';
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    });
+    const edges = await page.evaluate(() =>
+      [...document.querySelectorAll('article.service, .services-faq-item, .cta-band')].map((el) => {
+        const s = getComputedStyle(el);
+        return { color: s.borderTopColor, width: parseFloat(s.borderTopWidth) };
+      }),
+    );
+    expect(edges.length).toBe(services.services.length + services.faqs.length + 1);
+    for (const [i, e] of edges.entries()) {
+      expect(e.color, `edge ${i}`).toBe(canvasText);
+      expect(e.width, `edge ${i}`).toBeGreaterThan(0);
+    }
+    // Both lists' markers still draw, in the system text colour.
+    const dots = await page.locator('.service-dot, .service-check').evaluateAll((els) =>
+      els.map((el) => ({
+        color: getComputedStyle(el).color,
+        width: el.getBoundingClientRect().width,
+      })),
+    );
+    expect(dots.length).toBe(
+      services.services.reduce((n, s) => n + s.problems.length + s.deliverables.length, 0),
+    );
+    for (const d of dots) {
+      expect(d.color, 'a dot').toBe(canvasText);
+      expect(d.width, 'a dot').toBeGreaterThan(0);
+    }
+    const summary = questions(page).first().locator('summary');
+    await summary.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(summary).toBeFocused();
+    const ring = await summary.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) };
+    });
+    expect(ring.style).toBe('solid');
+    expect(ring.width).toBeGreaterThan(0);
+  });
+});
+
+test.describe('the Services page without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('every section is there, and the questions still open', async ({ page }) => {
+    await page.goto('/services');
+    for (const [i, name] of HEADINGS.entries()) {
+      await expect(
+        main(page).getByRole('heading', { level: i === 0 ? 1 : 2, name, exact: true }),
+      ).toBeVisible();
+    }
+    await expect(cards(page)).toHaveCount(services.services.length);
+    const q = questions(page).first();
+    await q.locator('summary').click();
+    await expect(q.locator('.services-faq-answer')).toBeVisible();
+  });
+});
+
+// axe runs as a script, so it can't scan a page with JavaScript turned off. Blocking every script
+// file gives the same page a visitor without JavaScript sees, and axe still runs.
+test.describe('the Services page with its scripts blocked', () => {
+  test('axe passes on the page a visitor without JavaScript sees', async ({ page }) => {
+    const blocked: string[] = [];
+    await page.route(/\.js(\?|$)/, async (route) => {
+      blocked.push(route.request().url());
+      await route.abort();
+    });
+    await page.goto('/services');
+    expect(blocked.length, 'a script was blocked').toBeGreaterThan(0);
+    const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+});
