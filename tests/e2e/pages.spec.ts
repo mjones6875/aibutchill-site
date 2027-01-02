@@ -16,7 +16,7 @@ function builtPages(dir: string): string[] {
   });
 }
 
-/** dist/index.html -> "/", dist/prompts/index.html -> "/prompts", dist/404.html -> "/404" */
+/** dist/index.html -> "/", dist/prompts.html -> "/prompts", dist/404.html -> "/404" */
 function routeFor(file: string): string {
   const path = relative(DIST, file).split(sep).join('/');
   const route = path.replace(/(^|\/)index\.html$/, '').replace(/\.html$/, '');

@@ -43,6 +43,7 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/content/work.json', // the case studies' and grad projects' numbers (Step 11)
   'src/content/about.json', // the story's experience and the quick version's tiles (Step 11)
   'src/content/news.json', // the News page's swipe hint, "one" phrases and the past two weeks (Step 10)
+  'src/content/privacy.json', // the privacy page's updated date, "once" and "under 13" (Step 12)
 ]);
 // Files whose entries must each be bound to their fields (Codex R23b-1). Adding a file here only
 // tightens the check; the older files' entries are bound later (a reviewed data change).
@@ -50,6 +51,7 @@ const BOUND_FILES: ReadonlySet<string> = new Set([
   'src/content/work.json',
   'src/content/about.json',
   'src/content/news.json',
+  'src/content/privacy.json',
 ]);
 // Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,
 // word for word. None names an employer or a person, and the private register appears only under
@@ -66,6 +68,7 @@ const ALLOWED_EVIDENCE_SOURCES: ReadonlySet<string> = new Set([
   'Approved site copy (the My Work page)',
   'Approved site copy (the About page)',
   'Approved site copy (the News page)',
+  'Approved site copy (the privacy page)',
 ]);
 const sourceAllowed = (source: string): boolean => ALLOWED_EVIDENCE_SOURCES.has(source);
 /**

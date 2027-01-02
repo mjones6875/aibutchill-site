@@ -126,7 +126,8 @@ test.describe('the business homepage', () => {
       'content',
       home.description,
     );
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    // Search engines may list it since Step 12 (seo.spec.ts checks every built page's head).
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     // The learning sections live on the Learn page now.
     for (const sel of ['[data-hero]', '#week', '#talk', '#start', '#prompts']) {
       await expect(page.locator(sel), sel).toHaveCount(0);
@@ -401,7 +402,7 @@ test.describe('the business homepage', () => {
   // scrollbars, so a body margin stands in for one. What the browser picked is read from the file
   // it loaded, in a fresh context at each width so a cached larger file can't hide a wrong choice.
   // Desktop only: the phone project's contexts draw at 3x, so these widths exceed the largest file
-  // (1120px).
+  // (1448px, the master's own width). tests/e2e/images.spec.ts checks every photo at 1x and 2x.
   test('the hero illustration loads a file at least as wide as it is drawn', async ({
     browser,
   }) => {

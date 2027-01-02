@@ -1,9 +1,23 @@
 ---
 // Page shell (BUILD.md 3): sticky header, main content, signup band, kente stripe, footer.
+// The head (Step 12, BUILD.md 5.6): the tab title and search summary each page passes from its
+// content file, the canonical address, the social card and the favicons. A page search engines
+// may show must have a summary, or the build stops. The card and icons are masters in src/assets/
+// used as they are (imported, never re-encoded), so the files served are the ones
+// tests/unit/images.test.ts checks.
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { header } from '../lib/content';
+import { header, site } from '../lib/content';
+import { pagePath } from '../lib/page-path';
+import shareCard from '../assets/share-card.jpg';
+import icon32 from '../assets/site-icon-32.png';
+import icon180 from '../assets/site-icon-180.png';
+// The two web fonts' Latin files, the same files global.css loads (Vite writes each once). Loaded
+// early, so the text doesn't re-wrap and move the page when they arrive (measured with Lighthouse:
+// the homepage's hero illustration shifted on phones when the fonts came in, L-9).
+import interFont from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import headingFont from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -12,6 +26,14 @@ interface Props {
 }
 
 const { title, description, noindex = false } = Astro.props;
+if (!noindex && !description) {
+  throw new Error('a page search engines may show needs a description (its search summary)');
+}
+if (!Astro.site) throw new Error('astro.config.mjs must set site, for the canonical addresses');
+// The page's own address on the live site, as search engines should list it. A page kept out of
+// search results (the 404 page) has none.
+const canonical = noindex ? undefined : new URL(pagePath(Astro.url.pathname), Astro.site).href;
+const shareImage = new URL(shareCard.src, Astro.site).href;
 ---
 
 <html lang="en">
@@ -19,8 +41,25 @@ const { title, description, noindex = false } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <link rel="preload" href={interFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={headingFont} as="font" type="font/woff2" crossorigin />
     {description && <meta name="description" content={description} />}
     {noindex && <meta name="robots" content="noindex" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={header.brandName} />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:width" content={String(shareCard.width)} />
+    <meta property="og:image:height" content={String(shareCard.height)} />
+    <meta property="og:image:alt" content={site.shareImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={shareImage} />
+    <meta name="twitter:image:alt" content={site.shareImageAlt} />
+    <link rel="icon" type="image/png" sizes="32x32" href={icon32.src} />
+    <link rel="apple-touch-icon" sizes="180x180" href={icon180.src} />
     {/* Classic, same-origin and blocking, so it runs before the body renders (Codex CX-13). */}
     <script is:inline src="/js/menu.js"></script>
   </head>

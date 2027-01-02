@@ -176,6 +176,9 @@ export const REQUIRED_NOTE_WORDS = {
   privateNote: ['private details'],
   goodToKnow: ['wrong', 'double-check', 'professional'],
   healthNote: ['doctor'],
+  // The privacy page's fine print (Marlon, 2027-01-01): not advice, and AI can be wrong.
+  notAdvice: ['professional'],
+  aiWrong: ['wrong', 'double-check'],
 } as const;
 // The words are the fixed constants above: lowercase letters, spaces and hyphens only, none of them
 // special in a pattern (a test checks that). The text is lowercased first and matched without
@@ -412,6 +415,7 @@ const countWording = (key: keyof typeof COUNT_WORDINGS) =>
 
 export const promptsPageSchema = z.strictObject({
   pageTitle: text,
+  description: text,
   eyebrow: text,
   title: text,
   lead: text,
@@ -991,6 +995,118 @@ export const publishedWeeks = (
     })
     .filter((w) => w.published)
     .sort((a, b) => (a.week < b.week ? 1 : -1));
+// The privacy page (Step 12: the approved privacy and fine print copy, Marlon 2026-12-21), top to
+// bottom: the title, the updated line, the short version, the sections and the fine print. A
+// paragraph is a list of runs: a run of text (bold for a lead-in such as "Almost nothing."), or
+// the email address, which the page draws from the pinned contact address (CONTACT_EMAIL), so no
+// content file writes an address. The page puts a space between runs, except before a run that
+// starts with punctuation (privacySentence, which the page and the tests share). Two fine-print
+// items keep their safety words. No text on the page, its tab title and summary included, names a
+// web address or a domain but the one the approved copy names (cloudflare.com, as a whole word: not
+// mycloudflare.com or cloudflare.com.co), checked in each field and in each paragraph as drawn, so
+// a domain split across two runs, or glued onto the email address, is refused too. Other spellings
+// of an address (with a middle dot, brackets or spaces) are left to Marlon's review of the diff.
+export const PRIVACY_DOMAINS: readonly string[] = ['cloudflare.com'];
+// Each run of letters, digits and dashes joined by dots, not part of a longer one.
+const DOMAIN_LIKE = /(?<![\p{L}\p{N}.-])[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
+/** Whether the text names a web address or a domain that is not an approved one. */
+export const namesOtherAddress = (s: string): boolean =>
+  /:\/\/|www\./i.test(s) ||
+  /\b\d{1,3}(?:\.\d{1,3}){3}\b/.test(s) ||
+  [...s.matchAll(DOMAIN_LIKE)].some((m) => {
+    const token = m[0].toLowerCase();
+    return /^\p{L}{2,}$/u.test(token.split('.').pop() ?? '') && !PRIVACY_DOMAINS.includes(token);
+  });
+const ADDRESS_MESSAGE =
+  'must not hold a web address or a domain name other than the approved cloudflare.com';
+const privacyText = text.refine((s) => !namesOtherAddress(s), ADDRESS_MESSAGE);
+const privacyRun = z.union([
+  z.strictObject({ text: privacyText, bold: z.literal(true).optional() }),
+  z.strictObject({ email: z.literal(true) }),
+]);
+/** A run the page draws with no space before it. */
+export const GLUED = /^[,.;:!?)]/;
+/** A paragraph as the page draws it: its runs in order, the address in place of each marker. */
+export const privacySentence = (
+  runs: readonly ({ text: string } | { email: true })[],
+  address: string = CONTACT_EMAIL.slice('mailto:'.length),
+): string =>
+  runs
+    .map((r) => ('text' in r ? r.text : address))
+    .reduce((all, w, i) => (i > 0 && !GLUED.test(w) ? `${all} ${w}` : all + w), '');
+// An empty paragraph holds no text either, so the first rule refuses it too.
+const privacyParagraph = z
+  .array(privacyRun)
+  .refine((p) => p.some((r) => 'text' in r), 'must hold some text, not only the email address')
+  .refine(
+    (p) =>
+      p.every((r, i) => !('text' in r) || !('email' in (p[i - 1] ?? {})) || !/^\.\S/.test(r.text)),
+    'must not glue text onto the email address (after it, a "." needs a space)',
+  )
+  // The paragraph as drawn (a plain word in place of the address).
+  .refine((p) => !namesOtherAddress(privacySentence(p, 'address')), ADDRESS_MESSAGE);
+/** A paragraph's words, the email address left out, for the safety-word check. */
+export const paragraphWords = (p: z.infer<typeof privacyParagraph>): string =>
+  p.map((r) => ('text' in r ? r.text : '')).join(' ');
+const noteParagraph = (key: keyof typeof REQUIRED_NOTE_WORDS) =>
+  privacyParagraph.refine(
+    (p) => REQUIRED_NOTE_WORDS[key].every((w) => hasWord(paragraphWords(p), w)),
+    `must keep the words ${REQUIRED_NOTE_WORDS[key].map((w) => `"${w}"`).join(', ')}: they carry the note's meaning`,
+  );
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+// "Last updated:" and a real date (no February 31), so the line always carries a number its
+// evidence entry approves.
+const updatedLine = privacyText.refine((s) => {
+  const m = /^Last updated: ([A-Z][a-z]+) ([1-9]|[12]\d|3[01]), (20\d\d)$/.exec(s);
+  const month = MONTHS.indexOf(m?.[1] ?? '');
+  if (!m || month < 0) return false;
+  const d = new Date(Date.UTC(Number(m[3]), month, Number(m[2])));
+  return d.getUTCMonth() === month && d.getUTCDate() === Number(m[2]);
+}, 'must be "Last updated:" and a real date, like "Last updated: December 21, 2026"');
+export const privacySchema = z.strictObject({
+  pageTitle: privacyText,
+  description: privacyText,
+  title: privacyText,
+  updated: updatedLine,
+  intro: privacyText,
+  sections: z
+    .array(z.strictObject({ heading: privacyText, paragraphs: z.array(privacyParagraph).min(1) }))
+    .min(1),
+  finePrint: z.strictObject({
+    heading: privacyText,
+    notAdvice: noteParagraph('notAdvice'),
+    aiWrong: noteParagraph('aiWrong'),
+    items: z.array(privacyParagraph).min(1),
+  }),
+});
+
+// The page for an address the site doesn't have (Step 12, the copy Marlon approved on 2027-01-01).
+// It is kept out of search results, and its two links stay on this site.
+export const notFoundSchema = z.strictObject({
+  pageTitle: text,
+  title: text,
+  text,
+  primaryButton: siteLink,
+  secondaryButton: siteLink,
+});
+
+// Site-wide words that aren't part of one page: the description of the social card, the image a
+// link preview shows (Marlon, 2027-01-01).
+export const siteSchema = z.strictObject({ shareImageAlt: text });
+
 /** Every content file and its schema. The tests read this list, so a new file must join it. */
 export const CONTENT_FILES = {
   'src/content/header.json': headerSchema,
@@ -1012,4 +1128,7 @@ export const CONTENT_FILES = {
   'src/content/work.json': workSchema,
   'src/content/about.json': aboutSchema,
   'src/content/news.json': newsSchema,
+  'src/content/privacy.json': privacySchema,
+  'src/content/not-found.json': notFoundSchema,
+  'src/content/site.json': siteSchema,
 } as const;

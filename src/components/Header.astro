@@ -6,10 +6,11 @@
 // or the script failed), the links show stacked (Codex CX-13). The copy is in
 // src/content/header.json; the menu script reads the button's two labels from its data attributes.
 import { header } from '../lib/content';
+import { pagePath } from '../lib/page-path';
 
 const links = header.nav;
 
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const path = pagePath(Astro.url.pathname);
 const isActive = (href: string) =>
   href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
 ---

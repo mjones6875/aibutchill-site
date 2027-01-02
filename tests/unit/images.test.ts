@@ -7,89 +7,18 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  PNG_SIGNATURE,
+  avifProblems,
+  builtImageProblems,
+  imageProblems,
+  jpegProblems,
+  pngProblems,
+  webpProblems,
+} from '../lib/image-metadata';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const ASSETS = 'src/assets';
-
-// JPEG markers that only draw the image: the frame headers (SOF0 to SOF15 apart from the three
-// codes that are not frames), the Huffman, arithmetic and quantisation tables, the restart
-// interval and the scan header. APP0 is allowed only as the plain JFIF header: exactly its 16
-// bytes, with no thumbnail (a thumbnail is a second picture, which could show what the crop left
-// out).
-const JPEG_ALLOWED = new Set([
-  0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf, 0xc4, 0xcc, 0xdb,
-  0xdd, 0xda,
-]);
-const hex = (n: number) => n.toString(16).toUpperCase().padStart(2, '0');
-
-/** What a JPEG holds besides the image, as fixed labels. */
-const jpegProblems = (b: Uint8Array): string[] => {
-  if (b[0] !== 0xff || b[1] !== 0xd8) return ['not a JPEG'];
-  const problems: string[] = [];
-  let i = 2;
-  for (;;) {
-    if (i + 1 >= b.length) return [...problems, 'no end of image'];
-    if (b[i] !== 0xff) return [...problems, 'broken segment'];
-    while (b[i + 1] === 0xff) i++;
-    const m = b[i + 1] ?? 0;
-    if (m === 0xd9) {
-      // The end of the image: nothing may follow it.
-      return i + 2 === b.length ? problems : [...problems, 'data after the end of the image'];
-    }
-    const len = ((b[i + 2] ?? 0) << 8) | (b[i + 3] ?? 0);
-    if (len < 2 || i + 2 + len > b.length) return [...problems, 'broken segment'];
-    if (m === 0xe0) {
-      const id = String.fromCharCode(...b.subarray(i + 4, i + 9));
-      if (id !== 'JFIF\0') problems.push('APP0 that is not JFIF');
-      else if (len !== 16 || b[i + 16] !== 0 || b[i + 17] !== 0) {
-        problems.push('JFIF header with a thumbnail or extra data');
-      }
-    } else if (!JPEG_ALLOWED.has(m)) {
-      problems.push(`segment ${hex(m)}`);
-    }
-    i += 2 + len;
-    if (m === 0xda) {
-      // The scan's image data runs to the next marker (a 0xFF that is not a stuffed 0x00 or a
-      // restart marker).
-      while (i + 1 < b.length) {
-        const next = b[i + 1] ?? 0;
-        if (b[i] === 0xff && next !== 0x00 && (next < 0xd0 || next > 0xd7)) break;
-        i++;
-      }
-    }
-  }
-};
-
-// PNG chunks that only draw the image.
-const PNG_ALLOWED = new Set(['IHDR', 'PLTE', 'tRNS', 'IDAT', 'IEND']);
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-
-/** What a PNG holds besides the image, as fixed labels. */
-const pngProblems = (b: Uint8Array): string[] => {
-  if (!PNG_SIGNATURE.every((v, k) => b[k] === v)) return ['not a PNG'];
-  const problems: string[] = [];
-  let i = 8;
-  while (i + 8 <= b.length) {
-    const size = new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(i);
-    const type = String.fromCharCode(...b.subarray(i + 4, i + 8));
-    if (!/^[A-Za-z]{4}$/.test(type) || i + 12 + size > b.length) {
-      return [...problems, 'broken chunk'];
-    }
-    if (!PNG_ALLOWED.has(type)) problems.push(`chunk ${type}`);
-    i += 12 + size;
-    if (type === 'IEND') {
-      return i === b.length ? problems : [...problems, 'data after the end of the image'];
-    }
-  }
-  return [...problems, 'no end of image'];
-};
-
-/** What an image master holds besides the image; only JPEG and PNG masters are allowed. */
-const imageProblems = (name: string, b: Uint8Array): string[] => {
-  if (/\.jpe?g$/i.test(name)) return jpegProblems(b);
-  if (/\.png$/i.test(name)) return pngProblems(b);
-  return ['not a JPEG or PNG master'];
-};
 
 // Every image file in src/ and public/, wherever it is: each must be a master in src/assets/, so
 // none is shipped without this check (public/ is served byte for byte, never re-encoded).
@@ -202,5 +131,159 @@ describe('the image metadata check', () => {
       'not a JPEG or PNG master',
     ]);
     expect(imageProblems('photo.jpg', png(END))).toEqual(['not a JPEG']);
+  });
+});
+
+// The built-image checks (tests/e2e/images.spec.ts) on synthetic WebP and AVIF layouts.
+const le32 = (n: number) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >>> 24) & 0xff];
+const be32 = (n: number) => [(n >>> 24) & 0xff, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+const riff = (type: string, body: number[]) => [
+  ...ascii(type),
+  ...le32(body.length),
+  ...body,
+  ...(body.length % 2 ? [0] : []),
+];
+const webp = (...parts: number[][]) => {
+  const body = [...ascii('WEBP'), ...parts.flat()];
+  return new Uint8Array([...ascii('RIFF'), ...le32(body.length), ...body]);
+};
+const box = (type: string, body: number[]) => [...be32(body.length + 8), ...ascii(type), ...body];
+const full = (type: string, v: number, body: number[]) => box(type, [v, 0, 0, 0, ...body]);
+const infe = (item: string) => full('infe', 2, [0, 1, 0, 0, ...ascii(item)]);
+const colr = (kind: string) => box('colr', [...ascii(kind), 0, 1, 0, 13]);
+let HANDLER = 'pict';
+const avif = (items: number[][], props: number[][], extra: number[][] = []) =>
+  new Uint8Array([
+    ...box('ftyp', ascii('avifmif1')),
+    ...full('meta', 0, [
+      ...full('hdlr', 0, [0, 0, 0, 0, ...ascii(HANDLER), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      ...full('iinf', 0, [0, items.length, ...items.flat()]),
+      ...full('pitm', 0, [0, 1]),
+      ...box('iprp', [...box('ipco', props.flat()), ...full('ipma', 0, [0, 0, 0, 0])]),
+    ]),
+    ...extra.flat(),
+    ...box('mdat', [1, 2, 3]),
+  ]);
+const GOOD_PROPS = [
+  box('av1C', [0x81, 0, 0, 0]),
+  box('ispe', [0, 0, 0, 0, 0, 0, 0, 8]),
+  colr('nclx'),
+];
+
+describe('the built-image metadata check', () => {
+  it('accepts a WebP and an AVIF that hold only the image', () => {
+    expect(webpProblems(webp(riff('VP8 ', [1, 2, 3])))).toEqual([]);
+    expect(
+      webpProblems(webp(riff('VP8X', [0, 0, 0, 0]), riff('ALPH', [1]), riff('VP8 ', [1]))),
+    ).toEqual([]);
+    expect(avifProblems(avif([infe('av01')], GOOD_PROPS))).toEqual([]);
+  });
+
+  it.each(['EXIF', 'XMP ', 'ICCP', 'abcd'])('refuses a WebP with a %s chunk', (type) => {
+    expect(webpProblems(webp(riff('VP8 ', [1]), riff(type, ascii('x'))))).toEqual([
+      `chunk ${type.trim()}`,
+    ]);
+  });
+
+  it('refuses a WebP with data after its end, a broken chunk, or a file that is not one', () => {
+    expect(webpProblems(new Uint8Array([...webp(riff('VP8 ', [1])), 9]))).toEqual([
+      'data after the end of the image',
+    ]);
+    const broken = webp([...ascii('VP8 '), ...le32(99), 1]);
+    expect(webpProblems(broken)).toEqual(['broken chunk']);
+    expect(webpProblems(new Uint8Array(ascii('RIFF0000WAVE')))).toEqual(['not a WebP']);
+  });
+
+  it.each([
+    ['an Exif item', [infe('av01'), infe('Exif')], GOOD_PROPS, 'item Exif'],
+    ['an XMP item', [infe('av01'), infe('mime')], GOOD_PROPS, 'item mime'],
+    ['an ICC colour profile', [infe('av01')], [...GOOD_PROPS, colr('prof')], 'a colour profile'],
+    ['a restricted ICC profile', [infe('av01')], [...GOOD_PROPS, colr('rICC')], 'a colour profile'],
+    ['an unknown property', [infe('av01')], [...GOOD_PROPS, box('xyzw', [1])], 'property xyzw'],
+  ])('refuses an AVIF with %s', (_label, items, props, problem) => {
+    expect(avifProblems(avif(items, props))).toEqual([problem]);
+  });
+
+  it('refuses an AVIF with an extra box, a broken box, or a file that is not one', () => {
+    expect(avifProblems(avif([infe('av01')], GOOD_PROPS, [box('uuid', [1, 2])]))).toEqual([
+      'box uuid',
+    ]);
+    const good = avif([infe('av01')], GOOD_PROPS);
+    expect(avifProblems(good.subarray(0, good.length - 2))).toEqual(['broken box']);
+    expect(avifProblems(new Uint8Array(ascii('000000000000')))).toEqual(['not an AVIF']);
+  });
+
+  it('refuses an AVIF whose handler is not a picture, or an item entry of another version', () => {
+    HANDLER = 'meta';
+    try {
+      expect(avifProblems(avif([infe('av01')], GOOD_PROPS))).toEqual(['not a picture']);
+    } finally {
+      HANDLER = 'pict';
+    }
+    const v1 = full('infe', 1, [0, 1, 0, 0, ...ascii('Exif')]);
+    const v4 = full('infe', 4, [0, 1, 0, 0, ...ascii('av01')]);
+    const short = full('infe', 2, [0, 1, 0, 0, ...ascii('av')]);
+    expect(avifProblems(avif([v1], GOOD_PROPS))).toEqual(['an item entry of another version']);
+    expect(avifProblems(avif([v4], GOOD_PROPS))).toEqual(['an item entry of another version']);
+    expect(avifProblems(avif([short], GOOD_PROPS))).toEqual(['broken box']);
+  });
+
+  it('refuses an AVIF with no handler, a short one, or two metadata boxes', () => {
+    const meta = (children: number[][]) => full('meta', 0, children.flat());
+    const iinf = full('iinf', 0, [0, 1, ...infe('av01')]);
+    const ftyp = box('ftyp', ascii('avifmif1'));
+    const mdat = box('mdat', [1]);
+    expect(avifProblems(new Uint8Array([...ftyp, ...meta([iinf]), ...mdat]))).toEqual([
+      'not one metadata box with one handler',
+    ]);
+    const shortHandler = full('hdlr', 0, [0, 0, 0, 0]);
+    expect(
+      avifProblems(new Uint8Array([...ftyp, ...meta([shortHandler, iinf]), ...mdat])),
+    ).toContain('broken box');
+    const good = avif([infe('av01')], GOOD_PROPS);
+    // The file's own meta box (between ftyp and its 11-byte mdat), written twice.
+    const end = good.length - box('mdat', [1, 2, 3]).length;
+    const second = good.subarray(ftyp.length, end);
+    expect(avifProblems(new Uint8Array([...good.subarray(0, end), ...second, ...mdat]))).toEqual([
+      'not one metadata box with one handler',
+    ]);
+    expect(
+      avifProblems(new Uint8Array([...good.subarray(0, end), ...mdat])),
+      'the control',
+    ).toEqual([]);
+  });
+
+  it('reads a version 3 item entry, a 64-bit box size and an odd-sized WebP chunk', () => {
+    // Version 3 has a 4-byte item id before the protection index and the type.
+    const v3 = (item: string) => full('infe', 3, [0, 0, 0, 1, 0, 0, ...ascii(item)]);
+    expect(avifProblems(avif([v3('av01')], GOOD_PROPS))).toEqual([]);
+    expect(avifProblems(avif([v3('Exif')], GOOD_PROPS))).toEqual(['item Exif']);
+    // A box with a 64-bit size (size field 1, then the real size): the data is still read.
+    const big = (type: string, body: number[]) => [
+      0,
+      0,
+      0,
+      1,
+      ...ascii(type),
+      0,
+      0,
+      0,
+      0,
+      ...be32(body.length + 16),
+      ...body,
+    ];
+    const good = avif([infe('av01')], GOOD_PROPS);
+    expect(avifProblems(new Uint8Array([...good, ...big('mdat', [1, 2])]))).toEqual([]);
+    expect(avifProblems(new Uint8Array([...good, ...big('uuid', [1, 2])]))).toEqual(['box uuid']);
+    // A chunk with an odd size is padded to an even length.
+    expect(webpProblems(webp(riff('VP8 ', [1, 2, 3]), riff('ALPH', [1])))).toEqual([]);
+    expect(webpProblems(webp(riff('VP8 ', [1, 2, 3]), riff('ANMF', [1])))).toEqual(['chunk ANMF']);
+  });
+
+  it('checks each built file by its kind', () => {
+    expect(builtImageProblems('a.webp', new Uint8Array([1]))).toEqual(['not a WebP']);
+    expect(builtImageProblems('a.avif', new Uint8Array([1]))).toEqual(['not an AVIF']);
+    expect(builtImageProblems('a.jpg', new Uint8Array([1]))).toEqual(['not a JPEG']);
+    expect(builtImageProblems('a.svg', new Uint8Array([1]))).toEqual(['not a JPEG or PNG master']);
   });
 });

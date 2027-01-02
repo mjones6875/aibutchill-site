@@ -1,5 +1,5 @@
 {
-  "note": "Every number shown on the site needs an approved entry here (BUILD.md section 9). Three exceptions (Marlon, 2026-12-27 and 2026-12-30): illustrative numbers inside an example the page labels as a sample need none, ordinals that only label an order (such as \"Step 4\", or the numbers in step circles and captions) are not claims and need none, and a count the page computes from what it shows (such as how many prompts a filter lists) is not a claim and needs none, as long as no content file writes the number itself. Since Step 11 an entry can name the fields its claim sits in (fields), and the My Work and About entries must: a bound claim covers numbers only in those fields.",
+  "note": "Every number shown on the site needs an approved entry here (BUILD.md section 9). Four exceptions (Marlon, 2026-12-27, 2026-12-30 and 2027-01-01): illustrative numbers inside an example the page labels as a sample need none, ordinals that only label an order (such as \"Step 4\", or the numbers in step circles and captions) are not claims and need none, and a count the page computes from what it shows (such as how many prompts a filter lists) is not a claim and needs none, as long as no content file writes the number itself, and numbers in a weekly news file in src/content/news/ need none (each story links to its source and shows its dates). Since Step 11 an entry can name the fields its claim sits in (fields), and the My Work and About entries must: a bound claim covers numbers only in those fields.",
   "entries": [
     {
       "id": "monday-prompt",
@@ -904,6 +904,50 @@
       "approvedOn": "2027-01-01",
       "usedIn": ["src/content/news.json"],
       "fields": ["fresh.steps[1].text"]
+    },
+    {
+      "id": "prompts-page-copy-one",
+      "claim": "Copy one, fill in the blanks",
+      "source": "Approved site copy (the prompts page)",
+      "scope": "The search summary invites the reader to pick one prompt, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/prompts-page.json"],
+      "fields": ["description"]
+    },
+    {
+      "id": "privacy-updated",
+      "claim": "Last updated: December 21, 2026",
+      "source": "Approved site copy (the privacy page)",
+      "scope": "The date the privacy copy was approved; set to the launch date at Step 14, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/privacy.json"],
+      "fields": ["updated"]
+    },
+    {
+      "id": "privacy-once",
+      "claim": "Once you're on ChatGPT or Gemini",
+      "source": "Approved site copy (the privacy page)",
+      "scope": "A word for after the visitor leaves this site, not a count",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/privacy.json"],
+      "fields": ["sections[1].paragraphs[1][3].text"]
+    },
+    {
+      "id": "privacy-under-13",
+      "claim": "It isn't aimed at children under 13",
+      "source": "Approved site copy (the privacy page)",
+      "scope": "The age the site is not written for, not a result",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/privacy.json"],
+      "fields": ["sections[4].paragraphs[0][0].text"]
     }
   ]
 }

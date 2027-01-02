@@ -16,7 +16,6 @@ const { w } = Astro.props as { w: Week };
 <Base
   title={`${news.labels.weekOf} ${showDate(w.week)} · ${news.pageTitle}`}
   description={news.description}
-  noindex
 >
   <NewsWeek week={w} mode="page" />
   <p class="wrap news-back">

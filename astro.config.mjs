@@ -7,6 +7,10 @@ export default defineConfig({
   build: {
     // Bundle styles into files so production needs no inline styles (Section 8.3).
     inlineStylesheets: 'never',
+    // Each page as name.html (dist/learn.html), which Cloudflare serves at /learn itself, matching
+    // the canonical addresses and the sitemap. A folder page (learn/index.html) would be answered
+    // with a redirect to /learn/ (Cloudflare's default auto-trailing-slash handling).
+    format: 'file',
   },
   vite: {
     build: {

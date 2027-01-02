@@ -33,7 +33,7 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 | 9    | Prompts page                             | ✅     | 2026-12-31 | #29, #30 |
 | 10   | News page (coming soon state)            | ✅     | 2027-01-01 | #40      |
 | 11   | My work and About                        | ✅     | 2027-01-01 | #38      |
-| 12   | Privacy and fine print, 404, SEO, images | ⬜     |            |          |
+| 12   | Privacy and fine print, 404, SEO, images | ✅     | 2027-01-01 | #41      |
 
 ### Milestone 4: Launch (target: January 31, 2027)
 
@@ -80,7 +80,8 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 - The homepage, header and footer copy and numbers live in content files: [editing-content.md](editing-content.md). Steps 7 to 12 are built content-first.
 - Phases 2 to 4 don't start until Marlon says so.
 - Merge policy (CLAUDE.md section 5): the agent merges step PRs for Steps 3 to 12 after every required check passes and the local review of the final head is reported to Marlon. One open PR at a time. Codex reviews each milestone as a whole, and the next milestone starts only after Marlon approves the previous one. From Step 13, Marlon merges any PR that changes guardrail files.
-- Decide at Step 12 whether the `/styleguide` token page ships (it's noindex and not linked).
+- Step 13: turn on Cloudflare Web Analytics in its cookieless mode before launch (the privacy page says the site uses it), serve the 404 page for unknown addresses, and keep the preview out of search results (`X-Robots-Tag: noindex`).
+- Step 14: set the privacy page's "Last updated" date to the launch date (an evidence entry, with Marlon's approval).
 
 ## Review schedule
 

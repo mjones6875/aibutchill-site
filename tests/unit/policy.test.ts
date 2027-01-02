@@ -1135,13 +1135,14 @@ describe('accepted exceptions stay safe', () => {
 // AGENTS.md rule 6, word for word. Marlon decided the first two exceptions on December 27, 2026,
 // approved adding the second (ordinals) to this file in the live conversation on December 28,
 // 2026, approved the third (a count the page computes) on December 30, 2026, and approved the
-// fourth (numbers inside a weekly news story) and this exact wording on January 1, 2027.
+// fourth (numbers inside a weekly news story) on January 1, 2027, and its rewording to a weekly
+// news file, which covers the week's own date, in this exact wording the same day (PR40-1).
 // Changing this text is a guardrail change.
 const APPROVED_RULE_6 = [
   '6. **Truth rules.**',
   '   - No invented metrics, statuses, dates, testimonials or clients.',
   '   - Every number shown on the site needs an approved entry in `src/content/evidence.json`.',
-  '   - The four exceptions (Marlon, December 27, 2026, December 30, 2026, and January 1, 2027): illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry, and a count the page computes from the content it shows (such as how many prompts a filter lists) is not a claim and needs no entry, as long as no content file writes the number itself, and numbers inside a weekly news story in `src/content/news/` need no entry, because each story links to its original source and shows the date it happened and the date it was checked. Any other number still does.',
+  '   - The four exceptions (Marlon, December 27, 2026, December 30, 2026, and January 1, 2027): illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry, and a count the page computes from the content it shows (such as how many prompts a filter lists) is not a claim and needs no entry, as long as no content file writes the number itself, and numbers in a weekly news file in `src/content/news/` need no entry, because each story in it links to its original source and shows the date it happened and the date it was checked, and the schema checks the file\'s week. Any other number still does.',
 ].join('\n');
 
 describe('agent rules and ownership', () => {
@@ -1206,7 +1207,7 @@ describe('agent rules and ownership', () => {
       // The truth rule and its four exceptions (Marlon, December 27 and 30, 2026, and January 1,
       // 2027), kept narrow.
       'Every number shown on the site needs an approved entry in `src/content/evidence.json`.',
-      'illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry, and a count the page computes from the content it shows (such as how many prompts a filter lists) is not a claim and needs no entry, as long as no content file writes the number itself, and numbers inside a weekly news story in `src/content/news/` need no entry, because each story links to its original source and shows the date it happened and the date it was checked. Any other number still does.',
+      'illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry, and a count the page computes from the content it shows (such as how many prompts a filter lists) is not a claim and needs no entry, as long as no content file writes the number itself, and numbers in a weekly news file in `src/content/news/` need no entry, because each story in it links to its original source and shows the date it happened and the date it was checked, and the schema checks the file\'s week. Any other number still does.',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }

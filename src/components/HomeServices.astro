@@ -50,8 +50,8 @@ const photos = [reportingPhoto, processPhoto, aiOpsPhoto];
           <Picture
             src={photos[i % photos.length] ?? reportingPhoto}
             formats={['avif', 'webp']}
-            widths={[400, 800]}
-            sizes="(max-width: 720px) 100vw, 380px"
+            widths={[400, 600, 800, 1200]}
+            sizes="(max-width: 640px) calc(100vw - 98px), (max-width: 719px) calc(100vw - 105px), (max-width: 1099px) calc(50vw - 92px), (max-width: 1199px) calc(33.3vw - 87px), 314px"
             alt={c.photoAlt}
             loading="lazy"
             class="home-service-photo"

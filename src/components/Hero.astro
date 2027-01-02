@@ -62,8 +62,8 @@ const slideLabels = [photoSlide, kitchen, dashboard, email, family].map((s) => s
         <Picture
           src={photo}
           formats={['avif', 'webp']}
-          widths={[600, 1200]}
-          sizes="(max-width: 640px) 130vw, (max-width: 1060px) 100vw, 580px"
+          widths={[400, 600, 800, 1000, 1200]}
+          sizes="(max-width: 360px) 410px, (max-width: 640px) calc(100vw - 40px), (max-width: 1023px) calc(100vw - 48px), (max-width: 1199px) calc(50vw - 100px), 488px"
           alt={photoSlide.alt}
           loading="eager"
           fetchpriority="high"
