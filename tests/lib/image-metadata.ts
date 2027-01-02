@@ -114,17 +114,15 @@ export const webpProblems = (b: Uint8Array): string[] => {
 const AVIF_TOP = new Set(['ftyp', 'meta', 'mdat']);
 // (No data-information or item-data box: sharp writes neither, and their contents would go unread.)
 const AVIF_META = new Set(['hdlr', 'iloc', 'iinf', 'pitm', 'iref', 'iprp']);
-const AVIF_PROPERTIES = new Set([
-  'av1C',
-  'ispe',
-  'pixi',
-  'colr',
-  'auxC',
-  'pasp',
-  'clap',
-  'irot',
-  'imir',
-]);
+// The properties, each in one exact shape. Measured in every built file: the AV1 settings with
+// no configuration units after them (12 bytes), the picture size (20) and the bits per channel
+// (13 bytes plus one per channel; three measured, one to four allowed). From the specification,
+// as no built file has one: a colour description only as the fixed nclx form (19). Anything else
+// is refused, as a property that can carry text (auxC) or any other bytes (Codex PR41b-4). What
+// is left is the picture data itself, the item and property links, and the few fixed-size values
+// inside these properties (sizes, depths, colour codes), which only a decoder reads; hidden data
+// there is out of scope, as inside a JPEG's tables. This check stops here by design.
+const AVIF_PROPERTY_SIZES: Readonly<Record<string, number>> = { av1C: 12, ispe: 20, colr: 19 };
 const AVIF_ITEMS = new Set(['av01', 'grid']);
 
 /** What an AVIF holds besides the image, as fixed labels. */
@@ -198,10 +196,19 @@ export const avifProblems = (b: Uint8Array): string[] => {
       if (m !== 'iprp') return 0;
       return boxes(mBody, mNext, (p, pBody, pNext) => {
         if (p !== 'ipco') return p === 'ipma' ? 0 : problems.push(`box ${p}`);
-        return boxes(pBody, pNext, (c, cBody) => {
-          if (!AVIF_PROPERTIES.has(c)) return problems.push(`property ${c}`);
-          const kind = tag(cBody);
-          return c === 'colr' && kind !== 'nclx' ? problems.push('a colour profile') : 0;
+        return boxes(pBody, pNext, (c, cBody, cNext) => {
+          // The property's size as if its header were the usual 8 bytes: its body is what counts.
+          const size = cNext - cBody + 8;
+          if (c === 'colr' && tag(cBody) !== 'nclx') return problems.push('a colour profile');
+          if (c === 'pixi') {
+            const channels = b[cBody + 4] ?? 0;
+            return channels >= 1 && channels <= 4 && size === 13 + channels
+              ? 0
+              : problems.push('property pixi of another shape');
+          }
+          const want = AVIF_PROPERTY_SIZES[c];
+          if (want === undefined) return problems.push(`property ${c}`);
+          return size === want ? 0 : problems.push(`property ${c} of another shape`);
         });
       });
     });

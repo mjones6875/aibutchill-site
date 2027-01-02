@@ -121,3 +121,34 @@ for (const [path, sel, master] of PHOTOS) {
     }
   });
 }
+
+// The service cards' sizes switch exactly where their grid switches columns, so under browser zoom
+// no fractional width (719.5px) falls between the two (Codex PR41b-5): each grid switch at
+// width >= N is matched by a sizes condition width < N. A test browser can't be given a
+// fractional width, so this reads the rules themselves.
+test('the service cards switch their sizes where their grid switches columns', async ({ page }) => {
+  await page.goto('/');
+  const r = await page.evaluate(() => {
+    const grid: number[] = [];
+    for (const sheet of [...document.styleSheets]) {
+      for (const rule of [...sheet.cssRules]) {
+        if (!(rule instanceof CSSMediaRule)) continue;
+        // The build's minifier writes min-width: 720px as width >= 720px.
+        const at = /\((?:min-width:\s*|width\s*>=\s*)([\d.]+)px\)/.exec(rule.conditionText);
+        const hits = [...rule.cssRules].some(
+          (r) => r instanceof CSSStyleRule && r.selectorText.includes('.home-services-grid'),
+        );
+        if (at && hits) grid.push(Number(at[1]));
+      }
+    }
+    const img = document.querySelector<HTMLImageElement>('.home-service-photo');
+    const sizes = [...(img?.closest('picture')?.querySelectorAll('source') ?? []), img].map(
+      (el) => el?.getAttribute('sizes') ?? '',
+    );
+    return { grid: grid.sort((a, b) => a - b), sizes };
+  });
+  expect(r.grid).toEqual([720, 1100]);
+  for (const s of r.sizes) {
+    for (const n of r.grid) expect(s, `sizes at ${n}px`).toContain(`(width < ${n}px)`);
+  }
+});

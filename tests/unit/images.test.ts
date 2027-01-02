@@ -153,7 +153,10 @@ const full = (type: string, v: number, body: number[]) => box(type, [v, 0, 0, 0,
 // An item entry as encoders write it: its id, protection index, type, and an empty name (one zero).
 const infe = (item: string, name = '') =>
   full('infe', 2, [0, 1, 0, 0, ...ascii(item), ...ascii(name), 0]);
-const colr = (kind: string) => box('colr', [...ascii(kind), 0, 1, 0, 13]);
+// Shaped as the encoder writes them (tests/lib/image-metadata.ts).
+const colr = (kind: string) => box('colr', [...ascii(kind), 0, 1, 0, 13, 0, 1, 0x80]);
+const pixi = (channels: number) =>
+  box('pixi', [0, 0, 0, 0, channels, ...Array<number>(channels).fill(8)]);
 let HANDLER = 'pict';
 let HANDLER_NAME = '';
 let HANDLER_FILL = 0;
@@ -180,7 +183,8 @@ const avif = (items: number[][], props: number[][], extra: number[][] = []) =>
   ]);
 const GOOD_PROPS = [
   box('av1C', [0x81, 0, 0, 0]),
-  box('ispe', [0, 0, 0, 0, 0, 0, 0, 8]),
+  box('ispe', [0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 8]),
+  pixi(3),
   colr('nclx'),
 ];
 
@@ -347,6 +351,39 @@ describe('the built-image metadata check', () => {
     expect(jpegSize(png(END)), 'not a JPEG').toBeNull();
     const card = new Uint8Array(readFileSync(join(ROOT, ASSETS, 'share-card.jpg')));
     expect(jpegSize(card)).toEqual({ width: 1200, height: 630 });
+  });
+
+  it.each([
+    [
+      'an auxiliary-type property, which can carry text',
+      box('auxC', [0, 0, 0, 0, ...ascii('urn:x'), 0]),
+      'property auxC',
+    ],
+    [
+      'AV1 settings followed by configuration units',
+      box('av1C', [0x81, 0, 0, 0, 1, 2, 3, 4]),
+      'property av1C of another shape',
+    ],
+    [
+      'a picture size of another length',
+      box('ispe', [0, 0, 0, 0, 0, 0, 0, 8]),
+      'property ispe of another shape',
+    ],
+    ['bits for no channels', pixi(0), 'property pixi of another shape'],
+    ['bits for five channels', pixi(5), 'property pixi of another shape'],
+    [
+      'a channel count that does not match its length',
+      box('pixi', [0, 0, 0, 0, 3, 8, 8, 8, 9]),
+      'property pixi of another shape',
+    ],
+    [
+      'a longer colour description',
+      box('colr', [...ascii('nclx'), 0, 1, 0, 13, 0, 1, 0x80, 7]),
+      'property colr of another shape',
+    ],
+    ['a rotation property the encoder never writes', box('irot', [1]), 'property irot'],
+  ])('refuses an AVIF with %s', (_label, prop, problem) => {
+    expect(avifProblems(avif([infe('av01')], [...GOOD_PROPS, prop]))).toEqual([problem]);
   });
 
   it('checks each built file by its kind', () => {
