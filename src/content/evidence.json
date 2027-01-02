@@ -849,6 +849,61 @@
       "approvedOn": "2027-01-01",
       "usedIn": ["src/content/about.json"],
       "fields": ["quick.items[5].text"]
+    },
+    {
+      "id": "news-one-thing-to-try",
+      "claim": "and one thing to try",
+      "source": "Approved site copy (the News page)",
+      "scope": "The News page line under the lead: each story ends with one thing to try",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/news.json"],
+      "fields": ["line"]
+    },
+    {
+      "id": "news-swipe-all-3",
+      "claim": "Swipe to see all 3",
+      "source": "Approved site copy (the News page)",
+      "scope": "The phone swipe hint over the three example cards of the coming-soon state",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/news.json"],
+      "fields": ["preview.swipeHint"]
+    },
+    {
+      "id": "news-one-simple-thing",
+      "claim": "one simple thing to do with it",
+      "source": "Approved site copy (the News page)",
+      "scope": "The Try this line on the example cards: a story suggests one thing to try",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/news.json"],
+      "fields": ["preview.tryText"]
+    },
+    {
+      "id": "news-two-lines",
+      "claim": "in two plain-English lines",
+      "source": "Approved site copy (the News page)",
+      "scope": "The first example card: a story explains the tool in two short lines",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/news.json"],
+      "fields": ["preview.cards[0].text"]
+    },
+    {
+      "id": "news-past-two-weeks",
+      "claim": "news from the past two weeks",
+      "source": "Approved site copy (the News page)",
+      "scope": "The Checked step: a weekly update covers news from the last two weeks",
+      "approved": true,
+      "approvedBy": "Marlon Jones",
+      "approvedOn": "2027-01-01",
+      "usedIn": ["src/content/news.json"],
+      "fields": ["fresh.steps[1].text"]
     }
   ]
 }

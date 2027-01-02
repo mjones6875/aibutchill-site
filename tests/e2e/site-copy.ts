@@ -24,6 +24,7 @@ export const services = loadContent('src/content/services.json');
 export const contact = loadContent('src/content/contact.json');
 export const work = loadContent('src/content/work.json');
 export const about = loadContent('src/content/about.json');
+export const news = loadContent('src/content/news.json');
 
 /** The Step 1 prompt for a fridge list, the same way StepOne.astro and step-one.ts build it. */
 export const promptFor = (fridge: string): string =>

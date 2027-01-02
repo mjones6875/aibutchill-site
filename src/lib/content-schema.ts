@@ -748,6 +748,249 @@ export const aboutSchema = z.strictObject({
   }),
 });
 
+// News (Step 10: the copy deck's approved News page, the labels Marlon approved on 2027-01-01
+// for a published week, and the coming-soon state while no week is published). The three story
+// kinds are fixed by their ids; their shown tags and the example cards are editable copy.
+export const NEWS_CATEGORIES = ['worth-trying', 'good-to-know', 'skip-the-hype'] as const;
+export const newsSchema = z
+  .strictObject({
+    pageTitle: text,
+    description: text,
+    eyebrow: text,
+    title: text,
+    lead: text,
+    line: text,
+    preview: z.strictObject({
+      title: text,
+      status: text,
+      swipeHint: text,
+      tryLabel: text,
+      tryText: text,
+      sourceLine: text,
+      cards: z
+        .array(z.strictObject({ id: z.enum(NEWS_CATEGORIES), tag: text, title: text, text }))
+        .length(NEWS_CATEGORIES.length),
+    }),
+    fresh: z.strictObject({
+      title: text,
+      lead: text,
+      steps: z.array(z.strictObject({ title: text, text })).min(1),
+    }),
+    past: z.strictObject({ title: text, lead: text, empty: text }),
+    labels: z.strictObject({
+      thisWeek: text,
+      weekOf: text,
+      whyItMatters: text,
+      limitations: text,
+      originalSource: text,
+      moreSources: text,
+      happened: text,
+      checked: text,
+      allNews: text,
+    }),
+  })
+  .superRefine((page, ctx) => {
+    // Each story kind has exactly one example card, in the fixed order.
+    page.preview.cards.forEach((c, i) => {
+      if (c.id !== NEWS_CATEGORIES[i]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['preview', 'cards', i, 'id'],
+          message: `must be ${NEWS_CATEGORIES[i] ?? '?'} (the cards follow the fixed order)`,
+        });
+      }
+    });
+  });
+
+// The sites a news story may link to, by exact host name (Marlon, 2027-01-01; ftc.gov left out).
+// Only a story's sources may use them: no other content field links to these hosts, and the
+// pipeline (Phase 3) can never add one; adding a host is a change to this guardrail file and to
+// its pin in tests/unit/policy.test.ts.
+export const NEWS_SOURCE_HOSTS: ReadonlySet<string> = new Set([
+  'openai.com',
+  'www.anthropic.com',
+  'blog.google',
+  'huggingface.co',
+  'www.reuters.com',
+  'apnews.com',
+  'www.technologyreview.com',
+  'techcrunch.com',
+  'www.nist.gov',
+  'www.cisa.gov',
+]);
+// Two of the sites also host pages others write: Hugging Face (models, datasets, spaces, and
+// community posts at /blog/<user>/<post>) and AP (paid press releases). There a story may link
+// only to the site's own articles: an official Hugging Face post, /blog/<post>, and an AP
+// article, /article/<slug>. Pinned in tests/unit/policy.test.ts with the hosts.
+export const NEWS_SOURCE_PATHS: Readonly<Record<string, RegExp>> = {
+  'huggingface.co': /^\/blog\/[a-z0-9-]+\/?$/,
+  'apnews.com': /^\/article\/[a-z0-9-]+\/?$/,
+};
+// An https address on an approved news site, with no encoded characters and no "." or ".." part
+// (a browser resolves those, so /blog/../spaces/x would leave the allowed path).
+const newsSourceHref = z.string().refine((h) => {
+  const host = EXTERNAL.exec(h)?.[1] ?? '';
+  if (!NEWS_SOURCE_HOSTS.has(host) || h.includes('%')) return false;
+  const path = h.slice(`https://${host}`.length);
+  if (path.split('/').some((p) => p === '.' || p === '..')) return false;
+  const shape = NEWS_SOURCE_PATHS[host];
+  return !shape || shape.test(path);
+}, 'must be an https address on one of the approved news sites');
+// Two addresses name the same page when they differ only in letter case or a final "/".
+const sameAddress = (h: string): string => h.toLowerCase().replace(/\/$/, '');
+// A real calendar date written as YYYY-MM-DD: it must read back the same, so another layout
+// (01/03/2027, 2027-1-3) or a day that does not exist (2026-12-32) fails.
+const isoDate = z.string().refine((d) => {
+  const t = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+}, 'must be a real date written as YYYY-MM-DD');
+// Story text is plain text under the site's text rules, with no web address in it: nothing with
+// "://" or "www.", no bare domain a reader could type ("example.org") and no address by number
+// ("192.168.0.1"); a story links only through its sources (BUILD.md 8.4). Names written like
+// domains ("Otter.ai", "Node.js") are refused too, on the safe side; other spellings of an
+// address are left to Marlon's review of each week.
+const storyText = text.refine(
+  (s) =>
+    !/:\/\/|www\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b|\b\d{1,3}(?:\.\d{1,3}){3}\b/i.test(s),
+  'must not hold a web address or a domain name (link through the sources)',
+);
+const DAY = 86_400_000;
+const dayOf = (d: string): number => new Date(`${d}T00:00:00Z`).getTime();
+// One week's update, src/content/news/YYYY-MM-DD.json (none yet; the Phase 3 pipeline drafts them
+// and Marlon approves each week by merging it, BUILD.md 6.2). The week is its Monday. Exactly 3
+// stories (Marlon, 2027-01-01): a week with fewer qualifying stories is not published. A week
+// stays withheld while "published" is false, for a story that needs correcting.
+export const newsWeekSchema = z
+  .strictObject({
+    week: isoDate,
+    approvedBy: z.literal('Marlon'),
+    published: z.boolean(),
+    items: z
+      .array(
+        z.strictObject({
+          category: z.enum(NEWS_CATEGORIES),
+          headline: storyText,
+          summary: storyText,
+          whyItMatters: storyText,
+          limitations: storyText.optional(),
+          tryThis: storyText.optional(),
+          sources: z
+            .array(z.strictObject({ name: storyText, href: newsSourceHref }))
+            .min(1)
+            .max(3),
+          eventDate: isoDate,
+          checked: isoDate,
+        }),
+      )
+      .length(3),
+  })
+  .superRefine((w, ctx) => {
+    const week = dayOf(w.week);
+    if (new Date(week).getUTCDay() !== 1) {
+      ctx.addIssue({ code: 'custom', path: ['week'], message: 'must be a Monday' });
+    }
+    const firstSources = new Set<string>();
+    w.items.forEach((item, i) => {
+      const event = dayOf(item.eventDate);
+      const checked = dayOf(item.checked);
+      // The event is within the 14 days before the week, and checked after it happened and no
+      // later than the week itself.
+      if (event > week || event < week - 14 * DAY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['items', i, 'eventDate'],
+          message: 'must be within the 14 days before the week',
+        });
+      }
+      if (checked < event || checked > week) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['items', i, 'checked'],
+          message: 'must be on or after the event and on or before the week',
+        });
+      }
+      const pages = item.sources.map((s) => sameAddress(s.href));
+      if (new Set(pages).size !== pages.length) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['items', i, 'sources'],
+          message: 'must list each address once',
+        });
+      }
+      const first = pages[0] ?? '';
+      if (firstSources.has(first)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['items', i, 'sources', 0, 'href'],
+          message: 'must not repeat another story of the week',
+        });
+      }
+      firstSources.add(first);
+    });
+  });
+// The only name a week's file may have: its own week, under src/content/news/.
+export const NEWS_WEEK_FILE = /^src\/content\/news\/(\d{4}-\d{2}-\d{2})\.json$/;
+/**
+ * One week's file, checked: its name is a week, it matches the week schema, it holds that week,
+ * and nothing in it lies ahead of `today`: the week is at most 7 days away and every story was
+ * checked by then (a date once in the future only ever becomes valid, so the check stays
+ * fail-closed as time passes). Throws with the file and the problem (never the file's text); the
+ * build's loader and the tests both use it.
+ */
+export const newsWeekFromFile = (
+  file: string,
+  data: unknown,
+  today: Date = new Date(),
+): z.infer<typeof newsWeekSchema> => {
+  const name = NEWS_WEEK_FILE.exec(file)?.[1];
+  if (!name) {
+    throw new Error(`${file} is not named for a week, like src/content/news/2027-01-04.json`);
+  }
+  const result = newsWeekSchema.safeParse(data);
+  if (!result.success) {
+    // The rules written here give fixed text; for a built-in one only its kind is shown, since an
+    // unknown-field message would name the field (as tests/lib/read-content.ts does).
+    const where = result.error.issues
+      .map(
+        (issue) =>
+          `${issue.path.map(String).join('.') || '(top level)'}: ${issue.code === 'custom' ? issue.message : issue.code}`,
+      )
+      .join('; ');
+    throw new Error(`${file} does not match the news week schema: ${where}`);
+  }
+  if (result.data.week !== name) throw new Error(`${file} holds another week`);
+  const now = dayOf(today.toISOString().slice(0, 10));
+  if (dayOf(result.data.week) > now + 7 * DAY) {
+    throw new Error(`${file} is more than 7 days ahead`);
+  }
+  if (result.data.items.some((item) => dayOf(item.checked) > now)) {
+    throw new Error(`${file} has a story checked after today`);
+  }
+  return result.data;
+};
+/**
+ * The published weeks, newest first, from the build's raw read of src/content/news/ (each entry
+ * a file's path and its text, read as text so no file there can run as code). A file that is not
+ * valid JSON fails with a fixed message that never echoes its text; every other check is
+ * newsWeekFromFile's.
+ */
+export const publishedWeeks = (
+  files: Record<string, unknown>,
+  today: Date = new Date(),
+): z.infer<typeof newsWeekSchema>[] =>
+  Object.entries(files)
+    .map(([path, raw]) => {
+      const file = `src/content/news/${path.split('/').pop() ?? ''}`;
+      let data: unknown;
+      try {
+        data = JSON.parse(typeof raw === 'string' ? raw : '');
+      } catch {
+        throw new Error(`${file} is not valid JSON`);
+      }
+      return newsWeekFromFile(file, data, today);
+    })
+    .filter((w) => w.published)
+    .sort((a, b) => (a.week < b.week ? 1 : -1));
 /** Every content file and its schema. The tests read this list, so a new file must join it. */
 export const CONTENT_FILES = {
   'src/content/header.json': headerSchema,
@@ -768,4 +1011,5 @@ export const CONTENT_FILES = {
   'src/content/contact.json': contactSchema,
   'src/content/work.json': workSchema,
   'src/content/about.json': aboutSchema,
+  'src/content/news.json': newsSchema,
 } as const;

@@ -16,7 +16,11 @@ import { dirname, join, resolve } from 'node:path';
 import { ESLint } from 'eslint';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parse, parseAllDocuments } from 'yaml';
-import { APPROVED_OUTSIDE_HOSTS } from '../../src/lib/content-schema';
+import {
+  APPROVED_OUTSIDE_HOSTS,
+  NEWS_SOURCE_HOSTS,
+  NEWS_SOURCE_PATHS,
+} from '../../src/lib/content-schema';
 import { readJsonInside } from '../lib/read-content';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -1130,13 +1134,14 @@ describe('accepted exceptions stay safe', () => {
 
 // AGENTS.md rule 6, word for word. Marlon decided the first two exceptions on December 27, 2026,
 // approved adding the second (ordinals) to this file in the live conversation on December 28,
-// 2026, and approved the third (a count the page computes) and this exact wording on
-// December 30, 2026. Changing this text is a guardrail change.
+// 2026, approved the third (a count the page computes) on December 30, 2026, and approved the
+// fourth (numbers inside a weekly news story) and this exact wording on January 1, 2027.
+// Changing this text is a guardrail change.
 const APPROVED_RULE_6 = [
   '6. **Truth rules.**',
   '   - No invented metrics, statuses, dates, testimonials or clients.',
   '   - Every number shown on the site needs an approved entry in `src/content/evidence.json`.',
-  '   - The three exceptions (Marlon, December 27, 2026, and December 30, 2026): illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry, and a count the page computes from the content it shows (such as how many prompts a filter lists) is not a claim and needs no entry, as long as no content file writes the number itself. Any other number still does.',
+  '   - The four exceptions (Marlon, December 27, 2026, December 30, 2026, and January 1, 2027): illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry, and a count the page computes from the content it shows (such as how many prompts a filter lists) is not a claim and needs no entry, as long as no content file writes the number itself, and numbers inside a weekly news story in `src/content/news/` need no entry, because each story links to its original source and shows the date it happened and the date it was checked. Any other number still does.',
 ].join('\n');
 
 describe('agent rules and ownership', () => {
@@ -1198,9 +1203,10 @@ describe('agent rules and ownership', () => {
       'Never post review findings to GitHub',
       'Any change to `overrides` in `package.json` is a guardrail change',
       'Any real employer, private document, other person, contact detail or local machine detail in them, beyond what the approved site copy says, is at least a High finding',
-      // The truth rule and its three exceptions (Marlon, December 27 and 30, 2026), kept narrow.
+      // The truth rule and its four exceptions (Marlon, December 27 and 30, 2026, and January 1,
+      // 2027), kept narrow.
       'Every number shown on the site needs an approved entry in `src/content/evidence.json`.',
-      'illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry, and a count the page computes from the content it shows (such as how many prompts a filter lists) is not a claim and needs no entry, as long as no content file writes the number itself. Any other number still does.',
+      'illustrative numbers inside an example the page labels as a sample (such as "Sample AI output") need no entry, ordinals that only label an order (such as "Step 4", or the numbers in step circles and captions) are not claims and need no entry, and a count the page computes from the content it shows (such as how many prompts a filter lists) is not a claim and needs no entry, as long as no content file writes the number itself, and numbers inside a weekly news story in `src/content/news/` need no entry, because each story links to its original source and shows the date it happened and the date it was checked. Any other number still does.',
     ]) {
       expect(rules, phrase).toContain(phrase);
     }
@@ -1214,6 +1220,30 @@ describe('agent rules and ownership', () => {
       'github.com',
       'www.linkedin.com',
     ]);
+  });
+
+  // The sites a news story may link to (Marlon, 2027-01-01; ftc.gov left out), pinned the same
+  // way, so no pipeline and no edit can add one without a visible guardrail change.
+  it('news stories may link only to the approved news sites', () => {
+    expect([...NEWS_SOURCE_HOSTS].sort()).toEqual([
+      'apnews.com',
+      'blog.google',
+      'huggingface.co',
+      'openai.com',
+      'techcrunch.com',
+      'www.anthropic.com',
+      'www.cisa.gov',
+      'www.nist.gov',
+      'www.reuters.com',
+      'www.technologyreview.com',
+    ]);
+    // Where a site also hosts others' pages, only its own articles.
+    expect(
+      Object.fromEntries(Object.entries(NEWS_SOURCE_PATHS).map(([h, r]) => [h, String(r)])),
+    ).toEqual({
+      'huggingface.co': '/^\\/blog\\/[a-z0-9-]+\\/?$/',
+      'apnews.com': '/^\\/article\\/[a-z0-9-]+\\/?$/',
+    });
   });
 
   // Where the site's outside links point, address by address (Marlon, December 28, 2026): the
@@ -1267,9 +1297,9 @@ describe('agent rules and ownership', () => {
     );
   });
 
-  // The limit stays locked: rule 6 is exactly the rule and its three exceptions, so a fourth
+  // The limit stays locked: rule 6 is exactly the rule and its four exceptions, so a fifth
   // exception, a wider one or a dropped "Any other number still does." fails here.
-  it('AGENTS.md rule 6 holds exactly the truth rule and its three exceptions', () => {
+  it('AGENTS.md rule 6 holds exactly the truth rule and its four exceptions', () => {
     const rules = read('AGENTS.md').replace(/\r\n/g, '\n');
     const start = rules.indexOf('6. **Truth rules.**');
     const end = rules.indexOf('7. **Copy.**');
@@ -1281,6 +1311,9 @@ describe('agent rules and ownership', () => {
       false,
     );
     expect(rules.includes('The two exceptions'), 'the old two-exception wording is gone').toBe(
+      false,
+    );
+    expect(rules.includes('The three exceptions'), 'the old three-exception wording is gone').toBe(
       false,
     );
   });

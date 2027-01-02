@@ -1,0 +1,195 @@
+---
+// "What each weekly update looks like" (the copy deck's approved coming-soon state, in
+// src/content/news.json): the heading, the "First update coming soon" pill and the three example
+// cards, one per story kind. The cards describe what a story will hold; none is a made-up story.
+// On phones (640px and narrower) the cards become a sideways swipe row, with the hint above it
+// (shown on phones only); the page itself never scrolls sideways. The cards hold no links, so the
+// row itself takes keyboard focus (named by the section heading) and the arrow keys scroll it.
+import { news } from '../lib/content';
+import { NEWS_CATEGORIES } from '../lib/content-schema';
+
+const t = news.preview;
+---
+
+<section class="wrap news-preview" aria-labelledby="news-preview-title">
+  <div class="deco news-preview-circle" aria-hidden="true"></div>
+  <div class="panel news-preview-panel">
+    <div class="news-preview-head">
+      <h2 id="news-preview-title" class="news-preview-title">
+        {t.title}
+      </h2>
+      <p class="news-preview-status">{t.status}</p>
+    </div>
+    <p class="swipe-hint">{t.swipeHint}</p>
+    <div class="news-preview-scroll" role="group" tabindex="0" aria-labelledby="news-preview-title">
+      <ul class="news-preview-row" role="list">
+        {t.cards.map((c) => (
+          <li class="news-card">
+            <span class="news-card-tag" data-tone={NEWS_CATEGORIES.indexOf(c.id)}>
+              {c.tag}
+            </span>
+            <h3 class="news-card-title">{c.title}</h3>
+            <p class="news-card-text">{c.text}</p>
+            <p class="news-card-try">
+              <strong>{t.tryLabel}</strong> {t.tryText}
+            </p>
+            <p class="news-card-source">{t.sourceLine}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .news-preview {
+    position: relative;
+    padding-bottom: 64px;
+  }
+
+  .news-preview-circle {
+    width: 420px;
+    height: 420px;
+    right: -160px;
+    top: -30px;
+    background: var(--accent-soft);
+  }
+
+  .news-preview-panel {
+    min-width: 0;
+  }
+
+  .news-preview-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin: 0 0 20px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .news-preview-title {
+    min-width: 0;
+  }
+
+  .news-preview-status {
+    margin: 0;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--success-soft);
+    color: var(--success-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Room for the 3px focus ring and its 3px gap around the row. */
+  .news-preview-scroll {
+    padding: 8px;
+    margin: -8px;
+  }
+
+  .news-preview-row {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+
+  /* A card never grows past its place in the row (min-width: 0), so a long word wraps inside it. */
+  .news-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .news-card-tag {
+    align-self: flex-start;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--success-soft);
+    color: var(--success-text);
+  }
+
+  .news-card-tag[data-tone='1'] {
+    background: var(--amber-soft);
+    color: var(--amber-text);
+  }
+
+  .news-card-tag[data-tone='2'] {
+    background: var(--warn-soft);
+    color: var(--warn-text);
+  }
+
+  .news-card-title {
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  .news-card-text,
+  .news-card-try,
+  .news-card-source {
+    margin: 0;
+  }
+
+  .news-card-text,
+  .news-card-try {
+    font-size: 15px;
+  }
+
+  .news-card-text {
+    color: var(--muted);
+  }
+
+  /* The source line sits at the bottom of every card, whatever the card above it holds. */
+  .news-card-source {
+    margin-top: auto;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Phones: a sideways swipe row; the page itself never scrolls sideways. */
+  @media (max-width: 640px) {
+    .news-preview-scroll {
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: 8px;
+      scrollbar-width: none;
+    }
+
+    .news-preview-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .news-preview-row {
+      display: flex;
+      gap: 14px;
+    }
+
+    .news-card {
+      flex: 0 0 84%;
+      scroll-snap-align: start;
+    }
+  }
+
+  /* Forced-colour modes: every card and tag keeps a visible edge. */
+  @media (forced-colors: active) {
+    .news-card,
+    .news-card-tag,
+    .news-preview-status {
+      border: 1px solid CanvasText;
+    }
+  }
+</style>

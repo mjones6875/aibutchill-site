@@ -13,6 +13,7 @@ import servicesData from '../content/services.json';
 import contactData from '../content/contact.json';
 import workData from '../content/work.json';
 import aboutData from '../content/about.json';
+import newsData from '../content/news.json';
 import signupData from '../content/signup.json';
 import stepOneData from '../content/step-one.json';
 import stepTwoData from '../content/step-two.json';
@@ -22,7 +23,7 @@ import promptsData from '../content/prompts.json';
 import promptsPageData from '../content/prompts-page.json';
 import stepsData from '../content/steps.json';
 import tickerData from '../content/ticker.json';
-import { CONTENT_FILES } from './content-schema';
+import { CONTENT_FILES, newsWeekSchema, publishedWeeks } from './content-schema';
 
 const load = <F extends keyof typeof CONTENT_FILES>(
   file: F,
@@ -56,3 +57,17 @@ export const services = load('src/content/services.json', servicesData);
 export const contact = load('src/content/contact.json', contactData);
 export const work = load('src/content/work.json', workData);
 export const about = load('src/content/about.json', aboutData);
+export const news = load('src/content/news.json', newsData);
+
+// The weekly news updates (src/content/news/YYYY-MM-DD.json; none yet, Phase 3 drafts them and
+// Marlon approves each by merging it). Every file in that folder must be named for its own week
+// and match the week schema, or the build stops naming the file (so does any other file directly
+// in the folder, which is read as text and never run; its subfolders are not read). Only published
+// weeks reach the pages, newest first.
+const weekFiles = import.meta.glob<string>('../content/news/*', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
+export type NewsWeek = z.infer<typeof newsWeekSchema>;
+export const newsWeeks: NewsWeek[] = publishedWeeks(weekFiles);

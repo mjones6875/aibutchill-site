@@ -1,0 +1,50 @@
+{
+  "week": "2027-01-04",
+  "approvedBy": "Marlon",
+  "published": true,
+  "items": [
+    {
+      "category": "worth-trying",
+      "headline": "Test fixture: a made-up feature to try",
+      "summary": "A made-up story for the tests only. It never ships on the site.",
+      "whyItMatters": "The tests check that every part of a story is drawn.",
+      "limitations": "None of this is real news.",
+      "tryThis": "Nothing: this is a test fixture.",
+      "sources": [
+        { "name": "OpenAI (test fixture)", "href": "https://openai.com/news/test-fixture-one" },
+        {
+          "name": "MIT Technology Review (test fixture)",
+          "href": "https://www.technologyreview.com/test-fixture-one"
+        }
+      ],
+      "eventDate": "2027-01-02",
+      "checked": "2027-01-03"
+    },
+    {
+      "category": "good-to-know",
+      "headline": "Test fixture: a made-up change to know about",
+      "summary": "A second made-up story for the tests only.",
+      "whyItMatters": "The tests check a story with no limitations and nothing to try.",
+      "sources": [
+        { "name": "NIST (test fixture)", "href": "https://www.nist.gov/test-fixture-two" }
+      ],
+      "eventDate": "2026-12-30",
+      "checked": "2027-01-03"
+    },
+    {
+      "category": "skip-the-hype",
+      "headline": "Test fixture: a made-up trend to skip",
+      "summary": "A third made-up story for the tests only.",
+      "whyItMatters": "The tests check the third story kind.",
+      "limitations": "A made-up limitation.",
+      "sources": [
+        {
+          "name": "Hugging Face (test fixture)",
+          "href": "https://huggingface.co/blog/test-fixture-three"
+        }
+      ],
+      "eventDate": "2026-12-28",
+      "checked": "2027-01-02"
+    }
+  ]
+}

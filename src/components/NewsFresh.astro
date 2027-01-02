@@ -1,0 +1,126 @@
+---
+// "How this page stays fresh" (the copy deck's approved News page, in src/content/news.json): the
+// heading, the line under it and the steps. Each step's number is its place in the list, written
+// as two digits (an ordinal, AGENTS.md rule 6), so the copy never numbers the steps.
+import { news } from '../lib/content';
+
+const t = news.fresh;
+---
+
+<section class="wrap news-fresh" aria-labelledby="news-fresh-title">
+  <div class="news-fresh-panel">
+    <h2 id="news-fresh-title" class="news-fresh-title">
+      {t.title}
+    </h2>
+    <p class="news-lead news-fresh-lead">
+      <svg
+        class="news-check"
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+      </svg>
+      <span>{t.lead}</span>
+    </p>
+    <ol class="news-fresh-steps" role="list">
+      {t.steps.map((s, i) => (
+        <li class="news-fresh-step">
+          <span class="news-fresh-n" aria-hidden="true">
+            {String(i + 1).padStart(2, '0')}
+          </span>
+          <h3 class="news-fresh-name">{s.title}</h3>
+          <p class="news-fresh-text">{s.text}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .news-fresh {
+    padding-bottom: 56px;
+  }
+
+  .news-fresh-panel {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .news-fresh-title {
+    margin-bottom: 10px;
+  }
+
+  /* A lead with its check mark, as the v4 mockup draws it. */
+  .news-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 14px;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .news-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  /* Forced-colour modes keep an SVG's own colour (measured), so the mark takes the text colour. */
+  @media (forced-colors: active) {
+    .news-check {
+      color: CanvasText;
+    }
+  }
+
+  .news-fresh-lead {
+    margin-bottom: 24px;
+  }
+
+  .news-fresh-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .news-fresh-step {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 22px;
+  }
+
+  .news-fresh-n {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 36px;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .news-fresh-name {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+
+  .news-fresh-text {
+    margin: 0;
+    color: var(--muted);
+  }
+</style>

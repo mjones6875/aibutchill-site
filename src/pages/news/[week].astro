@@ -1,0 +1,38 @@
+---
+// One published week's own page, /news/YYYY-MM-DD (BUILD.md 3, the "Past weeks" links): the week's
+// stories under "Week of" and its date, and a link back to all the news. A page exists only for a
+// week whose approved file in src/content/news/ is published; none is yet.
+import Base from '../../layouts/Base.astro';
+import NewsWeek from '../../components/NewsWeek.astro';
+import { news, newsWeeks, type NewsWeek as Week } from '../../lib/content';
+import { showDate } from '../../lib/dates';
+
+export const getStaticPaths = () =>
+  newsWeeks.map((w) => ({ params: { week: w.week }, props: { w } }));
+
+const { w } = Astro.props as { w: Week };
+---
+
+<Base
+  title={`${news.labels.weekOf} ${showDate(w.week)} · ${news.pageTitle}`}
+  description={news.description}
+  noindex
+>
+  <NewsWeek week={w} mode="page" />
+  <p class="wrap news-back">
+    <a href="/news">{news.labels.allNews}</a>
+  </p>
+</Base>
+
+<style>
+  .news-back {
+    padding-bottom: 64px;
+  }
+
+  .news-back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+  }
+</style>
