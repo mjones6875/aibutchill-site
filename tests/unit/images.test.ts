@@ -13,6 +13,7 @@ import {
   builtImageProblems,
   imageProblems,
   jpegProblems,
+  jpegSize,
   pngProblems,
   webpProblems,
 } from '../lib/image-metadata';
@@ -149,14 +150,27 @@ const webp = (...parts: number[][]) => {
 };
 const box = (type: string, body: number[]) => [...be32(body.length + 8), ...ascii(type), ...body];
 const full = (type: string, v: number, body: number[]) => box(type, [v, 0, 0, 0, ...body]);
-const infe = (item: string) => full('infe', 2, [0, 1, 0, 0, ...ascii(item)]);
+// An item entry as encoders write it: its id, protection index, type, and an empty name (one zero).
+const infe = (item: string, name = '') =>
+  full('infe', 2, [0, 1, 0, 0, ...ascii(item), ...ascii(name), 0]);
 const colr = (kind: string) => box('colr', [...ascii(kind), 0, 1, 0, 13]);
 let HANDLER = 'pict';
+let HANDLER_NAME = '';
+let HANDLER_FILL = 0;
 const avif = (items: number[][], props: number[][], extra: number[][] = []) =>
   new Uint8Array([
     ...box('ftyp', ascii('avifmif1')),
     ...full('meta', 0, [
-      ...full('hdlr', 0, [0, 0, 0, 0, ...ascii(HANDLER), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      ...full('hdlr', 0, [
+        0,
+        0,
+        0,
+        0,
+        ...ascii(HANDLER),
+        ...Array<number>(12).fill(HANDLER_FILL),
+        ...ascii(HANDLER_NAME),
+        0,
+      ]),
       ...full('iinf', 0, [0, items.length, ...items.flat()]),
       ...full('pitm', 0, [0, 1]),
       ...box('iprp', [...box('ipco', props.flat()), ...full('ipma', 0, [0, 0, 0, 0])]),
@@ -255,7 +269,7 @@ describe('the built-image metadata check', () => {
 
   it('reads a version 3 item entry, a 64-bit box size and an odd-sized WebP chunk', () => {
     // Version 3 has a 4-byte item id before the protection index and the type.
-    const v3 = (item: string) => full('infe', 3, [0, 0, 0, 1, 0, 0, ...ascii(item)]);
+    const v3 = (item: string) => full('infe', 3, [0, 0, 0, 1, 0, 0, ...ascii(item), 0]);
     expect(avifProblems(avif([v3('av01')], GOOD_PROPS))).toEqual([]);
     expect(avifProblems(avif([v3('Exif')], GOOD_PROPS))).toEqual(['item Exif']);
     // A box with a 64-bit size (size field 1, then the real size): the data is still read.
@@ -278,6 +292,61 @@ describe('the built-image metadata check', () => {
     // A chunk with an odd size is padded to an even length.
     expect(webpProblems(webp(riff('VP8 ', [1, 2, 3]), riff('ALPH', [1])))).toEqual([]);
     expect(webpProblems(webp(riff('VP8 ', [1, 2, 3]), riff('ANMF', [1])))).toEqual(['chunk ANMF']);
+  });
+
+  it('refuses an AVIF whose handler or item has a name (free text)', () => {
+    expect(avifProblems(avif([infe('av01', 'Example Co photo')], GOOD_PROPS))).toEqual([
+      'a named item',
+    ]);
+    HANDLER_NAME = 'taken at Example Co';
+    try {
+      expect(avifProblems(avif([infe('av01')], GOOD_PROPS))).toEqual(['a named handler']);
+    } finally {
+      HANDLER_NAME = '';
+    }
+  });
+
+  it("refuses an AVIF with data in its handler's fixed fields, or a data-information box", () => {
+    HANDLER_FILL = 7;
+    try {
+      expect(avifProblems(avif([infe('av01')], GOOD_PROPS))).toEqual([
+        'a handler with data in its fixed fields',
+      ]);
+    } finally {
+      HANDLER_FILL = 0;
+    }
+    const hdlr = full('hdlr', 0, [0, 0, 0, 0, ...ascii('pict'), ...Array<number>(12).fill(0), 0]);
+    const dinf = box('dinf', full('dref', 0, [0, 0, 0, 1, ...full('url ', 0, ascii('home'))]));
+    const file = new Uint8Array([
+      ...box('ftyp', ascii('avifmif1')),
+      ...full('meta', 0, [...hdlr, ...dinf]),
+      ...box('mdat', [1]),
+    ]);
+    expect(avifProblems(file)).toContain('box dinf');
+  });
+
+  it("reads a JPEG's size from its frame header, and the social card's", () => {
+    const filled = new Uint8Array([
+      0xff,
+      0xd8,
+      ...JFIF,
+      0xff,
+      ...seg(0xc0, [8, 0, 10, 0, 20, 3]),
+      ...SCAN,
+      0xff,
+      0xd9,
+    ]);
+    expect(jpegProblems(filled), 'fill bytes are allowed').toEqual([]);
+    expect(jpegSize(filled)).toEqual({ width: 20, height: 10 });
+    const frame = seg(0xc0, [8, 0x02, 0x76, 0x04, 0xb0, 3]);
+    expect(jpegSize(jpeg(JFIF, seg(0xdb, [0, 1]), frame, SCAN))).toEqual({
+      width: 1200,
+      height: 630,
+    });
+    expect(jpegSize(jpeg(JFIF, SCAN)), 'no frame before the scan').toBeNull();
+    expect(jpegSize(png(END)), 'not a JPEG').toBeNull();
+    const card = new Uint8Array(readFileSync(join(ROOT, ASSETS, 'share-card.jpg')));
+    expect(jpegSize(card)).toEqual({ width: 1200, height: 630 });
   });
 
   it('checks each built file by its kind', () => {

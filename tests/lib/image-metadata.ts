@@ -112,7 +112,8 @@ export const webpProblems = (b: Uint8Array): string[] => {
 // and the image data. Inside, every item must be an image (av01, or a grid of them): an Exif or an
 // XMP (mime) item is refused, and so is a colour profile (a colr box of type prof or rICC).
 const AVIF_TOP = new Set(['ftyp', 'meta', 'mdat']);
-const AVIF_META = new Set(['hdlr', 'iloc', 'iinf', 'pitm', 'iref', 'iprp', 'idat', 'dinf']);
+// (No data-information or item-data box: sharp writes neither, and their contents would go unread.)
+const AVIF_META = new Set(['hdlr', 'iloc', 'iinf', 'pitm', 'iref', 'iprp']);
 const AVIF_PROPERTIES = new Set([
   'av1C',
   'ispe',
@@ -166,7 +167,15 @@ export const avifProblems = (b: Uint8Array): string[] => {
       if (m === 'hdlr') {
         handlers++;
         if (mBody + 12 > mNext) return problems.push('broken box');
-        return tag(mBody + 8) === 'pict' ? 0 : problems.push('not a picture');
+        if (tag(mBody + 8) !== 'pict') return problems.push('not a picture');
+        // Its fixed fields (pre_defined, then 12 reserved bytes) are all zero, so they hide nothing.
+        const zero = (from: number, to: number) => b.subarray(from, to).every((v) => v === 0);
+        if (!zero(mBody + 4, mBody + 8) || !zero(mBody + 12, mBody + 24)) {
+          return problems.push('a handler with data in its fixed fields');
+        }
+        // Then 12 reserved bytes and its name, which must be empty (one zero byte): a name is
+        // free text (Codex PR41-3).
+        return mNext === mBody + 25 && b[mBody + 24] === 0 ? 0 : problems.push('a named handler');
       }
       if (m === 'iinf') {
         // A full box, then its entry count (2 bytes in version 0, else 4), then one infe per item.
@@ -181,7 +190,9 @@ export const avifProblems = (b: Uint8Array): string[] => {
           const at = eBody + 4 + (version === 3 ? 4 : 2) + 2;
           if (at + 4 > eNext) return problems.push('broken box');
           const item = tag(at);
-          return AVIF_ITEMS.has(item) ? 0 : problems.push(`item ${item.trim()}`);
+          if (!AVIF_ITEMS.has(item)) return problems.push(`item ${item.trim()}`);
+          // Then the item's name, which must be empty (one zero byte), and nothing else.
+          return eNext === at + 5 && b[at + 4] === 0 ? 0 : problems.push('a named item');
         });
       }
       if (m !== 'iprp') return 0;
@@ -204,4 +215,25 @@ export const builtImageProblems = (name: string, b: Uint8Array): string[] => {
   if (/\.webp$/i.test(name)) return webpProblems(b);
   if (/\.avif$/i.test(name)) return avifProblems(b);
   return imageProblems(name, b);
+};
+
+/** A JPEG's width and height from its frame header (SOF0 to SOF15, not the three non-frame codes). */
+export const jpegSize = (b: Uint8Array): { width: number; height: number } | null => {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  for (let i = 2; i + 9 < b.length;) {
+    if (b[i] !== 0xff) return null;
+    // Fill bytes before a marker, as jpegProblems allows.
+    while (b[i + 1] === 0xff) i++;
+    const m = b[i + 1] ?? 0;
+    const len = ((b[i + 2] ?? 0) << 8) | (b[i + 3] ?? 0);
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      return {
+        height: ((b[i + 5] ?? 0) << 8) | (b[i + 6] ?? 0),
+        width: ((b[i + 7] ?? 0) << 8) | (b[i + 8] ?? 0),
+      };
+    }
+    if (m === 0xda || len < 2) return null;
+    i += 2 + len;
+  }
+  return null;
 };

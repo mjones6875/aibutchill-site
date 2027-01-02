@@ -202,7 +202,6 @@ const slideLabels = [photoSlide, kitchen, dashboard, email, family].map((s) => s
 <style>
   .hero {
     display: flex;
-    flex-wrap: wrap;
     gap: 56px;
     align-items: center;
     padding-top: 56px;
@@ -299,6 +298,19 @@ const slideLabels = [photoSlide, kitchen, dashboard, email, family].map((s) => s
     min-width: 0;
     position: relative;
     padding: 24px 0;
+  }
+
+  /* The photo moves onto its own full-width row at the same width as the picture's sizes switch
+     (1023px), so the two agree with or without a classic scrollbar, which narrows the row but not
+     the width the sizes are measured against (Codex PR41-4, as PR39-3 on the homepage). */
+  @media (max-width: 1023px) {
+    .hero {
+      flex-wrap: wrap;
+    }
+
+    .hero-art {
+      flex-basis: 100%;
+    }
   }
 
   .hero-circle {
