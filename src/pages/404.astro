@@ -1,0 +1,73 @@
+---
+// The page for an address the site doesn't have (Step 12; BUILD.md 5.6, "in the same style"):
+// the approved words in src/content/not-found.json and two links back into the site. It is kept
+// out of search results (noindex, no canonical address, not in the sitemap). Astro builds it as
+// dist/404.html; Cloudflare serves it for unknown addresses from Step 13.
+import Base from '../layouts/Base.astro';
+import { notFound } from '../lib/content';
+
+const t = notFound;
+---
+
+<Base title={t.pageTitle} noindex>
+  <section class="wrap not-found" aria-labelledby="not-found-title">
+    <div class="deco not-found-circle" aria-hidden="true"></div>
+    <div class="not-found-copy">
+      <h1 id="not-found-title" class="not-found-title">
+        {t.title}
+      </h1>
+      <p class="not-found-text">{t.text}</p>
+      <div class="not-found-actions">
+        <a class="btn btn-primary" href={t.primaryButton.href}>
+          {t.primaryButton.label}
+        </a>
+        <a class="btn btn-secondary" href={t.secondaryButton.href}>
+          {t.secondaryButton.label}
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .not-found {
+    position: relative;
+    padding-top: 80px;
+    padding-bottom: 96px;
+  }
+
+  .not-found-circle {
+    width: 320px;
+    height: 320px;
+    right: -60px;
+    top: 20px;
+    background: var(--amber-soft);
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .not-found-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .not-found-title {
+    font-size: var(--size-h1);
+    line-height: 1.05;
+    margin: 0 0 18px;
+  }
+
+  .not-found-text {
+    margin: 0 0 28px;
+    font-size: var(--size-lead);
+    color: var(--muted);
+  }
+
+  .not-found-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+</style>

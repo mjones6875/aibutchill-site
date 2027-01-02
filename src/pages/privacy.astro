@@ -1,18 +1,120 @@
 ---
-// Stand-in page so the header, menu and footer can be tested on every route.
-// Replaced by the real page in Step 12.
+// The privacy page (Step 12; BUILD.md 5.6 and 8.7): the approved privacy and fine print copy
+// (Marlon, 2026-12-21), top to bottom: the title, the updated line and the short version, the
+// sections, then the fine print in its own panel. Every word is in src/content/privacy.json, with
+// the tab title and search summary; the email address comes from the pinned contact address.
+// The v4 mockup has no privacy page, so it follows the site's page tops (News, Services).
 import Base from '../layouts/Base.astro';
+import PrivacyParagraph from '../components/PrivacyParagraph.astro';
+import { privacy } from '../lib/content';
+
+const t = privacy;
 ---
 
-<Base title="Privacy and fine print · AI, but chill" noindex>
-  <section class="wrap stub">
-    <h1>Privacy and fine print</h1>
+<Base title={t.pageTitle} description={t.description}>
+  <section class="wrap privacy-top" aria-labelledby="privacy-title">
+    <div class="deco privacy-top-circle" aria-hidden="true"></div>
+    <div class="privacy-top-copy">
+      <h1 id="privacy-title" class="privacy-title">
+        {t.title}
+      </h1>
+      <p class="privacy-updated">{t.updated}</p>
+      <p class="privacy-lead">{t.intro}</p>
+    </div>
   </section>
+  <div class="wrap privacy-body">
+    {t.sections.map((s, i) => (
+      <section class="privacy-section" aria-labelledby={`privacy-section-${i}`}>
+        <h2 id={`privacy-section-${i}`} class="privacy-h2">
+          {s.heading}
+        </h2>
+        {s.paragraphs.map((p) => (
+          <PrivacyParagraph runs={p} />
+        ))}
+      </section>
+    ))}
+    <section class="panel privacy-fine" aria-labelledby="privacy-fine-title">
+      <h2 id="privacy-fine-title" class="privacy-h2">
+        {t.finePrint.heading}
+      </h2>
+      <PrivacyParagraph runs={t.finePrint.notAdvice} />
+      <PrivacyParagraph runs={t.finePrint.aiWrong} />
+      {t.finePrint.items.map((p) => (
+        <PrivacyParagraph runs={p} />
+      ))}
+    </section>
+  </div>
 </Base>
 
 <style>
-  .stub {
+  .privacy-top {
+    position: relative;
     padding-top: 64px;
-    padding-bottom: 64px;
+    padding-bottom: 32px;
+  }
+
+  .privacy-top-circle {
+    width: 300px;
+    height: 300px;
+    right: -60px;
+    top: 10px;
+    background: var(--amber-soft);
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .privacy-top-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .privacy-title {
+    font-size: var(--size-h1);
+    line-height: 1;
+    margin: 0 0 16px;
+  }
+
+  .privacy-updated {
+    margin: 0 0 18px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .privacy-lead {
+    margin: 0;
+    font-size: var(--size-lead);
+    line-height: 1.5;
+  }
+
+  /* One readable column, about 68 characters wide. */
+  .privacy-body {
+    position: relative;
+    z-index: 1;
+    padding-bottom: 72px;
+  }
+
+  .privacy-section,
+  .privacy-fine {
+    max-width: 760px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .privacy-section {
+    margin-bottom: 36px;
+  }
+
+  .privacy-fine {
+    background: var(--surface);
+    margin-top: 12px;
+  }
+
+  .privacy-h2 {
+    font-size: var(--size-h2-page);
+    line-height: 1.15;
+    margin: 0 0 14px;
   }
 </style>

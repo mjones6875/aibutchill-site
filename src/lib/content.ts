@@ -14,6 +14,9 @@ import contactData from '../content/contact.json';
 import workData from '../content/work.json';
 import aboutData from '../content/about.json';
 import newsData from '../content/news.json';
+import privacyData from '../content/privacy.json';
+import notFoundData from '../content/not-found.json';
+import siteData from '../content/site.json';
 import signupData from '../content/signup.json';
 import stepOneData from '../content/step-one.json';
 import stepTwoData from '../content/step-two.json';
@@ -58,6 +61,9 @@ export const contact = load('src/content/contact.json', contactData);
 export const work = load('src/content/work.json', workData);
 export const about = load('src/content/about.json', aboutData);
 export const news = load('src/content/news.json', newsData);
+export const privacy = load('src/content/privacy.json', privacyData);
+export const notFound = load('src/content/not-found.json', notFoundData);
+export const site = load('src/content/site.json', siteData);
 
 // The weekly news updates (src/content/news/YYYY-MM-DD.json; none yet, Phase 3 drafts them and
 // Marlon approves each by merging it). Every file in that folder must be named for its own week

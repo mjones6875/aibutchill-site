@@ -1,0 +1,51 @@
+---
+// One paragraph of the privacy page (src/content/privacy.json): its runs of text, a lead-in in
+// bold, and the email address drawn from the pinned contact address (CONTACT_EMAIL), as plain text
+// the way the approved copy shows it. A space goes between two runs, except before a run that
+// starts with punctuation (", your message ..."; GLUED, which privacySentence shares).
+import { CONTACT_EMAIL, GLUED } from '../lib/content-schema';
+
+type Run = { text: string; bold?: true | undefined } | { email: true };
+interface Props {
+  runs: Run[];
+}
+
+const { runs } = Astro.props;
+const address = CONTACT_EMAIL.slice('mailto:'.length);
+const pieces = runs.map((r, i) => {
+  const words = 'text' in r ? r.text : address;
+  return {
+    gap: i > 0 && !GLUED.test(words) ? ' ' : '',
+    words,
+    // A lead-in is strong text; the address and the other runs are plain.
+    Tag: 'text' in r && r.bold === true ? 'strong' : 'span',
+    email: 'email' in r,
+  };
+});
+---
+
+<p class="privacy-p">
+  {pieces.map(({ gap, words, Tag, email }) => (
+    <>
+      {gap}
+      <Tag class:list={[{ 'privacy-email': email }]}>{words}</Tag>
+    </>
+  ))}
+</p>
+
+<style>
+  .privacy-p {
+    margin: 0 0 16px;
+    line-height: 1.65;
+  }
+
+  .privacy-p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* The address has no spaces, so it may break anywhere on a narrow screen. */
+  .privacy-email {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+</style>

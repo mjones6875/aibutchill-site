@@ -14,7 +14,8 @@ test.describe('the Learn page', () => {
       'content',
       learn.description,
     );
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    // Search engines may list it since Step 12 (seo.spec.ts checks every built page's head).
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('[data-hero]')).toBeVisible();
     for (const id of ['week', 'talk', 'start', 'prompts']) {
       await expect(page.locator(`#${id}`), id).toBeVisible();

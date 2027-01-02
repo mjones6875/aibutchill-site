@@ -16,7 +16,7 @@ import { news, newsWeeks } from '../lib/content';
 const [latest, ...past] = newsWeeks;
 ---
 
-<Base title={news.pageTitle} description={news.description} noindex>
+<Base title={news.pageTitle} description={news.description}>
   <NewsTop />
   {latest ? <NewsWeek week={latest} mode="latest" /> : <NewsPreview />}
   <NewsFresh />

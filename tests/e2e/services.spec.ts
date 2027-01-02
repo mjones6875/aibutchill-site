@@ -93,7 +93,8 @@ test.describe('the Services page', () => {
       'content',
       services.description,
     );
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    // Search engines may list it since Step 12 (seo.spec.ts checks every built page's head).
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('.services-top-eyebrow')).toHaveText(services.eyebrow);
     await expect(page.locator('.services-top-intro')).toHaveText(services.intro);
     // The lead sits between the title and the introduction.

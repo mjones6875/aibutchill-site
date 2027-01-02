@@ -14,7 +14,6 @@ const ROUTES: [string, string | null][] = [
   ['/work', navLabel('/work')],
   ['/about', navLabel('/about')],
   ['/privacy', null],
-  ['/styleguide', null],
 ];
 const NAV_ORDER = [...header.nav.map((l) => l.label), header.cta.label];
 

@@ -1,8 +1,10 @@
-// Step 3 tests: tokens render, fonts are self-hosted, contrast passes, focus is visible.
+// Step 3 tests: fonts are self-hosted, contrast passes, focus is visible. Since Step 12 they run on
+// the site's real pages (the /styleguide token page no longer ships; tokens.css holds the tokens
+// and tests/unit/contrast.test.ts checks every text pairing).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const PAGES = ['/', '/learn', '/styleguide'];
+const PAGES = ['/', '/learn', '/privacy'];
 
 for (const path of PAGES) {
   test(`${path} makes no requests to other sites (fonts are self-hosted)`, async ({
@@ -47,26 +49,26 @@ for (const path of PAGES) {
   });
 }
 
-test('the styleguide renders every token group', async ({ page }) => {
-  await page.goto('/styleguide');
-  await expect(page.getByRole('heading', { level: 1, name: 'Design tokens' })).toBeVisible();
-  for (const name of ['Colors', 'Text pairings', 'Type', 'Focus']) {
-    await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
-  }
-  expect(await page.locator('.swatch').count()).toBeGreaterThanOrEqual(20);
-});
-
 test('both brand fonts load from this site', async ({ page }) => {
   const fontRequests: string[] = [];
   page.on('requestfinished', (req) => {
     if (req.resourceType() === 'font') fontRequests.push(req.url());
   });
-  await page.goto('/styleguide', { waitUntil: 'networkidle' });
+  // The homepage uses both: Bricolage for the headings, Inter for the text.
+  await page.goto('/', { waitUntil: 'networkidle' });
+  // A face of each family must really have loaded: document.fonts.check() alone also says yes
+  // when no face of that family exists at all (L-10, found by a negative edit).
   const loaded = await page.evaluate(async () => {
     await document.fonts.ready;
+    const has = (family: string) =>
+      [...document.fonts].some(
+        (f) => f.family.replace(/['"]/g, '') === family && f.status === 'loaded',
+      );
     return {
-      inter: document.fonts.check('16px "Inter Variable"'),
-      bricolage: document.fonts.check('800 32px "Bricolage Grotesque Variable"'),
+      inter: has('Inter Variable') && document.fonts.check('16px "Inter Variable"'),
+      bricolage:
+        has('Bricolage Grotesque Variable') &&
+        document.fonts.check('800 32px "Bricolage Grotesque Variable"'),
     };
   });
   expect(loaded).toEqual({ inter: true, bricolage: true });
@@ -76,34 +78,55 @@ test('both brand fonts load from this site', async ({ page }) => {
   }
 });
 
+// On the homepage: a text link on a light card, a navy button, and a button on a navy dark island.
+// Each is reached by the keyboard (Shift+Tab, then Tab), so the ring is the :focus-visible one.
 test('focus rings are visible: navy on light, amber on dark', async ({ page }) => {
-  await page.goto('/styleguide');
-  const ringOf = (selector: string) =>
-    page.locator(selector).evaluate((el) => {
-      const s = getComputedStyle(el);
+  await page.goto('/');
+  const ringAfterTab = async (selector: string) => {
+    const el = page.locator(selector).first();
+    await el.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(el).toBeFocused();
+    return el.evaluate((n) => {
+      const s = getComputedStyle(n);
       return { style: s.outlineStyle, width: s.outlineWidth, color: s.outlineColor };
     });
+  };
+  const navy = { style: 'solid', width: '3px', color: 'rgb(30, 58, 95)' };
+  const amber = { style: 'solid', width: '3px', color: 'rgb(245, 184, 61)' };
+  expect(await ringAfterTab('.home-path:not(.home-path-dark) .home-path-link')).toEqual(navy);
+  expect(await ringAfterTab('.home-hero .btn-primary')).toEqual(navy);
+  expect(await ringAfterTab('.cta-band-button')).toEqual(amber);
+});
 
-  await page.locator('#sg-link').focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  expect(await ringOf('#sg-link')).toEqual({
-    style: 'solid',
-    width: '3px',
-    color: 'rgb(30, 58, 95)',
+// The two web fonts are preloaded (Step 12: Lighthouse measured the homepage moving on phones when
+// they arrived late, L-9), and each preload is the very file the styles use: an English page loads
+// exactly those two font files, each once (a preload without crossorigin, or of another file,
+// would download a second copy or a third file).
+test('the two web fonts are preloaded, and each downloads once', async ({ page }) => {
+  const fontRequests: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().endsWith('.woff2')) fontRequests.push(new URL(req.url()).pathname);
   });
-
-  await page.keyboard.press('Tab');
-  expect(await ringOf('.sg-btn')).toEqual({
-    style: 'solid',
-    width: '3px',
-    color: 'rgb(30, 58, 95)',
-  });
-
-  await page.keyboard.press('Tab');
-  expect(await ringOf('.sg-btn-dark')).toEqual({
-    style: 'solid',
-    width: '3px',
-    color: 'rgb(245, 184, 61)',
-  });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  const preloads = await page.locator('link[rel="preload"][as="font"]').evaluateAll((els) =>
+    els.map((el) => ({
+      href: el.getAttribute('href') ?? '',
+      type: el.getAttribute('type'),
+      crossorigin: el.hasAttribute('crossorigin'),
+    })),
+  );
+  expect(preloads).toHaveLength(2);
+  for (const p of preloads) {
+    expect(p.href.startsWith('/_astro/'), p.href).toBe(true);
+    expect(p.type).toBe('font/woff2');
+    expect(p.crossorigin).toBe(true);
+    expect(
+      fontRequests.filter((u) => u === p.href),
+      `${p.href} downloads once`,
+    ).toHaveLength(1);
+  }
+  expect(fontRequests.sort()).toEqual(preloads.map((p) => p.href).sort());
 });

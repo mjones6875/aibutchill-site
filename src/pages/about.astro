@@ -14,7 +14,7 @@ import { about, hero } from '../lib/content';
 const t = about;
 ---
 
-<Base title={t.pageTitle} description={t.description} noindex>
+<Base title={t.pageTitle} description={t.description}>
   <section class="wrap about-top" aria-labelledby="about-title">
     <div class="about-top-copy">
       <p class="eyebrow eyebrow-amber">{t.eyebrow}</p>
@@ -40,7 +40,7 @@ const t = about;
         src={photo}
         formats={['avif', 'webp']}
         widths={[440, 880]}
-        sizes="(max-width: 520px) 100vw, 440px"
+        sizes="(max-width: 520px) calc(100vw - 40px), 440px"
         alt={hero.photo.alt}
         loading="eager"
         class="about-photo"

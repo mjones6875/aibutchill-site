@@ -1,0 +1,128 @@
+{
+  "pageTitle": "Privacy and fine print · AI, but chill",
+  "description": "What this site collects (almost nothing), what happens to what you type, and the fine print.",
+  "title": "Privacy and fine print",
+  "updated": "Last updated: December 21, 2026",
+  "intro": "The short version: this site doesn't ask for your name or email, doesn't use cookies, and doesn't track you around the internet. Here's the longer version in plain English.",
+  "sections": [
+    {
+      "heading": "What this site collects",
+      "paragraphs": [
+        [
+          { "text": "Almost nothing.", "bold": true },
+          { "text": "There are no accounts, no sign-up forms, no comments and no ads." }
+        ],
+        [
+          { "text": "Visit counts.", "bold": true },
+          { "text": "I use Cloudflare Web Analytics to see things like which pages get visited, which site sent you here, and what kind of device and browser people use. It doesn't use cookies and doesn't follow you to other sites. I only see totals, not individual people." }
+        ],
+        [
+          { "text": "What any website gets.", "bold": true },
+          { "text": "This site is hosted by Cloudflare. Like every web host, Cloudflare handles basic technical details, such as your IP address and browser type, so it can deliver pages and block attacks. You can read how Cloudflare handles that in its privacy policy at cloudflare.com/privacypolicy." }
+        ]
+      ]
+    },
+    {
+      "heading": "What you type on this site",
+      "paragraphs": [
+        [
+          { "text": "The \"What's in your fridge?\" box", "bold": true },
+          { "text": "stays in your browser. I never see what you type, and it isn't saved or sent to me." }
+        ],
+        [
+          { "text": "The \"Open in ChatGPT\" button", "bold": true },
+          { "text": "puts your prompt into the link, so ChatGPT receives it when the page opens." },
+          { "text": "The \"Open in Gemini\" button", "bold": true },
+          { "text": "just opens Gemini, and you paste the prompt yourself. Once you're on ChatGPT or Gemini, you're on their sites and their privacy policies apply, not mine." }
+        ],
+        [
+          { "text": "Copy buttons", "bold": true },
+          { "text": "only put text onto your clipboard when you tap them. This site never reads your clipboard." }
+        ]
+      ]
+    },
+    {
+      "heading": "If you email me",
+      "paragraphs": [
+        [
+          { "text": "If you write to" },
+          { "email": true },
+          { "text": ", your message is forwarded to my inbox through Cloudflare Email Routing. I use it only to reply to you. I won't add you to a mailing list or share your email with anyone. If you'd like me to delete our emails, just ask." }
+        ]
+      ]
+    },
+    {
+      "heading": "Links to other sites",
+      "paragraphs": [
+        [
+          { "text": "This site links to places like ChatGPT, Gemini, LinkedIn, GitHub and CMgetFit. Those sites have their own privacy policies, and I don't control what they collect." }
+        ]
+      ]
+    },
+    {
+      "heading": "Kids",
+      "paragraphs": [
+        [
+          { "text": "This site is written for adults. It isn't aimed at children under 13, and I don't knowingly collect information from them." }
+        ]
+      ]
+    },
+    {
+      "heading": "If this changes",
+      "paragraphs": [
+        [
+          { "text": "If I add something new, like an email list or the \"Ask Marlon's AI\" chat, I'll update this page before it goes live and change the date at the top." }
+        ]
+      ]
+    },
+    {
+      "heading": "Questions",
+      "paragraphs": [
+        [{ "text": "Email" }, { "email": true }, { "text": "and I'll get back to you." }]
+      ]
+    }
+  ],
+  "finePrint": {
+    "heading": "The fine print",
+    "notAdvice": [
+      { "text": "Not professional advice.", "bold": true },
+      { "text": "Everything on this site is general information to help you learn. It isn't financial, medical, legal or professional advice. For decisions about your money, health or legal matters, talk to a qualified professional." }
+    ],
+    "aiWrong": [
+      { "text": "AI can get things wrong.", "bold": true },
+      { "text": "AI tools sometimes give answers that sound confident but are wrong or out of date. Treat what they give you as a starting point, and double-check anything important before you act on it." }
+    ],
+    "items": [
+      [
+        { "text": "Examples are examples.", "bold": true },
+        { "text": "The sample answers, dashboards and numbers on this site are made up to show what's possible. Your results will be different." }
+      ],
+      [
+        { "text": "I'm independent.", "bold": true },
+        { "text": "AI, but chill isn't affiliated with or endorsed by OpenAI, Google, Anthropic, Microsoft or any other company whose tools I mention. Product names belong to their owners." }
+      ],
+      [
+        { "text": "My own views.", "bold": true },
+        { "text": "This is my personal site. What I say here is my own opinion and doesn't speak for any employer, past or present. I describe work projects in general terms to respect my employers' confidentiality." }
+      ],
+      [
+        { "text": "No sponsors.", "bold": true },
+        { "text": "This site has no ads, sponsors or affiliate links. When I mention a tool, nobody paid me to." }
+      ],
+      [
+        { "text": "CMgetFit.", "bold": true },
+        { "text": "I co-founded CMgetFit, so when I mention or link to it, that's my own business." }
+      ],
+      [
+        { "text": "Using the prompts.", "bold": true },
+        { "text": "The prompts are free to copy, change and use however you like. The rest of the site, including the writing, photos and design, belongs to me." }
+      ],
+      [
+        { "text": "Accessibility.", "bold": true },
+        { "text": "I want this site to work for everyone. If something is hard to use or read, email" },
+        { "email": true },
+        { "text": "and I'll work on fixing it." }
+      ]
+    ]
+  }
+}
