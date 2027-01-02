@@ -1,0 +1,203 @@
+---
+// One published week (src/content/news/YYYY-MM-DD.json, with the labels Marlon approved on
+// 2027-01-01 in src/content/news.json): on /news "This week's update" with "Week of" and its date,
+// on the week's own page "Week of" and its date as the page heading; then each story: its kind's tag, the headline, what happened, why it matters, the
+// limitations and the thing to try when the story has them, its original source and any more
+// sources (each a link to an approved news site, opening in a new tab), and the dates it happened
+// and was checked. Every word and date comes from the week's file; the text is plain text.
+import { news, type NewsWeek } from '../lib/content';
+import { showDate } from '../lib/dates';
+import { NEWS_CATEGORIES } from '../lib/content-schema';
+
+interface Props {
+  week: NewsWeek;
+  // 'latest': on /news, under "This week's update"; 'page': the week's own page, headed by its date.
+  mode: 'latest' | 'page';
+}
+
+const { week, mode } = Astro.props;
+// On a week's own page the stories sit right under its h1.
+const Headline = mode === 'page' ? 'h2' : 'h3';
+const l = news.labels;
+const tagOf = (id: string): string => news.preview.cards.find((c) => c.id === id)?.tag ?? '';
+const id = `news-week-${week.week}`;
+---
+
+<section class="wrap news-week" aria-labelledby={id}>
+  {mode === 'latest' ? (
+    <>
+      <h2 id={id} class="news-week-title">
+        {l.thisWeek}
+      </h2>
+      <p class="news-week-date">
+        {l.weekOf} <time datetime={week.week}>{showDate(week.week)}</time>
+      </p>
+    </>
+  ) : (
+    <h1 id={id} class="news-week-title news-week-own">
+      {l.weekOf} <time datetime={week.week}>{showDate(week.week)}</time>
+    </h1>
+  )}
+  <ul class="news-week-stories" role="list">
+    {week.items.map((s) => (
+      <li class="news-story">
+        <span class="news-story-tag" data-tone={NEWS_CATEGORIES.indexOf(s.category)}>
+          {tagOf(s.category)}
+        </span>
+        <Headline class="news-story-headline">{s.headline}</Headline>
+        <p class="news-story-summary">{s.summary}</p>
+        <p class="news-story-part">
+          <strong>{l.whyItMatters}</strong> {s.whyItMatters}
+        </p>
+        {s.limitations && (
+          <p class="news-story-part">
+            <strong>{l.limitations}</strong> {s.limitations}
+          </p>
+        )}
+        {s.tryThis && (
+          <p class="news-story-part">
+            <strong>{news.preview.tryLabel}</strong> {s.tryThis}
+          </p>
+        )}
+        <p class="news-story-part news-story-source">
+          <strong>{l.originalSource}</strong>{' '}
+          <a href={s.sources[0]?.href} target="_blank" rel="noopener noreferrer">
+            {s.sources[0]?.name}
+          </a>
+        </p>
+        {s.sources.length > 1 && (
+          <p class="news-story-part news-story-more">
+            <strong>{l.moreSources}</strong>{' '}
+            {s.sources.slice(1).map((m) => (
+              <a href={m.href} target="_blank" rel="noopener noreferrer">
+                {m.name}
+              </a>
+            ))}
+          </p>
+        )}
+        <p class="news-story-dates">
+          <span>
+            {l.happened} <time datetime={s.eventDate}>{showDate(s.eventDate)}</time>
+          </span>
+          <span class="news-story-dot" aria-hidden="true"></span>
+          <span>
+            {l.checked} <time datetime={s.checked}>{showDate(s.checked)}</time>
+          </span>
+        </p>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .news-week {
+    padding-top: 16px;
+    padding-bottom: 56px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .news-week-title {
+    font-size: var(--size-h2);
+  }
+
+  .news-week-date {
+    margin: 8px 0 20px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .news-week-stories {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .news-story {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .news-story-tag {
+    align-self: flex-start;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--success-soft);
+    color: var(--success-text);
+  }
+
+  .news-story-tag[data-tone='1'] {
+    background: var(--amber-soft);
+    color: var(--amber-text);
+  }
+
+  .news-story-tag[data-tone='2'] {
+    background: var(--warn-soft);
+    color: var(--warn-text);
+  }
+
+  .news-story-headline {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  .news-story-summary,
+  .news-story-part,
+  .news-story-dates {
+    margin: 0;
+  }
+
+  .news-story-more a + a {
+    margin-left: 12px;
+  }
+
+  /* Each source link is a 44px target, however short its name. */
+  .news-story-source a,
+  .news-story-more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .news-story-dates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* The dot between the two dates is drawn, not written, so it is never read out. */
+  .news-story-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  @media (forced-colors: active) {
+    .news-story,
+    .news-story-tag {
+      border: 1px solid CanvasText;
+    }
+
+    .news-story-dot {
+      background: CanvasText;
+    }
+  }
+</style>

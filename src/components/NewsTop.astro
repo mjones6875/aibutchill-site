@@ -1,0 +1,113 @@
+---
+// The top of the News page (the copy deck's approved News page, in src/content/news.json): the
+// eyebrow, the title, the lead and the line under it, laid out as the v4 mockup's News top.
+import { news } from '../lib/content';
+---
+
+<section class="wrap news-top" aria-labelledby="news-title">
+  <div class="deco news-top-circle" aria-hidden="true"></div>
+  <div class="deco news-top-ring" aria-hidden="true"></div>
+  <div class="dots news-top-dots" aria-hidden="true"></div>
+  <div class="news-top-copy">
+    <p class="eyebrow eyebrow-amber">{news.eyebrow}</p>
+    <h1 id="news-title" class="news-top-title">
+      {news.title}
+    </h1>
+    <p class="news-lead news-top-lead">
+      <svg
+        class="news-check"
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+      </svg>
+      <span>{news.lead}</span>
+    </p>
+    <p class="news-top-line">{news.line}</p>
+  </div>
+</section>
+
+<style>
+  .news-top {
+    position: relative;
+    padding-top: 64px;
+    padding-bottom: 40px;
+  }
+
+  .news-top-circle {
+    width: 340px;
+    height: 340px;
+    right: -60px;
+    top: 10px;
+    background: var(--amber-soft);
+  }
+
+  .news-top-ring {
+    width: 240px;
+    height: 240px;
+    right: 180px;
+    top: 150px;
+    border: 2px solid var(--accent);
+    opacity: 0.35;
+  }
+
+  .news-top-dots {
+    width: 200px;
+    height: 130px;
+    right: 38%;
+    top: 30px;
+  }
+
+  /* Long words wrap here too, even with enlarged text (WCAG 1.4.4). */
+  .news-top-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .news-top-title {
+    font-size: var(--size-h1);
+    line-height: 1;
+    margin: 0 0 18px;
+  }
+
+  /* A lead with its check mark, as the v4 mockup draws it. */
+  .news-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 14px;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .news-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  /* Forced-colour modes keep an SVG's own colour (measured), so the mark takes the text colour. */
+  @media (forced-colors: active) {
+    .news-check {
+      color: CanvasText;
+    }
+  }
+
+  .news-top-line {
+    margin: 0;
+    font-size: 19px;
+    color: var(--muted);
+  }
+</style>

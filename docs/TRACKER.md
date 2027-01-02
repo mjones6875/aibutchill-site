@@ -31,7 +31,7 @@ Milestone target dates are proposals for Marlon to adjust. Phase targets come fr
 | Step | What                                     | Status | Done       | PR       |
 | ---- | ---------------------------------------- | ------ | ---------- | -------- |
 | 9    | Prompts page                             | ✅     | 2026-12-31 | #29, #30 |
-| 10   | News page (coming soon state)            | ⬜     |            |          |
+| 10   | News page (coming soon state)            | ✅     | 2027-01-01 | #40      |
 | 11   | My work and About                        | ✅     | 2027-01-01 | #38      |
 | 12   | Privacy and fine print, 404, SEO, images | ⬜     |            |          |
 

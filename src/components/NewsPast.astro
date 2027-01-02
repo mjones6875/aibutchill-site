@@ -1,0 +1,111 @@
+---
+// "Past weeks" (the copy deck's approved News page, in src/content/news.json): the heading, the
+// line under it, and either a link to each earlier published week ("Week of" and its real date,
+// from the week's file) or, while there are none, the note that they will show up here.
+import { news, type NewsWeek } from '../lib/content';
+import { showDate } from '../lib/dates';
+
+interface Props {
+  earlier: NewsWeek[];
+}
+
+const { earlier: weeks } = Astro.props;
+const t = news.past;
+---
+
+<section class="wrap news-past" aria-labelledby="news-past-title">
+  <h2 id="news-past-title" class="news-past-title">
+    {t.title}
+  </h2>
+  <p class="news-lead news-past-lead">
+    <svg
+      class="news-check"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10"></circle>
+      <path d="M8 12.5l2.5 2.5L16 9.5"></path>
+    </svg>
+    <span>{t.lead}</span>
+  </p>
+  {weeks.length === 0 ? (
+    <p class="news-past-empty">{t.empty}</p>
+  ) : (
+    <ul class="news-past-list" role="list">
+      {weeks.map((w) => (
+        <li>
+          <a href={`/news/${w.week}`}>
+            {news.labels.weekOf} <time datetime={w.week}>{showDate(w.week)}</time>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+</section>
+
+<style>
+  .news-past {
+    padding-bottom: 64px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .news-past-title {
+    margin-bottom: 10px;
+  }
+
+  /* A lead with its check mark, as the v4 mockup draws it. */
+  .news-lead {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 20px;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .news-check {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  @media (forced-colors: active) {
+    .news-check {
+      color: CanvasText;
+    }
+  }
+
+  .news-past-empty {
+    margin: 0;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px dashed var(--line-strong);
+    border-radius: 18px;
+    color: var(--muted);
+  }
+
+  .news-past-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .news-past-list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+  }
+</style>

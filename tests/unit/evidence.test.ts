@@ -42,12 +42,14 @@ const ALLOWED_SOURCES: ReadonlySet<string> = new Set([
   'src/content/prompts-page.json', // the prompts page's "Pick one" lead (Step 9)
   'src/content/work.json', // the case studies' and grad projects' numbers (Step 11)
   'src/content/about.json', // the story's experience and the quick version's tiles (Step 11)
+  'src/content/news.json', // the News page's swipe hint, "one" phrases and the past two weeks (Step 10)
 ]);
 // Files whose entries must each be bound to their fields (Codex R23b-1). Adding a file here only
 // tightens the check; the older files' entries are bound later (a reviewed data change).
 const BOUND_FILES: ReadonlySet<string> = new Set([
   'src/content/work.json',
   'src/content/about.json',
+  'src/content/news.json',
 ]);
 // Evidence sources are public text (CLAUDE.md section 4): each must be one of these generic forms,
 // word for word. None names an employer or a person, and the private register appears only under
@@ -63,6 +65,7 @@ const ALLOWED_EVIDENCE_SOURCES: ReadonlySet<string> = new Set([
   'A made-up example in the approved site copy',
   'Approved site copy (the My Work page)',
   'Approved site copy (the About page)',
+  'Approved site copy (the News page)',
 ]);
 const sourceAllowed = (source: string): boolean => ALLOWED_EVIDENCE_SOURCES.has(source);
 /**
@@ -696,10 +699,30 @@ describe('evidence register', () => {
   });
 
   // The build's loader (src/lib/content.ts) exports one load line per content file, each checked
-  // against that file's schema, and nothing else.
+  // against that file's schema, and, word for word, the news weeks (Step 10), each parsed with
+  // the week schema there; nothing else. The weeks are not page copy for the number check: their
+  // numbers sit in sourced, dated stories (AGENTS.md rule 6, the fourth exception).
+  const NEWS_WEEK_EXPORTS = [
+    'export type NewsWeek = z.infer<typeof newsWeekSchema>;',
+    'export const newsWeeks: NewsWeek[] = publishedWeeks(weekFiles);',
+  ];
+  // And the folder is read as text only (so no file there can run as code), word for word.
+  const NEWS_WEEK_READ =
+    "const weekFiles = import.meta.glob<string>('../content/news/*', { eager: true, query: '?raw', import: 'default', });";
   it('the content loader exports exactly the content files, nothing else', () => {
     const loader = readTextInside('src/lib/content.ts');
-    const exports = loader.split('\n').filter((l) => /^\s*export\b/.test(l));
+    const exports = loader
+      .split('\n')
+      .filter((l) => /^\s*export\b/.test(l))
+      .filter((l) => !NEWS_WEEK_EXPORTS.includes(l));
+    expect(
+      NEWS_WEEK_EXPORTS.every((l) => loader.split('\n').filter((x) => x === l).length === 1),
+      'the news week exports, once each',
+    ).toBe(true);
+    expect(
+      loader.replace(/\s+/g, ' ').split(NEWS_WEEK_READ).length - 1,
+      'the news weeks read as text, once',
+    ).toBe(1);
     const names = exports.map(
       (l) => /^export const (\w+) = load\('src\/content\/[a-z-]+\.json', \w+Data\);$/.exec(l)?.[1],
     );

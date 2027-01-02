@@ -1,0 +1,70 @@
+{
+  "pageTitle": "AI News · AI, but chill",
+  "description": "AI changes fast. I'll help you figure out what's actually useful, what's worth trying, and what you can safely ignore.",
+  "eyebrow": "Weekly, starting soon",
+  "title": "AI news, made simple",
+  "lead": "AI changes fast. I'll help you figure out what's actually useful, what's worth trying, and what you can safely ignore.",
+  "line": "No hype, no jargon. Just what changed, who it helps, and one thing to try.",
+  "preview": {
+    "title": "What each weekly update looks like",
+    "status": "First update coming soon",
+    "swipeHint": "Swipe to see all 3 →",
+    "tryLabel": "Try this:",
+    "tryText": "one simple thing to do with it.",
+    "sourceLine": "Each story shows its original source, the date it happened, and the date I checked it.",
+    "cards": [
+      {
+        "id": "worth-trying",
+        "tag": "Worth trying",
+        "title": "A new tool or feature you can use now",
+        "text": "What it is and who it helps, in two plain-English lines."
+      },
+      {
+        "id": "good-to-know",
+        "tag": "Good to know",
+        "title": "A change that affects everyday users",
+        "text": "What changed and why a regular person should care."
+      },
+      {
+        "id": "skip-the-hype",
+        "tag": "Skip the hype",
+        "title": "The trend everybody is talking about",
+        "text": "An honest take on what it actually does, and whether you can ignore it for now."
+      }
+    ]
+  },
+  "fresh": {
+    "title": "How this page stays fresh",
+    "lead": "AI helps me gather. I check the sources and choose what goes up.",
+    "steps": [
+      {
+        "title": "Gathered",
+        "text": "Every week, I use AI to help find new tools and updates from official AI company blogs and a short list of trusted sources."
+      },
+      {
+        "title": "Checked",
+        "text": "For each weekly update, I focus on news from the past two weeks and link to the original source. If something can't be verified, I leave it out."
+      },
+      {
+        "title": "Approved by me",
+        "text": "I read every item, try things when I can, and pick the stories that actually matter for everyday people."
+      }
+    ]
+  },
+  "past": {
+    "title": "Past weeks",
+    "lead": "Missed a Monday? Catch up here.",
+    "empty": "Past weeks will show up here, each with its date and a link to the full update."
+  },
+  "labels": {
+    "thisWeek": "This week's update",
+    "weekOf": "Week of",
+    "whyItMatters": "Why it matters:",
+    "limitations": "Limitations:",
+    "originalSource": "Original source:",
+    "moreSources": "More sources:",
+    "happened": "Happened",
+    "checked": "Checked",
+    "allNews": "All news"
+  }
+}

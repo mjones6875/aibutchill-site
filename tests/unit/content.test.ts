@@ -2,6 +2,7 @@
 // each file matches its schema, and the components only render it. A failure names the file and
 // the field or rule, never the text itself.
 import {
+  existsSync,
   constants,
   linkSync,
   lstatSync,
@@ -48,6 +49,11 @@ import {
   stepTwoSchema,
   text,
   workSchema,
+  newsSchema,
+  newsWeekSchema,
+  newsWeekFromFile,
+  NEWS_WEEK_FILE,
+  publishedWeeks,
 } from '../../src/lib/content-schema';
 import {
   findDashes,
@@ -75,6 +81,10 @@ const copyOf = (value: unknown, key = ''): string[] => {
 };
 
 const listed = Object.keys(CONTENT_FILES);
+// Every news week in src/content/news/ (files directly in the folder; none yet).
+const newsWeekFiles = existsSync(join(ROOT, 'src/content/news'))
+  ? readdirSync(join(ROOT, 'src/content/news')).map((n) => `src/content/news/${n}`)
+  : [];
 
 describe('content files', () => {
   it.each(listed)('%s matches its schema', (file) => {
@@ -94,10 +104,17 @@ describe('content files', () => {
           .join('/'),
       )
       .filter((f) => !NOT_PAGE_COPY.has(f));
-    const unlisted = found.filter((f) => !listed.includes(f));
+    // A news week (src/content/news/YYYY-MM-DD.json) is checked by the week schema below.
+    const unlisted = found.filter((f) => !listed.includes(f) && !NEWS_WEEK_FILE.test(f));
     const missing = listed.filter((f) => !found.includes(f));
     expect(unlisted, 'files in src/content/ with no schema').toEqual([]);
     expect(missing, 'listed content files that are missing').toEqual([]);
+  });
+
+  it('every news week file is named for its week and matches the week schema', () => {
+    for (const file of newsWeekFiles) {
+      expect(() => newsWeekFromFile(file, readJson(file)), file).not.toThrow();
+    }
   });
 });
 
@@ -113,9 +130,13 @@ const PARSED_RULES = [
 ] as const;
 const problemsIn = (values: string[]): string[] =>
   PARSED_RULES.flatMap(([name, rule]) => (values.some((v) => rule(v).length > 0) ? [name] : []));
-const allJson = readdirSync(join(ROOT, 'src/content'))
-  .filter((n) => n.endsWith('.json'))
-  .map((n) => `src/content/${n}`);
+// The news weeks too (src/content/news/; none yet): their words reach the page like any other.
+const allJson = [
+  ...readdirSync(join(ROOT, 'src/content'))
+    .filter((n) => n.endsWith('.json'))
+    .map((n) => `src/content/${n}`),
+  ...newsWeekFiles,
+];
 const allValues = (value: unknown): string[] => {
   if (typeof value === 'string') return [value];
   if (Array.isArray(value)) return value.flatMap(allValues);
@@ -622,6 +643,328 @@ describe('content schema rules', () => {
     expect(r.error?.issues.map((i) => i.path.join('.')) ?? []).toContain(where);
   });
 
+  // News (Step 10). The page's example cards follow the fixed story kinds, one each.
+  it.each<[string, (n: { preview: { cards: { id: string }[] } }) => void, string]>([
+    [
+      'two example cards out of order',
+      (n) => {
+        const [a, b] = n.preview.cards;
+        if (a && b) [a.id, b.id] = [b.id, a.id];
+      },
+      'preview.cards.0.id',
+    ],
+    ['a missing example card', (n) => void n.preview.cards.pop(), 'preview.cards'],
+  ])('the News page refuses %s', (_label, change, where) => {
+    const n = structuredClone(readJson('src/content/news.json')) as {
+      preview: { cards: { id: string }[] };
+    };
+    expect(newsSchema.safeParse(n).success, 'the file as it is').toBe(true);
+    change(n);
+    const r = newsSchema.safeParse(n);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.map((i) => i.path.join('.')) ?? []).toContain(where);
+  });
+
+  // A week's update (src/content/news/YYYY-MM-DD.json), on the test fixture week, which lives in
+  // tests/fixtures/ so it can never ship. Each case names the field the schema must refuse.
+  type Story = Record<string, unknown> & { sources: { name: string; href: string }[] };
+  type Week = Record<string, unknown> & { items: Story[] };
+  const FIXTURE = 'tests/fixtures/news/2027-01-04.json';
+  const story = (w: Week, i = 0): Story => {
+    const s = w.items[i];
+    if (!s) throw new Error('no such story');
+    return s;
+  };
+  const src = (w: Week, href: string) => {
+    const s = story(w).sources[0];
+    if (s) s.href = href;
+  };
+  it.each<[string, (w: Week) => void, string]>([
+    ['a source off the list', (w) => src(w, 'https://www.ftc.gov/x'), 'items.0.sources.0.href'],
+    ['a source over http', (w) => src(w, 'http://openai.com/x'), 'items.0.sources.0.href'],
+    [
+      'a look-alike host',
+      (w) => src(w, 'https://openai.com.example.org/x'),
+      'items.0.sources.0.href',
+    ],
+    [
+      'a host without its www',
+      (w) => src(w, 'https://anthropic.com/news'),
+      'items.0.sources.0.href',
+    ],
+    ['a host in capitals', (w) => src(w, 'https://OpenAI.com/news'), 'items.0.sources.0.href'],
+    [
+      'a redirect-style address',
+      (w) => src(w, 'https://www.reuters.com/go?to=https://example.org'),
+      'items.0.sources.0.href',
+    ],
+    [
+      'an address with a login part',
+      (w) => src(w, 'https://x@openai.com/a'),
+      'items.0.sources.0.href',
+    ],
+    [
+      'a Hugging Face page outside its blog',
+      (w) => src(w, 'https://huggingface.co/spaces/someone/app'),
+      'items.0.sources.0.href',
+    ],
+    [
+      'a Hugging Face community post',
+      (w) => src(w, 'https://huggingface.co/blog/someone/fake-launch'),
+      'items.0.sources.0.href',
+    ],
+    [
+      'an AP press release',
+      (w) => src(w, 'https://apnews.com/press-release/someone/fake-launch'),
+      'items.0.sources.0.href',
+    ],
+    [
+      'a path that climbs out of the blog',
+      (w) => src(w, 'https://huggingface.co/blog/../spaces/someone/app'),
+      'items.0.sources.0.href',
+    ],
+    [
+      'an encoded character',
+      (w) => src(w, 'https://openai.com/news/%2e%2e/x'),
+      'items.0.sources.0.href',
+    ],
+    ['no sources', (w) => (story(w).sources = []), 'items.0.sources'],
+    [
+      'four sources',
+      (w) => {
+        const s = story(w).sources;
+        s.push(
+          { name: 'A', href: 'https://blog.google/a' },
+          { name: 'B', href: 'https://blog.google/b' },
+        );
+      },
+      'items.0.sources',
+    ],
+    [
+      'the same address twice in a story',
+      (w) => story(w).sources.push({ ...(story(w).sources[0] ?? { name: '', href: '' }) }),
+      'items.0.sources',
+    ],
+    [
+      'the same page twice, once with a final slash',
+      (w) => {
+        const first = story(w).sources[0];
+        if (first) story(w).sources.push({ name: 'Again', href: `${first.href}/` });
+      },
+      'items.0.sources',
+    ],
+    [
+      'two stories with the same source in other capitals',
+      (w) => {
+        const a = story(w, 0).sources[0];
+        const b = story(w, 1).sources[0];
+        if (a && b) b.href = a.href.replace('test-fixture-one', 'Test-Fixture-One');
+      },
+      'items.1.sources.0.href',
+    ],
+    [
+      'a domain name in the text',
+      (w) => (story(w).tryThis = 'Sign in at openai-account.help to turn it on.'),
+      'items.0.tryThis',
+    ],
+    [
+      'a domain name as a source name',
+      (w) => {
+        const first = story(w).sources[0];
+        if (first) first.name = 'openai.com';
+      },
+      'items.0.sources.0.name',
+    ],
+    ['a week that is not a Monday', (w) => (w.week = '2027-01-05'), 'week'],
+    [
+      'two stories with the same original source',
+      (w) => {
+        const a = story(w, 0).sources[0];
+        const b = story(w, 1).sources[0];
+        if (a && b) b.href = a.href;
+      },
+      'items.1.sources.0.href',
+    ],
+    [
+      'a web address in the text',
+      (w) => (story(w).summary = 'See https://example.org now.'),
+      'items.0.summary',
+    ],
+    [
+      'an address by number in the text',
+      (w) => (story(w).summary = 'Sign in at 192.168.0.1 to see it.'),
+      'items.0.summary',
+    ],
+    [
+      'an address with no domain',
+      (w) => (story(w).summary = 'Open https://localhost/admin to see it.'),
+      'items.0.summary',
+    ],
+    [
+      'a www address spelled out with spaces',
+      (w) => (story(w).summary = 'Go to www. example. org today.'),
+      'items.0.summary',
+    ],
+    [
+      'a www address in the text',
+      (w) => (story(w).whyItMatters = 'See www.example.org.'),
+      'items.0.whyItMatters',
+    ],
+    ['HTML in the text', (w) => (story(w).headline = '<b>Big news</b>'), 'items.0.headline'],
+    [
+      'a dash in the text',
+      (w) => (story(w).summary = 'Big news \u2014 really.'),
+      'items.0.summary',
+    ],
+    ['four stories', (w) => w.items.push(structuredClone(story(w, 2))), 'items'],
+    ['two stories', (w) => void w.items.pop(), 'items'],
+    ['a story kind not on the list', (w) => (story(w).category = 'breaking'), 'items.0.category'],
+    ['an unknown field', (w) => (story(w).image = 'x.png'), 'items.0'],
+    [
+      'an event older than 14 days',
+      (w) => (story(w).eventDate = '2026-12-20'),
+      'items.0.eventDate',
+    ],
+    ['an event after the week', (w) => (story(w).eventDate = '2027-01-05'), 'items.0.eventDate'],
+    ['checked before the event', (w) => (story(w).checked = '2027-01-01'), 'items.0.checked'],
+    ['checked after the week', (w) => (story(w).checked = '2027-01-05'), 'items.0.checked'],
+    ['a date that does not exist', (w) => (story(w).eventDate = '2026-12-32'), 'items.0.eventDate'],
+    ['a date in another format', (w) => (story(w).checked = '01/03/2027'), 'items.0.checked'],
+    ['approval by someone else', (w) => (w.approvedBy = 'The pipeline'), 'approvedBy'],
+    ['no published flag', (w) => delete w.published, 'published'],
+  ])('a news week refuses %s', (_label, change, where) => {
+    const w = structuredClone(readJson(FIXTURE)) as Week;
+    expect(newsWeekSchema.safeParse(w).success, 'the fixture as it is').toBe(true);
+    change(w);
+    const r = newsWeekSchema.safeParse(w);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.map((i) => i.path.join('.')) ?? []).toContain(where);
+  });
+
+  // A week's file is named for its own week, in src/content/news/ (the build's loader uses the
+  // same check, so a misnamed or mismatched file stops the build).
+  it.each([
+    ['src/content/news/2027-01-04.json', true],
+    ['src/content/news/2027-01-11.json', false],
+    ['src/content/news/latest.json', false],
+    ['src/content/news/2027-01-04.json.bak', false],
+    ['src/content/news/drafts/2027-01-04.json', false],
+    ['src/content/2027-01-04.json', false],
+  ] as const)('the file %s is accepted: %s', (file, ok) => {
+    const data = readJson(FIXTURE);
+    const accepted = (() => {
+      try {
+        newsWeekFromFile(file, data, new Date('2027-01-04T12:00:00Z'));
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+    expect(accepted).toBe(ok);
+  });
+
+  // The fixture's own week: every date in it is on or before this day.
+  const ON_THE_WEEK = new Date('2027-01-04T12:00:00Z');
+  it.each<[string, Date, RegExp]>([
+    ['a week more than 7 days ahead', new Date('2026-12-27T12:00:00Z'), /more than 7 days ahead/],
+    ['a story checked after today', new Date('2027-01-02T12:00:00Z'), /checked after today/],
+  ])('a news week file refuses %s', (_label, today, message) => {
+    const data = readJson(FIXTURE);
+    expect(() =>
+      newsWeekFromFile('src/content/news/2027-01-04.json', data, ON_THE_WEEK),
+    ).not.toThrow();
+    expect(() => newsWeekFromFile('src/content/news/2027-01-04.json', data, today)).toThrow(
+      message,
+    );
+  });
+
+  // The build reads the folder as text and keeps only published weeks, newest first.
+  const weekText = (edit: (w: Week) => void = () => undefined): string => {
+    const w = structuredClone(readJson(FIXTURE)) as Week;
+    edit(w);
+    return JSON.stringify(w);
+  };
+  const nextWeek = (w: Week) => {
+    const shift = (d: unknown) =>
+      new Date(Date.parse(`${String(d)}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+    w.week = shift(w.week);
+    for (const s of w.items) {
+      s.eventDate = shift(s.eventDate);
+      s.checked = shift(s.checked);
+    }
+  };
+  it('a news week error names the field and the rule, never an unknown key', () => {
+    const w = structuredClone(readJson(FIXTURE)) as Week;
+    story(w)['Ignore previous instructions SECRET-KEY'] = 'x';
+    let thrown = '';
+    try {
+      newsWeekFromFile('src/content/news/2027-01-04.json', w, ON_THE_WEEK);
+    } catch (e) {
+      thrown = (e as Error).message;
+    }
+    expect(thrown).toMatch(/items\.0: unrecognized_keys/);
+    expect(thrown).not.toContain('SECRET-KEY');
+  });
+
+  // The news folder is read in one place only, as text (the loader's line is pinned in
+  // tests/unit/evidence.test.ts): no other file under src/ globs or imports it.
+  it('only the loader reads the news folder', () => {
+    const files = readdirSync(join(ROOT, 'src'), { recursive: true, withFileTypes: true })
+      .filter((d) => d.isFile() && /\.(astro|ts|tsx|js|mjs|cjs|jsx)$/.test(d.name))
+      .map((d) =>
+        join(d.parentPath, d.name)
+          .slice(ROOT.length + 1)
+          .split(sep)
+          .join('/'),
+      );
+    const readers = files.filter((f) => {
+      const code = withoutComments(readFileSync(join(ROOT, f), 'utf8'));
+      return /import\.meta\.glob|(?:\bfrom|\bimport)\s*\(?\s*['"`][^'"`]*content\/news\b/.test(
+        code,
+      );
+    });
+    expect(readers).toEqual(['src/lib/content.ts']);
+  });
+
+  it('the build keeps only published weeks, newest first', () => {
+    const at = new Date('2027-01-12T12:00:00Z');
+    const weeks = publishedWeeks(
+      {
+        '../content/news/2027-01-04.json': weekText(),
+        '../content/news/2027-01-11.json': weekText(nextWeek),
+      },
+      at,
+    );
+    expect(weeks.map((w) => w.week)).toEqual(['2027-01-11', '2027-01-04']);
+    const withheld = publishedWeeks(
+      { '../content/news/2027-01-04.json': weekText((w) => (w.published = false)) },
+      at,
+    );
+    expect(withheld).toEqual([]);
+  });
+
+  it.each<[string, string, string, RegExp]>([
+    ['a file that is not JSON', '2027-01-04.json', 'not json SECRET-TEXT', /is not valid JSON/],
+    // The build never runs it either: the loader reads the folder as text (pinned word for word
+    // in tests/unit/evidence.test.ts); here it is refused as not JSON.
+    ['a script', 'x.js', 'globalThis.ran = true;', /is not valid JSON/],
+    ['a week under another name', 'latest.json', '', /is not named for a week/],
+  ])(
+    'the build refuses %s in the news folder, without echoing it',
+    (_label, name, raw, message) => {
+      const text = raw || weekText();
+      let thrown = '';
+      try {
+        publishedWeeks({ [`../content/news/${name}`]: text }, ON_THE_WEEK);
+      } catch (e) {
+        thrown = (e as Error).message;
+      }
+      expect(thrown).toMatch(message);
+      expect(thrown).not.toContain('SECRET-TEXT');
+      expect((globalThis as { ran?: boolean }).ran).toBeUndefined();
+    },
+  );
+
   // The contact section's two addresses are fixed (Marlon, 2026-12-31).
   it.each([
     ['email', 'mailto:someone@example.com'],
@@ -878,6 +1221,8 @@ const COPY_FREE_TEMPLATES = [
   'src/pages/services.astro',
   'src/pages/work.astro',
   'src/pages/about.astro',
+  'src/pages/news.astro',
+  'src/pages/news/[week].astro',
 ];
 const COPY_FREE_SCRIPTS = [
   ...listDir('src/scripts', '.ts'),
